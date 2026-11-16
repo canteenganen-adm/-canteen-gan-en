@@ -208,7 +208,7 @@ export default function Tagihan({
   const [tagih, setTagih] = useState<{ pekan: string[]; antrean: string[][][] } | null>(null);
   /** Berapa minggu sebelumnya (yang belum ditagih) digabung dengan minggu yang dibuka — satu pesan per anak. */
   /** Cakupan tagihan di Belum Dibayar: "ini" = minggu yang dibuka, "semua" = semua anak yang masih ada yang belum ditagih dari minggu mana pun. */
-  const [cakupan, setCakupan] = useState<"ini" | "semua">("ini");
+  const [cakupan] = useState<"ini" | "semua">("semua");
   const [undo, setUndo] = useState<UndoAction | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [tersalin, setTersalin] = useState(false);
@@ -378,7 +378,7 @@ export default function Tagihan({
   const pekanDibuka = pekanBuka ? pekanList.find((p) => p.senin === pekanBuka) || null : null;
   const groupsPekan = useMemo(
     () => (cakupan === "semua"
-      ? sortGroups(buatGrup(pekanList.filter((x) => x.belum > 0).flatMap((x) => x.txs)), sortMode)
+      ? sortGroups(buatGrup(pekanList.filter((x) => x.txs.length > 0).flatMap((x) => x.txs)), sortMode)
       : pekanDibuka ? sortGroups(buatGrup(pekanDibuka.txs), sortMode) : []),
     [pekanDibuka, sortMode, cakupan, pekanList]
   );
@@ -866,61 +866,17 @@ export default function Tagihan({
             ) : pekanList.every((p) => p.anak === 0) ? (
               <Empty q="" />
             ) : (
-              <div onTouchStart={(e) => { sentuh.current = (e.target as HTMLElement).closest(".hscroll") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
-                onTouchEnd={(e) => { const m = sentuh.current; sentuh.current = null; if (m) geserPekan(e.changedTouches[0].clientX - m.x, e.changedTouches[0].clientY - m.y); }}>
-                <div style={{ padding: "6px 0 4px", marginBottom: 8 }}>
-                <div className="flex items-end" style={{ gap: 4 }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                <RailGeser pudar style={{ gap: 6, padding: "0" }}>
-                  {kelompokBulan.map((k, ki) => (
-                    <div key={k.ym} id={`bulan-${k.ym}`} className="flex" style={{ flex: "none", gap: 6 }}>
-                    {ki > 0 && <div aria-hidden="true" style={{ flex: "none", width: 1.5, height: 26, alignSelf: "flex-end", marginBottom: 9, background: t.divider }} />}
-                    <div>
-                      <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: t.text2, margin: "0 0 4px" }}>
-                        {k.label}
-                      </div>
-                      <div className="flex" style={{ gap: 0 }}>
-                        {k.pekan.map((x) => {
-                          const on = x.senin === pekanBuka && cakupan === "ini";
-                          return (
-                            <button key={x.senin} id={`chip-${x.senin}`} onClick={() => pilihPekan(x.senin)} aria-pressed={on} aria-label={`Minggu ${labelPekan(x.senin)}`}
-                              style={{ flex: "none", position: "relative", minWidth: 0, minHeight: 44, minWidth: 62, padding: "0 7px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", border: "none", borderRadius: 12, background: on ? "#F0E5C9" : "transparent", color: t.text, fontFamily: "inherit", fontSize: 15, fontWeight: on ? 700 : 600, lineHeight: 1.1, whiteSpace: "nowrap", cursor: "pointer" }}>
-                              {x.belum > 0 && <span aria-label="Masih ada yang belum ditagih" style={{ position: "absolute", top: 4, right: 3, width: 8, height: 8, borderRadius: "50%", background: t.error }} />}
-                              <span>{rentangPendek(x.senin)}</span>
-                              {x.berjalan && <span style={{ display: "block", fontSize: 10.5, lineHeight: 1, fontWeight: 600, color: t.text2, marginTop: 1 }}>berjalan</span>}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                    </div>
-                  ))}
-                  {semuaSenin.length > 1 && (
-                    <div style={{ flex: "none", marginLeft: -6 }}>
-                      <div style={{ fontSize: 11.5, margin: "0 0 4px" }}>&nbsp;</div>
-                      <button onClick={() => setCakupan(cakupan === "semua" ? "ini" : "semua")} aria-pressed={cakupan === "semua"} aria-label="Semua minggu yang belum ditagih"
-                        style={{ flex: "none", minHeight: 44, minWidth: 62, padding: "0 7px", borderRadius: 12, border: `1.5px solid ${cakupan === "semua" ? "#F0E5C9" : t.border}`, background: cakupan === "semua" ? "#F0E5C9" : "transparent", color: t.text, fontFamily: "inherit", fontSize: 15, fontWeight: cakupan === "semua" ? 700 : 600, whiteSpace: "nowrap", cursor: "pointer" }}>
-                        Semua
-                      </button>
-                    </div>
-                  )}
-                </RailGeser>
+              <div>
+                <div className="flex items-center justify-end" style={{ padding: "6px 0 4px", marginBottom: 8 }}>
+                  <button onClick={() => mulaiTagih(pekanList.filter((x) => x.txs.length > 0).map((x) => x.senin).sort())}
+                    aria-label="Tagih semua yang masih utang"
+                    style={{ flex: "none", position: "relative", height: 44, padding: "0 13px", margin: "0 12px 0 2px", background: t.successBg, border: "none", borderRadius: 16, color: "#111B21", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
+                    <span aria-hidden="true" style={{ position: "absolute", right: -6, bottom: 0, width: 14, height: 16, background: t.successBg, borderBottomLeftRadius: 14 }} />
+                    <span aria-hidden="true" style={{ position: "absolute", right: -10, bottom: 0, width: 10, height: 18, background: t.surface, borderBottomLeftRadius: 10 }} />
+                    Tagih
+                  </button>
                 </div>
-                {pekanDibuka && (
-                  <>
-                    <div aria-hidden="true" style={{ flex: "none", width: 1.5, height: 30, marginBottom: 7, background: t.border }} />
-                    <button onClick={() => mulaiTagih(cakupan === "semua" ? pekanList.filter((x) => x.txs.length > 0).map((x) => x.senin).sort() : [pekanDibuka.senin])}
-                      aria-label={cakupan === "semua" ? "Tagih semua yang belum ditagih" : `Tagih minggu ${labelPekan(pekanDibuka.senin)}`}
-                      style={{ flex: "none", position: "relative", height: 44, padding: "0 13px", margin: "0 12px 0 2px", background: t.successBg, border: "none", borderRadius: 16, color: "#111B21", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
-                      <span aria-hidden="true" style={{ position: "absolute", right: -6, bottom: 0, width: 14, height: 16, background: t.successBg, borderBottomLeftRadius: 14 }} />
-                      <span aria-hidden="true" style={{ position: "absolute", right: -10, bottom: 0, width: 10, height: 18, background: t.surface, borderBottomLeftRadius: 10 }} />
-                      Tagih
-                    </button>
-                  </>
-                )}
-                </div>
-                <div style={{ height: 1, background: t.divider, margin: "10px 0 0" }} />
-                </div>
+                <div style={{ height: 1, background: t.divider, margin: "4px 0 0" }} />
                 {pekanDibuka && ((p) => (
                         <div key={p.senin} style={{ padding: "2px 0 10px" }}>
                           <style>{`@keyframes ganen-geser-kiri{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:none}}@keyframes ganen-geser-kanan{from{opacity:0;transform:translateX(-32px)}to{opacity:1;transform:none}}`}</style>

@@ -165,3 +165,5 @@ Kualifikasi sistem sukses (ukuran, status, dan langkah ada di gambar "Kualifikas
 24. Tiap bulan: ekspor CSV `menu`, `transaksi`, `app_state`, `kelas`; tiap 6 bulan uji pulih ke proyek latihan.
 
 - **Laman masuk tutup (pemilik 13 Nov)**: dua baris = "Mohon maaf, Pre-order sudah ditutup" + 🙏🏻, lalu "Sampai jumpa lagi di sesi layanan berikutnya" + 👋🏻 (menggantikan "Sampai jumpa lagi 🙏🏻").
+
+- **Deret minggu di Utang DIARSIPKAN (pemilik 16 Nov: "arsip fitur deret tanggal itu, sisakan bubble tagih")**: tab Utang TIDAK lagi punya chip minggu/Semua; daftar = SEMUA anak yang masih Utang lintas minggu, dan di kanan atas tinggal gelembung WhatsApp **Tagih** (mulai Tagih satu per satu untuk semua yang masih Utang). Kodenya disimpan di `_arsip/deret-minggu-tagihan.txt` (bukan kode aktif). Menggantikan semua aturan chip minggu/titik merah/Semua di atas.

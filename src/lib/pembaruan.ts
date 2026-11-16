@@ -3,6 +3,9 @@
 export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
+  { tgl: "2026-11-16", butir: [
+    "Utang: deret minggu dihapus dari layar (diarsipkan); daftar menampilkan semua yang masih utang, tombol Tagih di kanan atas menagih semuanya.",
+  ] },
   { tgl: "2026-11-11", butir: [
     "Pre-order: tombol Cetak sekarang membuat lembar A4 (rekap masak + daftar pesanan per Waktu Ambil dengan kotak centang) yang bisa dicetak ke printer mana pun atau disimpan sebagai PDF.",
     "Cetak: bisa pilih kertas Struk 58 mm atau A4, dan urutan Nama A–Z atau Per kelas. Tiap anak ada kotak centang, kelas, jam ambil, dan kode PO.",
