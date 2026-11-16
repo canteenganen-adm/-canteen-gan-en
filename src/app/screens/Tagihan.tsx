@@ -754,6 +754,16 @@ export default function Tagihan({
               </span>
             </div>
           </div>
+          <div className="flex items-center" style={{ flex: "none", gap: 14 }}>
+          {tab === "unpaid" && !modeDaftar && pekanList.some((x) => x.txs.length > 0) && (
+            <button onClick={() => mulaiTagih(pekanList.filter((x) => x.txs.length > 0).map((x) => x.senin).sort())}
+              aria-label="Tagih semua yang masih utang"
+              style={{ flex: "none", position: "relative", height: 44, padding: "0 16px", marginRight: 4, background: t.successBg, border: "none", borderRadius: 16, color: "#111B21", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", whiteSpace: "nowrap" }}>
+              <span aria-hidden="true" style={{ position: "absolute", right: -6, bottom: 0, width: 14, height: 16, background: t.successBg, borderBottomLeftRadius: 14 }} />
+              <span aria-hidden="true" style={{ position: "absolute", right: -10, bottom: 0, width: 10, height: 18, background: t.bg, borderBottomLeftRadius: 10 }} />
+              Tagih
+            </button>
+          )}
           <div ref={filterRef} style={{ position: "relative", flex: "none" }}>
             <button onClick={() => setFilterSheet((v) => !v)} aria-expanded={filterSheet} aria-label="Filter dan urutan"
               style={{ position: "relative", width: 44, height: 44, borderRadius: "50%", border: "none", background: filterActive ? t.primary : t.surface, color: t.text, cursor: "pointer", display: "grid", placeItems: "center", flex: "none" }}>
@@ -811,6 +821,7 @@ export default function Tagihan({
               </>
             )}
           </div>
+          </div>
         </div>
 
         {/* Tab menyatu dengan LEMBAR (pemilik 7 Nov: warna latar tab aktif tadi sudah bagus) */}
@@ -867,16 +878,6 @@ export default function Tagihan({
               <Empty q="" />
             ) : (
               <div>
-                <div className="flex items-center justify-end" style={{ padding: "6px 0 4px", marginBottom: 8 }}>
-                  <button onClick={() => mulaiTagih(pekanList.filter((x) => x.txs.length > 0).map((x) => x.senin).sort())}
-                    aria-label="Tagih semua yang masih utang"
-                    style={{ flex: "none", position: "relative", height: 44, padding: "0 13px", margin: "0 12px 0 2px", background: t.successBg, border: "none", borderRadius: 16, color: "#111B21", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
-                    <span aria-hidden="true" style={{ position: "absolute", right: -6, bottom: 0, width: 14, height: 16, background: t.successBg, borderBottomLeftRadius: 14 }} />
-                    <span aria-hidden="true" style={{ position: "absolute", right: -10, bottom: 0, width: 10, height: 18, background: t.surface, borderBottomLeftRadius: 10 }} />
-                    Tagih
-                  </button>
-                </div>
-                <div style={{ height: 1, background: t.divider, margin: "4px 0 0" }} />
                 {pekanDibuka && ((p) => (
                         <div key={p.senin} style={{ padding: "2px 0 10px" }}>
                           <style>{`@keyframes ganen-geser-kiri{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:none}}@keyframes ganen-geser-kanan{from{opacity:0;transform:translateX(-32px)}to{opacity:1;transform:none}}`}</style>
