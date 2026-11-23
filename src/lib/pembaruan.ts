@@ -3,6 +3,9 @@
 export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
+  { tgl: "2026-11-23", butir: [
+    "Edit Menu: kolom harga tidak lagi menyisakan angka 0 saat mengetik, dan panah naik-turun dihapus.",
+  ] },
   { tgl: "2026-11-16", butir: [
     "Utang: deret minggu dihapus dari layar (diarsipkan); daftar menampilkan semua yang masih utang, tombol Tagih di kanan atas menagih semuanya.",
   ] },

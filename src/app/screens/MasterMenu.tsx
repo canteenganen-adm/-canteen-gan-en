@@ -1016,7 +1016,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
             <>
               <Baris ik={<Banknote size={21} />} label="Harga">
                 <span style={{ color: t.text2, fontWeight: 600, flex: "none" }}>Rp</span>
-                <input type="number" inputMode="numeric" value={m.price ?? ""} onChange={(e) => setPrice(e.target.value)} placeholder="0" style={{ ...isian, fontVariantNumeric: "tabular-nums" }} />
+                <input type="text" inputMode="numeric" pattern="[0-9]*" value={m.price ? String(m.price) : ""} onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))} placeholder="0" style={{ ...isian, fontVariantNumeric: "tabular-nums" }} />
               </Baris>
               <Baris ik={<Layers size={21} />} label="Tambah ukuran">
                 <button onClick={() => enableVariants(true)}
@@ -1032,7 +1032,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
                   <input value={v.name} onChange={(e) => patchVariant(v.id, { name: e.target.value })} placeholder="S"
                     style={{ ...isian, width: 74, flex: "none", textAlign: "center", border: `1.5px solid ${t.border}`, borderRadius: 12, height: 44 }} />
                   <span style={{ color: t.text2, fontWeight: 600, flex: "none" }}>Rp</span>
-                  <input type="number" inputMode="numeric" value={v.price} onChange={(e) => patchVariant(v.id, { price: Number(e.target.value) })} style={{ ...isian, fontVariantNumeric: "tabular-nums" }} />
+                  <input type="text" inputMode="numeric" pattern="[0-9]*" value={v.price ? String(v.price) : ""} onChange={(e) => patchVariant(v.id, { price: Number(e.target.value.replace(/\D/g, "")) })} placeholder="0" style={{ ...isian, fontVariantNumeric: "tabular-nums" }} />
                   <button onClick={() => (m.variants.length > 1 ? removeVariant(v.id) : enableVariants(false))} aria-label="Hapus ukuran"
                     style={{ flex: "none", width: 40, height: 44, border: "none", background: "transparent", color: t.error, cursor: "pointer", display: "grid", placeItems: "center" }}>
                     <Trash2 size={19} />
