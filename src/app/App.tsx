@@ -5,7 +5,7 @@ import { t, NAV_HEIGHT } from "../lib/theme";
 import { nowLabel, orderNo, serviceDateLabel, autoClosedNow, reopenActiveNow, todayISO } from "../lib/format";
 import { isSupabaseConfigured } from "../lib/supabase";
 import {
-  fetchMenus, fetchMenuTetap, setMenuTetapItems, fetchStokSisa, setMenuStok, type StokInfo, fetchTransactions, fetchRiwayatLama, liveCutoffISO, fetchAppState, fetchKelas, subscribeToCanteenChanges, inLiveWindow,
+  fetchMenus, fetchMenuTetap, setMenuTetapItems, fetchStokSisa, setMenuStok, type StokInfo, fetchTransactions, fetchTransaksiBaru, fetchRiwayatLama, liveCutoffISO, fetchAppState, fetchKelas, subscribeToCanteenChanges, inLiveWindow,
   upsertMenuItem, deleteMenuItem,
   insertTransaction, updateTransaction,
   submitPreOrderTransaction,
@@ -133,6 +133,8 @@ type CanteenStore = ReturnType<typeof useCanteenStore>;
 function useCanteenStore() {
   const [menus, setMenus] = useState<MenuItem[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const txRef = useRef<Transaction[]>([]);
+  txRef.current = transactions;
   const [kelasList, setKelasList] = useState<Kelas[]>([]);
   const [preorderOpen, setPreorderOpenLocal] = useState(true);
   const [serviceDate, setServiceDateLocal] = useState("");
@@ -320,7 +322,23 @@ function useCanteenStore() {
       loadAll({ skipTx: !lama });
     };
     document.addEventListener("visibilitychange", onVisible);
+    /* Jaring pengaman Realtime (keluhan Mama 23 Nov: pesanan orang tua tidak muncul, harus muat ulang berkali-kali):
+       tiap ±45 detik, selama layar terlihat, tarik HANYA pesanan yang lebih baru dari yang sudah ada (ringan). */
+    const sinkron = tanpaTransaksi ? undefined : window.setInterval(() => {
+      if (document.visibilityState !== "visible" || !loadedOnce.current) return;
+      const terbaru = txRef.current.reduce((m, x) => (x.createdAt > m ? x.createdAt : m), "");
+      if (!terbaru) return;
+      fetchTransaksiBaru(terbaru).then((baru) => {
+        if (!baru.length) return;
+        setTransactions((prev) => {
+          const ada = new Set(prev.map((x) => x.id));
+          const tambah = applyBilledLocal(baru).filter((x) => !ada.has(x.id) && inLiveWindow(x));
+          return tambah.length ? [...tambah, ...prev] : prev;
+        });
+      }).catch(() => { /* diam: coba lagi 45 detik berikutnya */ });
+    }, 45_000);
     return () => {
+      if (sinkron) window.clearInterval(sinkron);
       if (reloadTimer) clearTimeout(reloadTimer);
       document.removeEventListener("visibilitychange", onVisible);
       unsubscribe();

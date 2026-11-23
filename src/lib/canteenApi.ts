@@ -325,6 +325,19 @@ export function inLiveWindow(tx: Transaction): boolean {
   return tx.createdAt >= liveCutoffISO() || (!tx.paid && !tx.cancelledAt);
 }
 
+/** Pesanan yang MASUK sesudah waktu tertentu (ringan: hanya baris baru). Jaring pengaman bila Realtime terputus
+ * (HP di latar, sinyal turun): layar kasir memanggilnya tiap ±45 detik. Hanya membaca. */
+export async function fetchTransaksiBaru(sejakISO: string): Promise<Transaction[]> {
+  const { data, error } = await supabase
+    .from("transaksi")
+    .select("*")
+    .gt("created_at", sejakISO)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  return (data as TransaksiRow[]).map(txRowToTransaction).filter((tx) => !tx.deletedAt);
+}
+
 export async function fetchTransactions(): Promise<Transaction[]> {
   // PostgREST membatasi 1 request maks 1000 baris (default project) — wajib
   // paging eksplisit, kalau tidak sisanya diam-diam tidak pernah termuat.
