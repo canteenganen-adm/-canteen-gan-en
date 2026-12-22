@@ -4,7 +4,7 @@ import {
   Box, Check, X, Search, Power, AlertCircle,
   ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
 } from "lucide-react";
-import RailKategori from "../components/RailKategori";
+import PaperTabs from "../components/PaperTabs";
 import JamHitung from "../components/JamHitung";
 import LembarCetakPO from "../components/LembarCetakPO";
 import { t, STRUK_MONO, STRUK_ZIGZAG } from "../../lib/theme";
@@ -33,6 +33,7 @@ type AdminOrder = {
   ambil: string;
   packed: boolean;
   packedAt: string | null;
+  masuk: string;
   items: Transaction["items"];
   total: number;
 };
@@ -50,6 +51,8 @@ type MergedGroup = {
    * oleh sistem, bukan diketik admin, jadi jadi bukti objektif jam berapa
    * sebenarnya dikemas (mis. Papa/Mama bisa saling cek siapa lambat). */
   packedAt: string | null;
+  /** Jam masuk pesanan TERBARU anak ini (ISO), dasar urutan daftar. */
+  masuk: string;
   flatItems: Transaction["items"];
   /** Daftar item PER PESANAN — pesanan dobel tampil sebagai 2 daftar
    * terpisah (bukan digabung), supaya ketahuan kalau ortu tak sengaja
@@ -64,12 +67,13 @@ function mergeOrders(list: AdminOrder[]): MergedGroup[] {
     // Nama dinormalkan (spasi ganda/ujung) supaya pesanan anak yang sama
     // tidak pecah jadi dua kartu hanya karena beda ketikan spasi
     const key = `${o.nama.trim().replace(/\s+/g, " ").toLowerCase()}|${o.kelas.trim().toLowerCase()}|${o.ambil.trim().toLowerCase()}`;
-    if (!map.has(key)) map.set(key, { key, ids: [], nama: o.nama, tingkat: o.tingkat, kelas: o.kelas, ambil: o.ambil, allPacked: true, somePacked: false, packedAt: null, flatItems: [], perOrder: [], total: 0, _orders: [] });
+    if (!map.has(key)) map.set(key, { key, ids: [], nama: o.nama, tingkat: o.tingkat, kelas: o.kelas, ambil: o.ambil, allPacked: true, somePacked: false, packedAt: null, masuk: "", flatItems: [], perOrder: [], total: 0, _orders: [] });
     const g = map.get(key)!;
     g.ids.push(o.id);
     g.allPacked = g.allPacked && o.packed;
     g.somePacked = g.somePacked || o.packed;
     if (o.packedAt && (!g.packedAt || o.packedAt > g.packedAt)) g.packedAt = o.packedAt;
+    if (o.masuk > g.masuk) g.masuk = o.masuk;
     g.flatItems = [...g.flatItems, ...o.items];
     g.perOrder.push(o.items);
     g.total += o.total;
@@ -88,7 +92,7 @@ const KELAS_TABS: { id: KelasGroup; label: string; warna: string | null }[] = [
   { id: "sd36", label: "SD 3–6", warna: tingkatColor("SD") },
   { id: "smp", label: "SMP", warna: tingkatColor("SMP") },
   { id: "sma", label: "SMA", warna: tingkatColor("SMA") },
-  { id: "guru", label: "Guru/Karyawan", warna: tingkatColor("Guru/Karyawan") },
+  { id: "guru", label: "Guru", warna: tingkatColor("Guru/Karyawan") },
 ];
 /** Kelompok dari data tersimpan (tingkat + kode kelas, mis. "1A", "TK B1",
  * "KB AI"). Data lama tanpa tingkat ditebak dari angka kelas. */
@@ -115,6 +119,8 @@ const tglPendekPO = (iso: string) => { const w = serviceDateLabel(iso).split(" "
 
 const HARI_P = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], BLN_3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 /** "Jumat, 6 Nov 2026": nama hari penuh, bulan 3 huruf, supaya satu baris dengan jam tutup. */
+/** Tanggal kepala: "Rabu, 23 Des"; tahun hanya ditulis bila bukan tahun ini. */
+const tglKepala = (iso: string) => { const s = tglRingkas(iso); return iso.slice(0, 4) === wibTodayISO().slice(0, 4) ? s.replace(/ \d{4}$/, "") : s; };
 const tglRingkas = (iso: string) => { const d = new Date(iso + "T00:00:00"); return isNaN(d.getTime()) ? iso : `${HARI_P[d.getDay()]}, ${d.getDate()} ${BLN_3[d.getMonth()]} ${d.getFullYear()}`; };
 export default function PreOrderAdmin({
   serviceDate,
@@ -262,6 +268,7 @@ export default function PreOrderAdmin({
     setViewDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
   };
   const lihatSesi = viewDate === serviceDate;
+  const tanggalLewat = viewDate < wibTodayISO();
   const jumlahPerHari = useMemo(() => {
     const m = new Map<string, number>();
     transactions.forEach((tx) => { if (tx.source === "preorder" && tx.serviceDate && !tx.cancelledAt) m.set(tx.serviceDate, (m.get(tx.serviceDate) ?? 0) + 1); });
@@ -288,6 +295,7 @@ export default function PreOrderAdmin({
           ambil: tx.waktuAmbil || defaultAmbil,
           packed: !!tx.packed,
           packedAt: tx.packedAt ?? null,
+          masuk: tx.createdAt || "",
           items: tx.items,
           total: tx.total,
         })),
@@ -301,9 +309,6 @@ export default function PreOrderAdmin({
   const match = (o: AdminOrder) =>
     `${o.nama} ${o.tingkat} ${o.kelas}`.toLowerCase().includes(ql) &&
     (tingkatFilter === "all" || kelasGroupOf(o.tingkat, o.kelas) === tingkatFilter);
-
-  const rawUtama = mergeOrders(orders.filter((o) => o.ambil === defaultAmbil && match(o)));
-  const rawBeda = mergeOrders(orders.filter((o) => o.ambil !== defaultAmbil && match(o)));
 
   // Jam waktu ambil (HH:MM) untuk grup ini — Guru/Karyawan hanya dicek
   // jika byTingkat diisi eksplisit.
@@ -345,18 +350,14 @@ export default function PreOrderAdmin({
     return wibClock(g.packedAt) > time;
   };
 
-  const sortLateFirst = (list: MergedGroup[]) => {
-    const late = list.filter(isGroupLate);
-    const notLate = list.filter(g => !isGroupLate(g));
-    return [...late, ...notLate];
-  };
   // Filter Sudah/Belum Dikemas dari kotak ringkasan (grup campuran dihitung Belum)
   const byPacked = (g: MergedGroup) =>
     packedFilter === "semua" || (packedFilter === "sudah" ? g.allPacked : !g.allPacked);
-  const urutAmbil = (g: MergedGroup) => { const i = presets.indexOf(g.ambil); return i < 0 ? 999 : i; };
-  const rawSemua = [...rawUtama, ...rawBeda].sort((a, b) => urutAmbil(a) - urutAmbil(b));
-  const utama = (showLateOnly ? rawSemua.filter(isGroupLate) : sortLateFirst(rawSemua)).filter(byPacked);
-  const lateCount = [...rawUtama, ...rawBeda].filter(isGroupLate).length;
+  // Urut JAM MASUK, terbaru paling BAWAH (kebiasaan Mama). Anak yang memesan lagi ikut turun, supaya pesanan barunya tidak terselip.
+  // Yang telat TIDAK dinaikkan; saringannya = baris merah "N pesanan lewat waktu ambil".
+  const rawSemua = mergeOrders(orders.filter(match)).sort((a, b) => a.masuk.localeCompare(b.masuk));
+  const utama = (showLateOnly ? rawSemua.filter(isGroupLate) : rawSemua).filter(byPacked);
+  const lateCount = rawSemua.filter(isGroupLate).length;
 
   const handleGroupTap = (g: MergedGroup) => {
     const shouldBePacked = !g.allPacked;
@@ -390,21 +391,32 @@ export default function PreOrderAdmin({
 
         <div style={{ padding: "20px 20px 12px" }}>
           <div className="flex items-center justify-between">
-            {/* Judul = status: kiri atas langsung terbaca "Pre-order telah dibuka" (tidak ada tulisan status terpisah) */}
-            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em", minWidth: 0 }}>
-              Pre-order{" "}
-              <span style={{ color: isAutoClosed || !open ? t.error : t.successText }}>
-                {isAutoClosed ? "tutup otomatis" : open ? "telah dibuka" : "ditutup"}
-              </span>
+            {/* TANPA judul halaman (nav bawah sudah menunjukkannya): tanggal di baris teratas, status menyatu dengan saklar di kanan. */}
+            <div className="flex items-center" style={{ minWidth: 0 }}>
+              <button onClick={() => { setKalOffset(0); setSheet("gantiTanggal"); }} aria-label="Ganti tanggal" className="flex items-center"
+                style={{ gap: 9, minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 18, fontWeight: 700, letterSpacing: "-.01em", color: t.text, whiteSpace: "nowrap" }}>
+                <Calendar size={20} color={t.text2} style={{ flex: "none" }} /> {tglKepala(viewDate)}
+              </button>
             </div>
-            {/* Status sesi: saklar ON/OFF berbentuk pil (tanpa tulisan; tulisan ada di judul).
+            {/* Status sesi: saklar ON/OFF berbentuk pil dengan tulisan status di kirinya.
                 Hijau = dibuka · merah = ditutup · merah lembut berbingkai = tutup otomatis.
                 Gear Pengaturan TIDAK ada di halaman ini (tetap ada di tab lain) — mengurangi keramaian. */}
+            {!lihatSesi ? (tanggalLewat ? <span style={{ flex: "none", fontSize: 15, fontWeight: 600, color: t.text2 }}>Sudah lewat</span> : (
+              /* Saklar mati untuk tanggal lain: ketuk = konfirmasi pindah sesi ke tanggal ini (tidak langsung membuka). */
+              <button onClick={() => { setPendingDate(viewDate); setSheet("gantiTanggal"); }} aria-label={"Buka pemesanan untuk " + serviceDateLabel(viewDate)} className="flex items-center"
+                style={{ flex: "none", gap: 8, minHeight: 44, fontFamily: "inherit", padding: 0, background: "transparent", border: "none", cursor: "pointer" }}>
+                <span style={{ fontSize: 15, fontWeight: 600, color: t.text2 }}>Belum dibuka</span>
+                <span style={{ flex: "none", display: "block", position: "relative", width: 46, height: 26, borderRadius: 999, background: t.garisKelompok }}>
+                  <span style={{ position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", color: t.text2 }}><Power size={12} strokeWidth={3} /></span>
+                </span>
+              </button>
+            )) : (
             <button onClick={onSaklar}
               aria-label={isAutoClosed ? "Pre-order tutup otomatis, ketuk untuk pilihan" : open ? "Pre-order dibuka, ketuk untuk menutup" : "Pre-order ditutup, ketuk untuk membuka"}
               title={isAutoClosed ? "Tutup otomatis" : open ? "Dibuka" : "Ditutup"}
               className="flex items-center"
               style={{ flex: "none", gap: 8, minHeight: 44, padding: 0, background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
+              <span style={{ fontSize: 15, fontWeight: 600, color: isAutoClosed || !open ? t.error : t.successText }}>{isAutoClosed ? "Tutup otomatis" : open ? "Dibuka" : "Ditutup"}</span>
               {/* Saklar PIL: lintasan kapsul + kenop berikon power. Dibuka = hijau, kenop di kanan; ditutup = merah, kenop di kiri;
                   tutup otomatis = merah lembut berbingkai, kenop di kiri. */}
               <span style={{ flex: "none", position: "relative", width: 46, height: 26, borderRadius: 999,
@@ -415,79 +427,41 @@ export default function PreOrderAdmin({
                 </span>
               </span>
             </button>
-          </div>
-
-          {/* Bagian atas — padat, tanpa ruang kosong:
-              kiri: ‹ tanggal › dan di bawahnya "tutup jam" kecil (satu tumpukan)
-              kanan: pil status, tegak lurus di tengah tumpukan
-              lalu divider halus, angka (yang aktif berlatar kuning pucat), baris tombol ringan. */}
-          {/* SATU bingkai luar untuk seluruh blok (tanggal + angka + tombol); elemen di dalamnya TANPA border sendiri (permintaan pemilik). */}
-          <div style={{ marginTop: 8, borderRadius: 18, background: t.surface, boxShadow: "0 1px 3px rgba(60,48,20,.08)", padding: "10px 8px 4px" }}>
-            {/* Sketsa pemilik: [ikon kalender: ketuk = ganti tanggal] | tanggal (+ panah hari) / "tutup jam" paling kecil | (pil buka-tutup) */}
-            <div className="flex items-center" style={{ gap: 6 }}>
-              <button onClick={() => { setKalOffset(0); setSheet("gantiTanggal"); }} aria-label="Ganti tanggal"
-                style={{ flex: "none", width: 42, height: 46, borderRadius: 14, border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
-                <Calendar size={24} color={t.text} />
-              </button>
-              <div style={{ minWidth: 0, flex: 1, paddingLeft: 8 }}>
-                <div style={{ fontSize: 18, fontWeight: 800, whiteSpace: "nowrap", color: lihatSesi ? t.text : t.amberText, lineHeight: 1.2, letterSpacing: "-.01em" }}>{serviceDateLabel(viewDate)}</div>
-                <button onClick={() => setSheet("jamTutup")} className="flex items-center" aria-label={`Jam tutup ${hhmm(autoCloseTime)}, ketuk untuk mengubah`}
-                  style={{ gap: 4, background: "transparent", border: "none", color: t.text2, fontWeight: 600, fontSize: 12, cursor: "pointer", padding: 0, minHeight: 22, fontFamily: "inherit" }}>
-                  {lihatSesi && <JamHitung size={14} beku={!open || isAutoClosed} warn={false} frac={fracSisa} />}
-                  <span>Tutup jam <b style={{ color: t.text, fontWeight: 700 }}>&nbsp;{hhmm(autoCloseTime)}</b></span> <ChevronRight size={13} />
-                </button>
-              </div>
-            </div>
-            {!lihatSesi && (
-              <div style={{ background: t.primaryLight, borderRadius: 12, padding: "10px 12px", margin: "2px 0 4px" }}>
-                <div style={{ fontSize: 13.5, fontWeight: 600, color: t.text, lineHeight: 1.45 }}>
-                  Hanya <b>melihat</b> {serviceDateLabel(viewDate)}. Pemesanan masih untuk <b>{serviceDateLabel(serviceDate)}</b>.
-                </div>
-                <div className="flex" style={{ gap: 8, marginTop: 8 }}>
-                  <button onClick={() => setViewDate(serviceDate)}
-                    style={{ flex: 1, height: 44, borderRadius: 10, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" }}>
-                    Kembali
-                  </button>
-                  <button onClick={() => { setPendingDate(viewDate); setSheet("gantiTanggal"); }}
-                    style={{ flex: 1.6, height: 44, borderRadius: 10, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" }}>
-                    Pakai untuk pemesanan
-                  </button>
-                </div>
-              </div>
             )}
-
-            <div style={{ height: 10 }} />
-
-            {/* Angka: yang aktif berlatar kuning pucat, yang lain polos (tanpa bingkai). Ketuk = saring daftar. */}
-            <div className="flex gap-1">
-              <StatBox n={orders.length} label="Pesanan" color={t.text} active={packedFilter === "semua"}
-                onClick={() => setPackedFilter("semua")} />
-              <StatBox n={packed} label="Sudah" color={t.successText} active={packedFilter === "sudah"}
-                onClick={() => setPackedFilter(packedFilter === "sudah" ? "semua" : "sudah")} />
-              <StatBox n={belum} label="Belum" color={t.error} active={packedFilter === "belum"}
-                onClick={() => setPackedFilter(packedFilter === "belum" ? "semua" : "belum")} />
-            </div>
-
-            {/* Tombol: satu baris ringan (teks abu tua beriring ikon), seperti versi 4 Nov */}
-            <div className="flex justify-around">
-              {([["Bagikan", Share2, "bagikan", "Bagikan Link"], ["Rekap", CookingPot, "rekap", "Rekap Masak"], ["Cetak", Printer, "cetak", "Cetak"]] as const).map(([label, Ic, sh, aria]) => (
-                <button key={sh} onClick={() => setSheet(sh)} aria-label={aria} className="flex items-center"
-                  style={{ gap: 6, minHeight: 44, padding: "0 10px", border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 600, color: t.text2 }}>
-                  <Ic size={18} /> {label}
-                </button>
-              ))}
-            </div>
           </div>
 
+          {/* Satu baris redup: jam tutup (atau Kembali) + tiga aksi. TANPA kartu: satu-satunya bidang putih = lembar daftar di bawah. */}
+          <div className="flex items-center justify-between" style={{ marginTop: 2 }}>
+            {lihatSesi ? (
+              <button onClick={() => setSheet("jamTutup")} className="flex items-center" aria-label={`Jam tutup ${hhmm(autoCloseTime)}, ketuk untuk mengubah`}
+                style={{ flex: "none", gap: 5, minHeight: 44, padding: 0, background: "transparent", border: "none", color: t.text2, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
+                <JamHitung size={14} beku={!open || isAutoClosed} warn={false} frac={fracSisa} /> Tutup {hhmm(autoCloseTime)}
+              </button>
+            ) : (
+              <button onClick={() => setViewDate(serviceDate)}
+                style={{ flex: "none", minHeight: 44, padding: 0, background: "transparent", border: "none", color: t.text2, fontWeight: 600, fontSize: 14, cursor: "pointer", fontFamily: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>
+                Kembali
+              </button>
+            )}
+            {([["Bagikan", Share2, "bagikan", "Bagikan Link"], ["Rekap", CookingPot, "rekap", "Rekap Masak"], ["Cetak", Printer, "cetak", "Cetak"]] as const).map(([label, Ic, sh, aria]) => (
+              <button key={sh} onClick={() => setSheet(sh)} aria-label={aria} className="flex items-center"
+                style={{ gap: 6, minHeight: 44, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2 }}>
+                <Ic size={16} /> {label}
+              </button>
+            ))}
+          </div>
         </div>
 
+        {/* Pesanan · Sudah · Belum = TAB yang bisa diklik (saring cepat), menyatu dengan lembar seperti Transaksi. */}
+        <div style={{ padding: "0 16px" }}>
+          <PaperTabs<"semua" | "sudah" | "belum"> lembar warna={t.surface} value={packedFilter} onChange={setPackedFilter}
+            tabs={([["semua", "Pesanan", orders.length, t.text], ["sudah", "Sudah", packed, t.successText], ["belum", "Belum", belum, t.error]] as const).map(([id, l, n, w]) => ({ id, label: <span>{l} <b style={{ color: w, fontWeight: 700, marginLeft: 3, fontVariantNumeric: "tabular-nums" }}>{n}</b></span> }))} />
+        </div>
+        <div style={{ margin: "0 16px", background: t.surface, borderRadius: `${packedFilter === "semua" ? 0 : 22}px ${packedFilter === "belum" ? 0 : 22}px 22px 22px`, minHeight: "56vh", padding: "8px 0 16px" }}>
         {/* KELAS dulu, baru Cari (urutan permintaan Mama); menempel di atas saat digulir. Ujung kanan rail memudar = masih bisa digeser. */}
-        <div style={{ position: "sticky", top: 0, zIndex: 11, background: t.bg, padding: "6px 20px 8px" }}>
-          <div style={{ position: "relative" }}>
-            <KelasChips value={tingkatFilter} onChange={setTingkatFilter} />
-            <div aria-hidden="true" style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 36, pointerEvents: "none", background: `linear-gradient(to right, transparent, ${t.bg})` }} />
-          </div>
-          <div className="flex items-center gap-2" style={{ marginTop: 4, background: t.surface, borderRadius: 12, padding: "0 12px", height: 44, boxSizing: "border-box" }}>
+        <div style={{ position: "sticky", top: 0, zIndex: 11, background: t.surface, padding: "0 12px 8px" }}>
+          <PilihKelas value={tingkatFilter} onChange={setTingkatFilter} />
+          <div className="flex items-center gap-2" style={{ marginTop: 4, background: t.bg, borderRadius: 12, padding: "0 12px", height: 44, boxSizing: "border-box" }}>
             <Search size={18} color={t.text2} style={{ flex: "none" }} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama…" aria-label="Cari nama pemesan"
               style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
@@ -496,7 +470,7 @@ export default function PreOrderAdmin({
         </div>
 
         {/* Daftar utama — preset pertama, TANPA label */}
-        <div style={{ padding: "0 20px" }}>
+        <div style={{ padding: "0 12px" }}>
 
           {/* Guard: menu tanggal sesi belum disimpan → halaman ortu kosong */}
           {menuBelumDisimpan && (
@@ -524,6 +498,7 @@ export default function PreOrderAdmin({
             <MergedOrderCard key={g.key} alt={i % 2 === 1} g={g} onTap={() => handleGroupTap(g)} isLate={isGroupLate(g)} packedLate={isPackedLate(g)} lateTime={jamAmbilFor(g)} />
           ))}
 
+        </div>
         </div>
       </div>
 
@@ -555,7 +530,7 @@ export default function PreOrderAdmin({
                   style={{ width: "100%", height: 50, borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
                   Pindahkan saja (tetap tutup)
                 </button>
-                <button onClick={() => setPendingDate(null)}
+                <button onClick={() => { if (pendingDate === viewDate) setSheet(null); setPendingDate(null); }}
                   style={{ width: "100%", height: 44, border: "none", background: "transparent", color: t.text2, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
                   Batal
                 </button>
@@ -744,11 +719,19 @@ export default function PreOrderAdmin({
 }
 
 /* ---- bits ---- */
-/** Baris chip kelas yang bisa digeser; tanda geser mengambang setengah transparan (RailGeser). */
-function KelasChips({ value, onChange, rapat }: { value: KelasGroup; onChange: (v: KelasGroup) => void; rapat?: boolean }) {
+/** Semua kelompok kelas TERLIHAT (4 kolom x 2 baris): sekali ketuk tanpa menggeser. Teks polos, terpilih = garis kuning (gaya RailKategori). */
+function PilihKelas({ value, onChange }: { value: KelasGroup; onChange: (v: KelasGroup) => void }) {
   return (
-    <div style={{ marginTop: rapat ? 0 : 6 }}>
-      <RailKategori pilihan={KELAS_TABS} nilai={value} onPilih={onChange} />
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)" }}>
+      {KELAS_TABS.map((k) => {
+        const on = k.id === value;
+        return (
+          <button key={k.id} onClick={() => onChange(k.id)} aria-pressed={on}
+            style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 15.5, fontWeight: on ? 700 : 500, color: on ? t.text : t.text2, whiteSpace: "nowrap" }}>
+            <span style={{ display: "inline-block", padding: "5px 0 2px", borderBottom: `4px solid ${on ? t.primaryLine : "transparent"}`, lineHeight: 1.3 }}>{k.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -757,7 +740,7 @@ function ItemLines({ items }: { items: Transaction["items"] }) {
   return (
     <>
       {items.map((it, i) => (
-        <div key={i} style={{ fontFamily: STRUK_MONO, fontWeight: 500, fontSize: 14.5, lineHeight: 1.9, color: t.text }}>
+        <div key={i} style={{ fontWeight: 500, fontSize: 15, lineHeight: 1.6, color: "inherit" }}>
           {toTitleCase(it.name)}{it.variant ? ` (${it.variant})` : ""} ×{it.qty}
         </div>
       ))}
@@ -771,24 +754,23 @@ function MergedOrderCard({ g, alt, onTap, isLate, packedLate, lateTime }: { g: M
   const checkBorder = g.allPacked ? t.success : partial ? t.primary : t.border;
   const late = isLate && !g.allPacked;
   return (
-    <div style={{ background: alt ? t.bandAlt : t.surface, border: alt ? `1.5px solid ${t.bandAltLine}` : "none", boxShadow: alt ? "none" : "0 1px 1px rgba(60,48,20,.14)", borderRadius: 14, marginBottom: 12, overflow: "hidden" }}>
-      {/* KARTU PENUH selang-seling: ganjil POLOS krem (t.surface), genap hijau krem (t.bandAlt) — DISETUJUI Mama via WA ("perbedaannya kentara/jelas"): centang + nama + kelas/waktu ambil
-          + jam di kanan. Nama panjang turun ke baris berikutnya (tidak dipotong). */}
-      <div className="flex" style={{ gap: 10, padding: "10px 12px", alignItems: "flex-start" }}>
+    /* BARIS di dalam lembar (bukan kartu): selang-seling polos / hijau SANGAT muda, tanpa bingkai, bayangan, atau garis tengah. */
+    <div style={{ background: alt ? t.successBg : "transparent", borderRadius: 12, padding: "12px 10px" }}>
+      <div className="flex" style={{ gap: 10, alignItems: "flex-start" }}>
         {/* HANYA kotak centang ini yang menandai dikemas / mengembalikan.
             Area ketuk 44px; mengetuk bagian kartu lain tidak melakukan apa-apa. */}
         <button onClick={onTap} aria-label={g.allPacked ? `Kembalikan ${g.nama} ke belum dikemas` : `Tandai ${g.nama} sudah dikemas`} aria-pressed={g.allPacked}
           style={{ width: 44, height: 44, margin: "-8px 0 -8px -10px", border: "none", background: "none", display: "grid", placeItems: "center", padding: 0, flex: "none", cursor: "pointer" }}>
-          <span style={{ width: 28, height: 28, borderRadius: 8, display: "grid", placeItems: "center",
-            background: checkBg, border: `2px solid ${g.allPacked || partial ? checkBorder : t.text2}`, color: t.surface }}>
+          <span style={{ width: 26, height: 26, borderRadius: 8, display: "grid", placeItems: "center",
+            background: checkBg, border: `1.5px solid ${g.allPacked || partial ? checkBorder : t.text2}`, color: t.surface }}>
             {g.allPacked && <Check size={17} strokeWidth={3} />}
             {partial && <span style={{ width: 12, height: 2.5, background: t.text, borderRadius: 2, display: "block" }} />}
           </span>
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25, overflowWrap: "break-word", textDecoration: g.allPacked ? "line-through" : "none", color: g.allPacked ? t.text2 : t.text }}>{g.nama}</div>
-          <div style={{ marginTop: 3, fontSize: 14.5, fontWeight: 600, color: t.text2, lineHeight: 1.4 }}>
-            <span style={{ fontFamily: STRUK_MONO, fontWeight: 500, color: t.text }}>{g.kelas || g.tingkat}</span> · {g.ambil}{g.ids.length > 1 ? ` · ${g.ids.length} pesanan` : ""}
+          <div style={{ marginTop: 1, fontSize: 13.5, fontWeight: 500, color: t.text2, lineHeight: 1.4 }}>
+            <span>{g.kelas || g.tingkat}</span> · {g.ambil}{g.ids.length > 1 ? ` · ${g.ids.length} pesanan` : ""}
           </div>
         </div>
         {/* Telat = merah (jam = batas waktu ambil). Dikemas = jam SERVER otomatis
@@ -797,13 +779,13 @@ function MergedOrderCard({ g, alt, onTap, isLate, packedLate, lateTime }: { g: M
           <div style={{ flex: "none", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2, paddingTop: 2 }}>
             {late && (
               <span className="flex items-center gap-1" aria-label={`Telat, lewat ${lateTime ?? ""}`}
-                style={{ color: t.error, fontSize: 15, fontWeight: 700 }}>
+                style={{ color: t.error, fontSize: 13.5, fontWeight: 600 }}>
                 <Frown size={16} />{lateTime ? <span style={{ fontFamily: STRUK_MONO, fontWeight: 500 }}>{lateTime}</span> : " Telat"}
               </span>
             )}
             {g.allPacked && g.packedAt && (
               <span className="flex items-center gap-1" aria-label={`Dikemas ${wibClock(g.packedAt)}${packedLate ? ", telat" : ""}`}
-                style={{ color: packedLate ? t.error : t.successText, fontSize: 15, fontWeight: 700 }}>
+                style={{ color: packedLate ? t.error : t.successText, fontSize: 13.5, fontWeight: 600 }}>
                 {packedLate ? <Frown size={16} /> : <Smile size={16} />}
                 <span style={{ fontFamily: STRUK_MONO, fontWeight: 500 }}>{wibClock(g.packedAt)}</span>
               </span>
@@ -811,11 +793,9 @@ function MergedOrderCard({ g, alt, onTap, isLate, packedLate, lateTime }: { g: M
           </div>
         )}
       </div>
-      {/* Pemisah tipis antara kepala dan isi (pengganti pita yang sudah tidak ada) */}
-      <div aria-hidden="true" style={{ height: 1, background: alt ? t.bandAltLine : t.borderStrong, margin: "0 12px" }} />
-      {/* BADAN: hanya isi pesanan */}
-      <div style={{ padding: "10px 12px 12px" }}>
-        <div style={{ paddingLeft: g.perOrder.length > 1 ? 19 : 32 }}>
+      {/* Isi pesanan, sejajar dengan nama */}
+      <div style={{ paddingLeft: 44, marginTop: 6, color: g.allPacked ? t.text2 : t.text }}>
+        <div>
           {g.perOrder.length <= 1 ? (
             <ItemLines items={g.flatItems} />
           ) : (
@@ -832,15 +812,6 @@ function MergedOrderCard({ g, alt, onTap, isLate, packedLate, lateTime }: { g: M
         </div>
       </div>
     </div>
-  );
-}
-function StatBox({ n, label, color, active, onClick }: { n: number; label: string; color: string; active?: boolean; onClick?: () => void }) {
-  return (
-    <button onClick={onClick} aria-pressed={active} aria-label={label + " " + n}
-      style={{ flex: 1, minWidth: 0, background: active ? t.primaryLight : "transparent", border: "none", borderRadius: 14, padding: "8px 4px", textAlign: "center", cursor: "pointer", fontFamily: "inherit" }}>
-      <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.1, color }}>{n}</div>
-      <div style={{ fontSize: 14, fontWeight: 500, color: t.text2, marginTop: 2 }}>{label}</div>
-    </button>
   );
 }
 function Sheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {

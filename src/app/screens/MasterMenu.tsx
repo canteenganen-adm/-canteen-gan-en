@@ -810,25 +810,19 @@ function MenuCard({ m, onEdit, onToggle, stok, onStok }: {
   return (
     // Seluruh kartu tappable = buka form edit; ikon toggle stopPropagation.
     <div onClick={onEdit}
-      style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 16, padding: 16, marginBottom: 12, boxShadow: "0 1px 2px rgba(47,42,36,.04)", cursor: "pointer" }}>
-      <div className="flex items-start justify-between" style={{ gap: 12 }}>
+      style={{ borderBottom: `1px solid ${t.divider}`, padding: "12px 4px 12px 8px", cursor: "pointer" }}>
+      <div className="flex items-center justify-between" style={{ gap: 12 }}>
         <div style={{ minWidth: 0 }}>
           <div className="flex items-center gap-2">
             <div style={{ fontSize: 17, fontWeight: 700 }}>{toTitleCase(m.name)}</div>
-            {m.variants.length > 0 && (
-              <span className="flex items-center gap-1" title={`${m.variants.length} varian`}
-                style={{ fontSize: 11, fontWeight: 700, color: t.amberText, background: t.primaryLight, padding: "2px 8px", borderRadius: 999 }}>
-                <Layers size={12} /> {m.variants.length}
-              </span>
-            )}
           </div>
-          <div className="flex items-center gap-2" style={{ marginTop: 4 }}>
-            <span style={{ fontSize: 13, color: t.text2 }}>{m.category}</span>
-            <span style={{ fontSize: 15, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{priceLabel(m)}</span>
+          {/* Satu baris redup: kategori · harga (menu berukuran = rentang harga) */}
+          <div style={{ marginTop: 1, fontSize: 13.5, fontWeight: 500, color: t.text2, fontVariantNumeric: "tabular-nums" }}>
+            {m.category} · {priceLabel(m)}
           </div>
         </div>
         {/* Toggle kanal icon-only — tap TIDAK membuka edit */}
-        <div className="flex gap-2" style={{ flex: "none" }}>
+        <div className="flex" style={{ flex: "none", gap: 2 }}>
           <ChannelIcon on={m.channels.preorder} label="Tersedia di Pre-order"
             onClick={(e) => { e.stopPropagation(); onToggle("preorder"); }}>
             <Utensils size={17} />
@@ -857,12 +851,9 @@ function ChannelIcon({ on, label, onClick, children }: {
 }) {
   return (
     <button onClick={onClick} title={label} aria-label={label} aria-pressed={on}
-      style={{ width: 44, height: 44, borderRadius: 12, cursor: "pointer",
-        border: `1.5px solid ${on ? t.primaryLine : "transparent"}`,
-        background: on ? t.primary : "transparent",
-        color: on ? t.onPrimary : t.textDis,
-        display: "grid", placeItems: "center", flex: "none" }}>
-      {children}
+      style={{ width: 44, height: 44, padding: 0, cursor: "pointer", border: "none", background: "transparent", display: "grid", placeItems: "center", flex: "none" }}>
+      {/* Area ketuk 44px, tetapi yang terlihat hanya bulatan kuning pucat (menyala) atau ikon abu (mati). */}
+      <span style={{ width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", background: on ? t.primaryLight : "transparent", color: on ? t.text : t.textDis }}>{children}</span>
     </button>
   );
 }
