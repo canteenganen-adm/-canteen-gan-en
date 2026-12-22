@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
-import { ClipboardList, ShoppingBag, CreditCard, BookOpen, AlertTriangle, Store } from "lucide-react";
+import { ClipboardList, ShoppingBag, CreditCard, BookOpen, AlertTriangle, Store, WifiOff } from "lucide-react";
 import { t, NAV_HEIGHT } from "../lib/theme";
 import { nowLabel, orderNo, serviceDateLabel, autoClosedNow, reopenActiveNow, todayISO } from "../lib/format";
 import { isSupabaseConfigured } from "../lib/supabase";
@@ -130,6 +130,18 @@ function ConfigError({ message }: { message: string }) {
 
 type CanteenStore = ReturnType<typeof useCanteenStore>;
 
+/* ---- SALINAN TERAKHIR DI HP (pemilik 22 Des: "tiba-tiba no connection, Mama 100 persen bergantung pada web ini") ----
+   Tiap data berhasil dimuat, HP kasir menyimpan salinannya. Bila sinyal/server putus, layar TETAP menampilkan data terakhir
+   (hanya baca + cetak + WhatsApp) dengan pita "Offline", bukan layar "Tidak bisa memuat data". Hanya untuk HP kasir, TIDAK untuk halaman orang tua. */
+const KUNCI_SNAP = "ganen_snap_v1";
+type Snap = { at: string; menus: MenuItem[]; tx: Transaction[]; kelas: Kelas[]; app: { preorderOpen: boolean; serviceDate: string; autoCloseTime: string; reopenUntil: string | null; pickupPresets: string[]; pickupSchedules: PickupSchedule[]; settings: CanteenSettings } };
+const bacaSnap = (): Snap | null => { try { const r = localStorage.getItem(KUNCI_SNAP); return r ? (JSON.parse(r) as Snap) : null; } catch { return null; } };
+const simpanSnap = (sn: Snap) => {
+  try { localStorage.setItem(KUNCI_SNAP, JSON.stringify(sn)); }
+  catch { try { localStorage.setItem(KUNCI_SNAP, JSON.stringify({ ...sn, tx: [...sn.tx].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 400) })); } catch { /* penyimpanan penuh/diblokir: abaikan */ } }
+};
+const jamLokal = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":");
+
 function useCanteenStore() {
   const [menus, setMenus] = useState<MenuItem[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -162,6 +174,11 @@ function useCanteenStore() {
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const loadedOnce = useRef(false);
+  /** Ada data di layar (hasil muat sukses atau salinan di HP). Selama true, kegagalan muat TIDAK mengganti layar dengan pesan galat. */
+  const adaData = useRef(false);
+  const lastSync = useRef("");
+  /** Isi = jam sinkron terakhir (ISO) selama koneksi/server putus; null = tersambung. */
+  const [offlineSejak, setOfflineSejak] = useState<string | null>(null);
   /** Timer debounce tulis menu per-id — mengetik nama menu TIDAK boleh
    * jadi satu request per huruf (berat + memicu badai event realtime). */
   const menuWriteTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -272,13 +289,47 @@ function useCanteenStore() {
         setStokReady(false);
       }
       setError(null);
+      adaData.current = true;
+      lastSync.current = new Date().toISOString();
+      setOfflineSejak(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat data dari Supabase.");
+      const pesan = e instanceof Error ? e.message : "Gagal memuat data dari Supabase.";
+      if (adaData.current && perluTransaksi()) {
+        setOfflineSejak((p) => p ?? (lastSync.current || new Date().toISOString()));
+      } else {
+        const sn = perluTransaksi() ? bacaSnap() : null;
+        if (sn) {
+          setMenus(sn.menus); setTransactions(sn.tx); setKelasList(sn.kelas);
+          setPreorderOpenLocal(sn.app.preorderOpen); setServiceDateLocal(sn.app.serviceDate); setAutoCloseTimeLocal(sn.app.autoCloseTime);
+          setReopenUntilLocal(sn.app.reopenUntil); setPickupPresetsLocal(sn.app.pickupPresets); setPickupSchedulesLocal(sn.app.pickupSchedules); setSettingsLocal(sn.app.settings);
+          adaData.current = true; lastSync.current = sn.at; setOfflineSejak(sn.at);
+        } else setError(pesan);
+      }
     } finally {
       setLoading(false);
       loadedOnce.current = true;
     }
   }, [applyBilledLocal]);
+
+  useEffect(() => {
+    if (loading || offlineSejak || error || !perluTransaksi()) return;
+    const id = window.setTimeout(() => {
+      simpanSnap({
+        at: lastSync.current || new Date().toISOString(), menus, tx: transactions.filter((x) => inLiveWindow(x)), kelas: kelasList,
+        app: { preorderOpen, serviceDate, autoCloseTime, reopenUntil, pickupPresets, pickupSchedules, settings },
+      });
+    }, 3000);
+    return () => window.clearTimeout(id);
+  }, [loading, offlineSejak, error, menus, transactions, kelasList, preorderOpen, serviceDate, autoCloseTime, reopenUntil, pickupPresets, pickupSchedules, settings]);
+
+  /* Selama offline: coba tersambung lagi tiap 20 detik dan saat sinyal kembali. */
+  useEffect(() => {
+    if (!offlineSejak) return;
+    const coba = () => { void loadAll(); };
+    const id = window.setInterval(coba, 20_000);
+    window.addEventListener("online", coba);
+    return () => { window.clearInterval(id); window.removeEventListener("online", coba); };
+  }, [offlineSejak, loadAll]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) { setLoading(false); return; }
@@ -665,6 +716,7 @@ function useCanteenStore() {
     submitPreOrder,
     reload: loadAll,
     loading, error,
+    offlineSejak,
     saveError, clearSaveError,
   };
 }
@@ -939,6 +991,16 @@ function MainShell({ store }: { store: CanteenStore }) {
         <div style={{ position: "fixed", left: 20, right: 20, top: 18, zIndex: 75, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
           <div style={{ background: t.primary, color: t.onPrimary, borderRadius: 12, padding: "10px 16px", fontSize: 13.5, fontWeight: 700, boxShadow: "0 8px 24px rgba(47,42,36,.25)" }}>
             Data diperbarui
+          </div>
+        </div>
+      )}
+
+      {/* OFFLINE: data terakhir masih tampil; hanya baca, cetak, dan WhatsApp. Perubahan (centang, tandai lunas) TIDAK tersimpan sampai tersambung. */}
+      {store.offlineSejak && (
+        <div role="status" style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 90, display: "flex", justifyContent: "center", padding: "8px 12px", background: t.warnFill, borderBottom: `1px solid ${t.border}` }}>
+          <div className="flex items-center gap-2" style={{ maxWidth: 460, width: "100%", color: t.warnText, fontSize: 13.5, fontWeight: 700, lineHeight: 1.35 }}>
+            <WifiOff size={18} style={{ flex: "none" }} />
+            <span style={{ flex: 1 }}>Tidak ada koneksi. Data terakhir jam {jamLokal(store.offlineSejak)}. Bisa dilihat dan dicetak, perubahan belum tersimpan.</span>
           </div>
         </div>
       )}
