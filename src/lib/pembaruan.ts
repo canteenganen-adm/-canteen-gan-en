@@ -4,6 +4,7 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-22", butir: [
+    "Cetak struk 58 mm: lebar isi dikunci supaya tepi tulisan tidak terpotong printer.",
     "Daftar Utang dan Lunas: nama paling menonjol, kelas dan jumlah lebih kecil, supaya tidak saling berebut perhatian.",
     "Melunaskan banyak tanggal sekaligus kini dikirim dalam satu permintaan, jadi jauh lebih cepat.",
     "Kantin → Printer: tombol Tes Cetak untuk memeriksa printer sebelum dipakai (memakai contoh pesanan, bukan data asli).",

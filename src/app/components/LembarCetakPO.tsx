@@ -98,16 +98,18 @@ export default function LembarCetakPO({ tanggal, kunci, grup: grupSemua, onClose
   /* ukuran huruf: struk 58 mm sempit (±48 mm area cetak), A4 lega */
   const f = struk ? { kop: 11, judul: 12.5, nama: 14, isi: 12, kecil: 10.5, kotak: 13 } : { kop: 12.5, judul: 14, nama: 14.5, isi: 13, kecil: 11.5, kotak: 14 };
 
+  /* Struk: JANGAN menulis "size: 58mm auto" di @page (CSS tidak sah, diabaikan browser). Ukuran kertas diserahkan ke printer;
+     isi dikunci 48 mm di tengah = lebar cetak kepala printer 58 mm, jadi tepi tidak terpotong dan PDF/A4 tidak melebar. */
   const isi = (
     <div id="lembar-cetak-akar" style={{ position: "fixed", inset: 0, zIndex: 200, background: "#EDE7DA", overflowY: "auto", fontFamily: "inherit", color: "#000" }}>
       <style>{`
-        @page { ${struk ? "size: 58mm auto; margin: 0 2mm;" : "size: A4; margin: 10mm;"} }
+        @page { ${struk ? "margin: 0;" : "size: A4; margin: 10mm;"} }
         @media print {
           html, body { background: #fff !important; }
           body > *:not(#lembar-cetak-akar) { display: none !important; }
           #lembar-cetak-akar { position: static !important; inset: auto !important; overflow: visible !important; background: #fff !important; }
           .tanpa-cetak { display: none !important; }
-          .kertas { box-shadow: none !important; margin: 0 !important; padding: ${struk ? "2mm 0 8mm" : "0"} !important; max-width: none !important; width: 100% !important; }
+          .kertas { box-shadow: none !important; margin: ${struk ? "0 auto" : "0"} !important; padding: ${struk ? "2mm 0 8mm" : "0"} !important; max-width: ${struk ? "48mm" : "none"} !important; box-sizing: border-box !important; width: 100% !important; }
           .jangan-pecah { break-inside: avoid; }
           .judul-grup { break-after: avoid; }
         }
