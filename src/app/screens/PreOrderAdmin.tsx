@@ -4,6 +4,7 @@ import {
   Box, Check, X, Search, Power, AlertCircle,
   ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
 } from "lucide-react";
+import RailKategori from "../components/RailKategori";
 import PaperTabs from "../components/PaperTabs";
 import JamHitung from "../components/JamHitung";
 import LembarCetakPO from "../components/LembarCetakPO";
@@ -460,7 +461,7 @@ export default function PreOrderAdmin({
         <div style={{ margin: "0 16px", background: t.surface, borderRadius: `${packedFilter === "semua" ? 0 : 22}px ${packedFilter === "belum" ? 0 : 22}px 22px 22px`, minHeight: "56vh", padding: "8px 0 16px" }}>
         {/* KELAS dulu, baru Cari (urutan permintaan Mama); menempel di atas saat digulir. Ujung kanan rail memudar = masih bisa digeser. */}
         <div style={{ position: "sticky", top: 0, zIndex: 11, background: t.surface, padding: "0 12px 8px" }}>
-          <PilihKelas value={tingkatFilter} onChange={setTingkatFilter} />
+          <RailKategori<KelasGroup> pilihan={KELAS_TABS} nilai={tingkatFilter} onPilih={setTingkatFilter} />
           <div className="flex items-center gap-2" style={{ marginTop: 4, background: t.bg, borderRadius: 12, padding: "0 12px", height: 44, boxSizing: "border-box" }}>
             <Search size={18} color={t.text2} style={{ flex: "none" }} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama…" aria-label="Cari nama pemesan"
@@ -719,23 +720,6 @@ export default function PreOrderAdmin({
 }
 
 /* ---- bits ---- */
-/** Semua kelompok kelas TERLIHAT (4 kolom x 2 baris): sekali ketuk tanpa menggeser. Teks polos, terpilih = garis kuning (gaya RailKategori). */
-function PilihKelas({ value, onChange }: { value: KelasGroup; onChange: (v: KelasGroup) => void }) {
-  return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)" }}>
-      {KELAS_TABS.map((k) => {
-        const on = k.id === value;
-        return (
-          <button key={k.id} onClick={() => onChange(k.id)} aria-pressed={on}
-            style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 15.5, fontWeight: on ? 700 : 500, color: on ? t.text : t.text2, whiteSpace: "nowrap" }}>
-            <span style={{ display: "inline-block", padding: "5px 0 2px", borderBottom: `4px solid ${on ? t.primaryLine : "transparent"}`, lineHeight: 1.3 }}>{k.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 function ItemLines({ items }: { items: Transaction["items"] }) {
   return (
     <>
