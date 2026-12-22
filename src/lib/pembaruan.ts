@@ -4,7 +4,6 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-22", butir: [
-    "Pre-order: saat melihat tanggal lain, kotak kuning besar diganti satu baris kecil.",
     "Kasir: bila internet putus, layar tidak lagi berubah jadi \"Tidak bisa memuat data\"; data terakhir tetap tampil dengan pita Offline, dan masih bisa dilihat, dicetak, serta dikirim ke WhatsApp.",
     "Baris kategori di Pre-order, Penjualan, Menu, dan Catatan sekarang bentuknya sama: tulisan polos dengan garis kuning.",
     "Cetak → WhatsApp: tulisan dirapikan satu baris per anak, plus tombol Kirim tambahan saja untuk pesanan yang masuk setelah kiriman terakhir.",
