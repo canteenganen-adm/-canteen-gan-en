@@ -4,10 +4,10 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-22", butir: [
-      "Pre-order: jam tutup pindah ke samping saklar, di bawah tulisan Dibuka. Ketuk jamnya untuk mengubah.",
+      "Pre-order: jam tutup pindah ke dalam kalender. Ketuk tanggalnya, lalu ketuk Jam tutup.",
       "Pre-order: pesanan urut jam masuk, yang terbaru paling bawah.",
       "Pre-order dan Menu lebih tenang: daftar dalam satu lembar seperti Transaksi, tulisan tidak lagi berebut besar.",
-      "Pre-order: Pesanan, Sudah, dan Belum sekarang berupa tab. Ketuk untuk menyaring seperti biasa.",
+      "Pre-order: Pesanan, Sudah, dan Belum tetap bisa diketuk untuk menyaring, sekarang satu kartu dengan tanggal.",
       "Pre-order: kotak kuning saat melihat tanggal lain dihapus. Ketuk saklar untuk membuka pemesanan tanggal itu.",
     "Kasir: bila internet putus, layar tidak lagi berubah jadi \"Tidak bisa memuat data\"; data terakhir tetap tampil dengan pita Offline, dan masih bisa dilihat, dicetak, serta dikirim ke WhatsApp.",
     "Baris kategori di Pre-order, Penjualan, Menu, dan Catatan sekarang bentuknya sama: tulisan polos dengan garis kuning.",

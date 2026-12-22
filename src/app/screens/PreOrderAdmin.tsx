@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Calendar,
+  Calendar, CookingPot, Printer,
   Box, Check, X, Search, Power, AlertCircle,
   ArrowLeft, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
-import PaperTabs from "../components/PaperTabs";
 import JamHitung from "../components/JamHitung";
 import LembarCetakPO from "../components/LembarCetakPO";
 import { t, STRUK_MONO, STRUK_ZIGZAG } from "../../lib/theme";
@@ -390,10 +389,11 @@ export default function PreOrderAdmin({
     <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
       <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 90px" }}>
 
-        <div style={{ padding: "14px 20px 2px" }}>
-          <div className="flex items-center justify-between" style={{ gap: 8 }}>
+        {/* SATU kartu: tanggal + saklar, tiga angka (ketuk = saring), tiga aksi. Tidak ada yang melayang di luar kartu. */}
+        <div style={{ margin: "14px 16px 0", background: t.surface, borderRadius: 18, boxShadow: "0 1px 3px rgba(60,48,20,.08)", padding: "10px 12px 4px" }}>
+          <div className="flex items-center justify-between" style={{ gap: 8, padding: "0 4px" }}>
             {/* TANPA judul halaman (nav bawah sudah menunjukkannya): tanggal di baris teratas, status menyatu dengan saklar di kanan. */}
-            {/* Tanggal berdiri sendiri (ketuk = kalender). */}
+            {/* Ketuk = kalender; jam tutup juga diatur DI DALAM lembar kalender itu, tidak tampil di kepala. */}
             <button onClick={() => { setKalOffset(0); setSheet("gantiTanggal"); }} aria-label="Ganti tanggal" className="flex items-center"
               style={{ gap: 10, minHeight: 48, minWidth: 0, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 19, fontWeight: 700, letterSpacing: "-.01em", lineHeight: 1.2, color: t.text, whiteSpace: "nowrap" }}>
               <Calendar size={27} strokeWidth={1.8} color={t.text} style={{ flex: "none" }} /> {tglKepala(viewDate)}
@@ -420,15 +420,7 @@ export default function PreOrderAdmin({
               </div>
             ) : (
             <div className="flex items-center" style={{ flex: "none", gap: 10 }}>
-            {/* Status + jam tutup = SATU urusan, menempel pada saklar. Ketuk tulisannya = ubah jam tutup; ketuk saklar = buka/tutup. */}
-            <button onClick={() => setSheet("jamTutup")} aria-label={`Jam tutup ${hhmm(autoCloseTime)}, ketuk untuk mengubah`}
-              style={{ minHeight: 48, padding: 0, background: "transparent", border: "none", textAlign: "right", cursor: "pointer", fontFamily: "inherit", lineHeight: 1.25 }}>
-              <span style={{ display: "block", fontSize: 15, fontWeight: 700, color: isAutoClosed || !open ? t.error : t.successText }}>{isAutoClosed ? "Tutup otomatis" : open ? "Dibuka" : "Ditutup"}</span>
-              <span className="flex items-center justify-end" style={{ gap: 4, fontSize: 13, fontWeight: 500, color: t.text2 }}>
-                {open && !isAutoClosed && <JamHitung size={12} beku={false} warn={false} frac={fracSisa} />}
-                {isAutoClosed ? "sejak" : open ? "sampai" : "batas"} {open && !isAutoClosed && reopenNow && reopenUntil ? wibClock(reopenUntil) : hhmm(autoCloseTime)}
-              </span>
-            </button>
+            <span style={{ fontSize: 15, fontWeight: 700, color: isAutoClosed || !open ? t.error : t.successText }}>{open && !isAutoClosed ? "Dibuka" : "Ditutup"}</span>
             <button onClick={onSaklar}
               aria-label={isAutoClosed ? "Pre-order tutup otomatis, ketuk untuk pilihan" : open ? "Pre-order dibuka, ketuk untuk menutup" : "Pre-order ditutup, ketuk untuk membuka"}
               title={isAutoClosed ? "Tutup otomatis" : open ? "Dibuka" : "Ditutup"}
@@ -448,30 +440,33 @@ export default function PreOrderAdmin({
             )}
           </div>
 
-        </div>
-
-        {/* Bagikan · Rekap · Cetak: tiga kolom SAMA LEBAR dengan tab di bawahnya, jadi tiap tombol tepat di atas Pesanan · Sudah · Belum. */}
-        <div style={{ padding: "0 16px" }}>
-          <div className="flex">
-            {([["Bagikan", "bagikan", "Bagikan Link"], ["Rekap", "rekap", "Rekap Masak"], ["Cetak", "cetak", "Cetak"]] as const).map(([label, sh, aria]) => (
+          <div className="flex" style={{ gap: 4, marginTop: 8 }}>
+            {([["semua", "Pesanan", orders.length, t.text], ["sudah", "Sudah", packed, t.successText], ["belum", "Belum", belum, t.error]] as const).map(([id, l, n, w]) => {
+              const on = packedFilter === id;
+              return (
+                <button key={id} onClick={() => setPackedFilter(on ? "semua" : id)} aria-pressed={on}
+                  style={{ flex: 1, minHeight: 56, padding: "8px 0", border: "none", borderRadius: 14, background: on ? t.primaryLight : "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text2 }}>
+                  <span style={{ display: "block", fontSize: 25, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-.02em", fontVariantNumeric: "tabular-nums", color: w }}>{n}</span>
+                  <span style={{ display: "block", fontSize: 13.5, fontWeight: 500 }}>{l}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex" style={{ gap: 4 }}>
+            {([["Bagikan", Share2, "bagikan", "Bagikan Link"], ["Rekap", CookingPot, "rekap", "Rekap Masak"], ["Cetak", Printer, "cetak", "Cetak"]] as const).map(([label, Ic, sh, aria]) => (
               <button key={sh} onClick={() => setSheet(sh)} aria-label={aria} className="flex items-center justify-center"
-                style={{ flex: 1, minHeight: 44, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2 }}>
-                {label}
+                style={{ flex: 1, gap: 6, minHeight: 44, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13.5, fontWeight: 500, color: t.text2 }}>
+                <Ic size={16} /> {label}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Pesanan · Sudah · Belum = TAB yang bisa diklik (saring cepat), menyatu dengan lembar seperti Transaksi. */}
-        <div style={{ padding: "0 16px" }}>
-          <PaperTabs<"semua" | "sudah" | "belum"> lembar warna={t.surface} value={packedFilter} onChange={setPackedFilter}
-            tabs={([["semua", "Pesanan", orders.length, t.text], ["sudah", "Sudah", packed, t.successText], ["belum", "Belum", belum, t.error]] as const).map(([id, l, n, w]) => ({ id, label: <span className="flex items-baseline" style={{ gap: 6 }}><b style={{ color: w, fontSize: 24, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{n}</b><span style={{ fontSize: 14.5 }}>{l}</span></span> }))} />
-        </div>
-        <div style={{ margin: "0 16px", background: t.surface, borderRadius: `${packedFilter === "semua" ? 0 : 22}px ${packedFilter === "belum" ? 0 : 22}px 22px 22px`, minHeight: "56vh", padding: "8px 0 16px" }}>
+        <div style={{ padding: "6px 4px 16px" }}>
         {/* KELAS dulu, baru Cari (urutan permintaan Mama); menempel di atas saat digulir. Ujung kanan rail memudar = masih bisa digeser. */}
-        <div style={{ position: "sticky", top: 0, zIndex: 11, background: t.surface, padding: "0 12px 8px" }}>
+        <div style={{ position: "sticky", top: 0, zIndex: 11, background: t.bg, padding: "0 12px 8px" }}>
           <RailKategori<KelasGroup> kecil pilihan={KELAS_TABS} nilai={tingkatFilter} onPilih={setTingkatFilter} />
-          <div className="flex items-center gap-2" style={{ marginTop: 4, background: t.bg, borderRadius: 12, padding: "0 12px", height: 44, boxSizing: "border-box" }}>
+          <div className="flex items-center gap-2" style={{ marginTop: 4, background: t.surface, borderRadius: 12, padding: "0 12px", height: 44, boxSizing: "border-box" }}>
             <Search size={18} color={t.text2} style={{ flex: "none" }} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama…" aria-label="Cari nama pemesan"
               style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
@@ -551,7 +546,14 @@ export default function PreOrderAdmin({
               {/* Kalender bulan: ketuk tanggal = LIHAT pesanan hari itu (hanya melihat). Warna = banyaknya pesanan. */}
               <KalenderPO viewDate={viewDate} offset={kalOffset} onOffset={setKalOffset} jumlah={jumlahPerHari}
                 onPilih={(d) => { setViewDate(d); setSheet(null); }} />
-              <div style={{ height: 1, background: t.divider, margin: "16px 0 14px" }} />
+              <button onClick={() => setSheet("jamTutup")} aria-label={`Jam tutup ${hhmm(autoCloseTime)}, ketuk untuk mengubah`} className="flex items-center"
+                style={{ width: "100%", minHeight: 56, gap: 10, marginTop: 14, padding: "0 2px", border: "none", borderTop: `1px solid ${t.divider}`, borderBottom: `1px solid ${t.divider}`, background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text, textAlign: "left" }}>
+                <JamHitung size={18} beku={!open || isAutoClosed} warn={false} frac={fracSisa} />
+                <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>Jam tutup</span>
+                <span style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{hhmm(autoCloseTime)}</span>
+                <ChevronRight size={18} color={t.text2} />
+              </button>
+              <div style={{ height: 14 }} />
 
               <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>Pindahkan sesi ke</div>
               <button onClick={pickNextSchoolDay} className="flex items-center justify-center gap-2"
