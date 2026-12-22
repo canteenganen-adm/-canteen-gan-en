@@ -931,17 +931,17 @@ export default function Tagihan({
                 const BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
                 const tglSingkat = (tx: Transaction) => { const o = opDate(tx); return `${parseInt(o.slice(8, 10), 10)} ${BLN[parseInt(o.slice(5, 7), 10) - 1] || ""}`; };
                 return (
-                  <div key={kunciKartu} style={{ background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: 20, marginBottom: 14, overflow: "hidden" }}>
+                  <div key={kunciKartu} style={{ borderBottom: `1px solid ${t.divider}` }}>
                     <div role="button" aria-expanded={buka} onClick={() => setBukaLunas((p) => ({ ...p, [kunciKartu]: !buka }))}
-                      className="flex items-center justify-between" style={{ padding: "14px 16px", minHeight: 76, gap: 10, cursor: "pointer" }}>
+                      className="flex items-center justify-between" style={{ padding: "10px 0", minHeight: 66, gap: 10, cursor: "pointer" }}>
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.25, color: t.text }}>{g.customer.nama?.trim() ? g.customer.nama : "Cash"}</div>
+                        <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25, color: t.text }}>{g.customer.nama?.trim() ? g.customer.nama : "Cash"}</div>
                         <div style={{ marginTop: 2 }}>
                           {(g.customer.kelas || g.customer.tingkat) && <span style={{ fontFamily: MONO, fontSize: 12.5, color: t.text2 }}>{g.customer.kelas || g.customer.tingkat}{" · "}</span>}
                           <span style={{ fontSize: 12, color: t.textDis === "#B3AF9F" ? "#756B5D" : t.text2 }}>{g.txs.length} pesanan</span>
                         </div>
                       </div>
-                      <span style={{ fontSize: 14, fontWeight: 600, color: batalTab ? t.text2 : t.successText, flex: "none" }}>
+                      <span style={{ fontSize: 18, fontWeight: 700, color: batalTab ? t.text2 : t.successText, flex: "none" }}>
                         {rupiah(batalTab ? g.txs.reduce((s2, tx) => s2 + tx.total, 0) : g.totalMasuk)}
                       </span>
                       {buka ? <ChevronUp size={20} color={t.text2} style={{ flex: "none" }} /> : <ChevronDown size={20} color={t.text2} style={{ flex: "none" }} />}

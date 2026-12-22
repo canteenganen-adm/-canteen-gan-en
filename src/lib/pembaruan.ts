@@ -3,6 +3,9 @@
 export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
+  { tgl: "2026-12-22", butir: [
+    "Transaksi: daftar Lunas dan Dibatalkan sekarang berbaris polos tanpa kotak bergaris, sama seperti daftar Utang.",
+  ] },
   { tgl: "2026-11-23", butir: [
     "Layar kasir memeriksa pesanan baru sendiri tiap sekitar 45 detik, jadi pesanan orang tua tetap muncul walau koneksi langsung terputus.",
     "Edit Menu: kolom harga tidak lagi menyisakan angka 0 saat mengetik, dan panah naik-turun dihapus.",
