@@ -120,8 +120,8 @@ const tglPendekPO = (iso: string) => { const w = serviceDateLabel(iso).split(" "
 
 const HARI_P = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], BLN_3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 /** "Jumat, 6 Nov 2026": nama hari penuh, bulan 3 huruf, supaya satu baris dengan jam tutup. */
-/** Tanggal kepala: "Rabu, 23 Des"; tahun hanya ditulis bila bukan tahun ini. */
-const tglKepala = (iso: string) => { const s = tglRingkas(iso); return iso.slice(0, 4) === wibTodayISO().slice(0, 4) ? s.replace(/ \d{4}$/, "") : s; };
+/** Tanggal kepala: "Rabu, 23 Des"; tahun hanya ditulis bila lebih dari setengah tahun dari hari ini. */
+const tglKepala = (iso: string) => { const s = tglRingkas(iso); return Math.abs(Date.parse(iso) - Date.parse(wibTodayISO())) < 180 * 86400000 ? s.replace(/ \d{4}$/, "") : s; };
 const tglRingkas = (iso: string) => { const d = new Date(iso + "T00:00:00"); return isNaN(d.getTime()) ? iso : `${HARI_P[d.getDay()]}, ${d.getDate()} ${BLN_3[d.getMonth()]} ${d.getFullYear()}`; };
 export default function PreOrderAdmin({
   serviceDate,
@@ -390,33 +390,50 @@ export default function PreOrderAdmin({
     <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
       <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 90px" }}>
 
-        <div style={{ padding: "20px 20px 12px" }}>
-          <div className="flex items-center justify-between">
+        <div style={{ padding: "10px 20px 0" }}>
+          <div className="flex items-start justify-between">
             {/* TANPA judul halaman (nav bawah sudah menunjukkannya): tanggal di baris teratas, status menyatu dengan saklar di kanan. */}
-            <div className="flex items-center" style={{ minWidth: 0 }}>
+            {/* Tanggal, dan "Tutup jam" MEPET tepat di bawahnya (sejajar dengan tulisan tanggal). */}
+            <div style={{ minWidth: 0 }}>
               <button onClick={() => { setKalOffset(0); setSheet("gantiTanggal"); }} aria-label="Ganti tanggal" className="flex items-center"
-                style={{ gap: 9, minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 18, fontWeight: 700, letterSpacing: "-.01em", color: t.text, whiteSpace: "nowrap" }}>
+                style={{ gap: 9, minHeight: 44, padding: "12px 0 0", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 18, fontWeight: 700, letterSpacing: "-.01em", lineHeight: 1.2, color: t.text, whiteSpace: "nowrap" }}>
                 <Calendar size={20} color={t.text2} style={{ flex: "none" }} /> {tglKepala(viewDate)}
               </button>
+              {lihatSesi ? (
+                <button onClick={() => setSheet("jamTutup")} className="flex items-center" aria-label={`Jam tutup ${hhmm(autoCloseTime)}, ketuk untuk mengubah`}
+                  style={{ gap: 5, minHeight: 32, marginTop: -4, padding: "0 12px 8px 29px", background: "transparent", border: "none", color: t.text2, fontWeight: 500, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" }}>
+                  <JamHitung size={14} beku={!open || isAutoClosed} warn={false} frac={fracSisa} /> Tutup jam {hhmm(autoCloseTime)}
+                </button>
+              ) : (
+                <div style={{ minHeight: 32, marginTop: -4, padding: "3px 0 0 29px", boxSizing: "border-box", color: t.text2, fontWeight: 500, fontSize: 13.5 }}>{tanggalLewat ? "" : "Belum dibuka"}</div>
+              )}
             </div>
             {/* Status sesi: saklar ON/OFF berbentuk pil dengan tulisan status di kirinya.
                 Hijau = dibuka · merah = ditutup · merah lembut berbingkai = tutup otomatis.
                 Gear Pengaturan TIDAK ada di halaman ini (tetap ada di tab lain) — mengurangi keramaian. */}
-            {!lihatSesi ? (tanggalLewat ? <span style={{ flex: "none", fontSize: 15, fontWeight: 600, color: t.text2 }}>Sudah lewat</span> : (
+            {!lihatSesi ? (
+              <div className="flex items-center" style={{ flex: "none", gap: 12, marginTop: 6 }}>
+              {/* Kembali SELALU di kanan atas saat melihat tanggal lain. */}
+              <button onClick={() => setViewDate(serviceDate)} aria-label={"Kembali ke " + serviceDateLabel(serviceDate)} className="flex items-center"
+                style={{ gap: 6, minHeight: 44, padding: 0, background: "transparent", border: "none", color: t.text, fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
+                <ArrowLeft size={17} /> Kembali
+              </button>
+              {!tanggalLewat && (
               /* Saklar mati untuk tanggal lain: ketuk = konfirmasi pindah sesi ke tanggal ini (tidak langsung membuka). */
               <button onClick={() => { setPendingDate(viewDate); setSheet("gantiTanggal"); }} aria-label={"Buka pemesanan untuk " + serviceDateLabel(viewDate)} className="flex items-center"
                 style={{ flex: "none", gap: 8, minHeight: 44, fontFamily: "inherit", padding: 0, background: "transparent", border: "none", cursor: "pointer" }}>
-                <span style={{ fontSize: 15, fontWeight: 600, color: t.text2 }}>Belum dibuka</span>
                 <span style={{ flex: "none", display: "block", position: "relative", width: 46, height: 26, borderRadius: 999, background: t.garisKelompok }}>
                   <span style={{ position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", color: t.text2 }}><Power size={12} strokeWidth={3} /></span>
                 </span>
               </button>
-            )) : (
+              )}
+              </div>
+            ) : (
             <button onClick={onSaklar}
               aria-label={isAutoClosed ? "Pre-order tutup otomatis, ketuk untuk pilihan" : open ? "Pre-order dibuka, ketuk untuk menutup" : "Pre-order ditutup, ketuk untuk membuka"}
               title={isAutoClosed ? "Tutup otomatis" : open ? "Dibuka" : "Ditutup"}
               className="flex items-center"
-              style={{ flex: "none", gap: 8, minHeight: 44, padding: 0, background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ flex: "none", gap: 8, marginTop: 6, minHeight: 44, padding: 0, background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
               <span style={{ fontSize: 15, fontWeight: 600, color: isAutoClosed || !open ? t.error : t.successText }}>{isAutoClosed ? "Tutup otomatis" : open ? "Dibuka" : "Ditutup"}</span>
               {/* Saklar PIL: lintasan kapsul + kenop berikon power. Dibuka = hijau, kenop di kanan; ditutup = merah, kenop di kiri;
                   tutup otomatis = merah lembut berbingkai, kenop di kiri. */}
@@ -431,22 +448,14 @@ export default function PreOrderAdmin({
             )}
           </div>
 
-          {/* Satu baris redup: jam tutup (atau Kembali) + tiga aksi. TANPA kartu: satu-satunya bidang putih = lembar daftar di bawah. */}
-          <div className="flex items-center justify-between" style={{ marginTop: 2 }}>
-            {lihatSesi ? (
-              <button onClick={() => setSheet("jamTutup")} className="flex items-center" aria-label={`Jam tutup ${hhmm(autoCloseTime)}, ketuk untuk mengubah`}
-                style={{ flex: "none", gap: 5, minHeight: 44, padding: 0, background: "transparent", border: "none", color: t.text2, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
-                <JamHitung size={14} beku={!open || isAutoClosed} warn={false} frac={fracSisa} /> Tutup {hhmm(autoCloseTime)}
-              </button>
-            ) : (
-              <button onClick={() => setViewDate(serviceDate)} aria-label={"Kembali ke " + serviceDateLabel(serviceDate)} className="flex items-center"
-                style={{ flex: "none", gap: 6, minHeight: 44, padding: 0, background: "transparent", border: "none", color: t.text2, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
-                <ArrowLeft size={16} /> Kembali
-              </button>
-            )}
+        </div>
+
+        {/* Bagikan · Rekap · Cetak: tiga kolom SAMA LEBAR dengan tab di bawahnya, jadi tiap tombol tepat di atas Pesanan · Sudah · Belum. */}
+        <div style={{ padding: "0 16px" }}>
+          <div className="flex">
             {([["Bagikan", Share2, "bagikan", "Bagikan Link"], ["Rekap", CookingPot, "rekap", "Rekap Masak"], ["Cetak", Printer, "cetak", "Cetak"]] as const).map(([label, Ic, sh, aria]) => (
-              <button key={sh} onClick={() => setSheet(sh)} aria-label={aria} className="flex items-center"
-                style={{ gap: 6, minHeight: 44, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2 }}>
+              <button key={sh} onClick={() => setSheet(sh)} aria-label={aria} className="flex items-center justify-center"
+                style={{ flex: 1, gap: 6, minHeight: 44, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2 }}>
                 <Ic size={16} /> {label}
               </button>
             ))}
