@@ -39,7 +39,8 @@ export default function TagihSatuSatu({
 }) {
   const labels = [...pekan].sort().map(labelPekan);
   const label = labels.length > 3 ? `${labels[0]} ~ ${labels[labels.length - 1]}` : labels.length > 1 ? `${labels.slice(0, -1).join(", ")} dan ${labels[labels.length - 1]}` : labels[0];
-  const judul = pekan.length > 1 ? `${pekan.length} minggu` : `Minggu ${label}`;
+  /* Judul = tanggal ditagih (hari ini), bukan periode minggu. */
+  const judul = `Tagih ${new Date().getDate()} ${BLN[new Date().getMonth()]}`;
   const [i, setI] = useState(0);
   const [terkirim, setTerkirim] = useState(0);
   /** Indeks entri yang sudah dikirim (segmen bar progres). */

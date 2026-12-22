@@ -606,7 +606,8 @@ export default function Tagihan({
     const blokTunggakan = tunggakan && tunggakan.length ? `\n\nBelum dibayar sebelumnya:\n${tunggakan.map((x) => `${x.label} · ${rupiah(x.total)}`).join("\n")}` : "";
     // Baris kosong sebelum Total supaya berjarak dari rincian; *tebal* pakai
     // format WhatsApp (bintang) — rincian panjang jadi mudah menemukan totalnya
-    const judulPekan = label ? `Tagihan minggu ${label}\n\n` : "";
+    /* Tanpa 'periode/minggu' (pemilik 22 Des: periode sudah tidak ada; tulisan lama 'dari Juli' padahal utangnya Desember): judul = TANGGAL DITAGIH (hari pesan dikirim); tanggal tiap pesanan sudah ada di blok di bawahnya. */
+    const judulPekan = `Tagihan ${tglTagih.replace(/^(\d+)/, "$1 ")}\n\n`;
     return `${settings.waOpening}\n\n${judulPekan}${sections}${blokTunggakan}\n\n*Total Pembayaran: ${rupiah(total)}*\n\n${settings.waClosing}${bankSection}${beritaSection}${akhir}`;
   };
   /** pool = kartu yang dicari "saudara"-nya (satu nomor WA) — di dalam satu pekan hanya kartu pekan itu. */
