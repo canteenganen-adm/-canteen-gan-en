@@ -455,8 +455,8 @@ export default function PreOrderAdmin({
           <div className="flex">
             {([["Bagikan", Share2, "bagikan", "Bagikan Link"], ["Rekap", CookingPot, "rekap", "Rekap Masak"], ["Cetak", Printer, "cetak", "Cetak"]] as const).map(([label, Ic, sh, aria]) => (
               <button key={sh} onClick={() => setSheet(sh)} aria-label={aria} className="flex items-center justify-center"
-                style={{ flex: 1, gap: 6, minHeight: 44, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2 }}>
-                <Ic size={16} /> {label}
+                style={{ flex: 1, gap: 5, minHeight: 44, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 500, color: t.text2 }}>
+                <Ic size={14} /> {label}
               </button>
             ))}
           </div>
@@ -465,12 +465,12 @@ export default function PreOrderAdmin({
         {/* Pesanan · Sudah · Belum = TAB yang bisa diklik (saring cepat), menyatu dengan lembar seperti Transaksi. */}
         <div style={{ padding: "0 16px" }}>
           <PaperTabs<"semua" | "sudah" | "belum"> lembar warna={t.surface} value={packedFilter} onChange={setPackedFilter}
-            tabs={([["semua", "Pesanan", orders.length, t.text], ["sudah", "Sudah", packed, t.successText], ["belum", "Belum", belum, t.error]] as const).map(([id, l, n, w]) => ({ id, label: <span>{l} <b style={{ color: w, fontWeight: 700, marginLeft: 3, fontVariantNumeric: "tabular-nums" }}>{n}</b></span> }))} />
+            tabs={([["semua", "Pesanan", orders.length, t.text], ["sudah", "Sudah", packed, t.successText], ["belum", "Belum", belum, t.error]] as const).map(([id, l, n, w]) => ({ id, label: <span className="flex items-baseline" style={{ gap: 6 }}><b style={{ color: w, fontSize: 24, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{n}</b><span style={{ fontSize: 14.5 }}>{l}</span></span> }))} />
         </div>
         <div style={{ margin: "0 16px", background: t.surface, borderRadius: `${packedFilter === "semua" ? 0 : 22}px ${packedFilter === "belum" ? 0 : 22}px 22px 22px`, minHeight: "56vh", padding: "8px 0 16px" }}>
         {/* KELAS dulu, baru Cari (urutan permintaan Mama); menempel di atas saat digulir. Ujung kanan rail memudar = masih bisa digeser. */}
         <div style={{ position: "sticky", top: 0, zIndex: 11, background: t.surface, padding: "0 12px 8px" }}>
-          <RailKategori<KelasGroup> pilihan={KELAS_TABS} nilai={tingkatFilter} onPilih={setTingkatFilter} />
+          <RailKategori<KelasGroup> kecil pilihan={KELAS_TABS} nilai={tingkatFilter} onPilih={setTingkatFilter} />
           <div className="flex items-center gap-2" style={{ marginTop: 4, background: t.bg, borderRadius: 12, padding: "0 12px", height: 44, boxSizing: "border-box" }}>
             <Search size={18} color={t.text2} style={{ flex: "none" }} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama…" aria-label="Cari nama pemesan"
