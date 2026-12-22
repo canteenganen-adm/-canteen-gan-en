@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar, CookingPot, Printer,
   Box, Check, X, Search, Power, AlertCircle,
-  ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
+  ArrowLeft, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
 import PaperTabs from "../components/PaperTabs";
@@ -439,9 +439,9 @@ export default function PreOrderAdmin({
                 <JamHitung size={14} beku={!open || isAutoClosed} warn={false} frac={fracSisa} /> Tutup {hhmm(autoCloseTime)}
               </button>
             ) : (
-              <button onClick={() => setViewDate(serviceDate)}
-                style={{ flex: "none", minHeight: 44, padding: 0, background: "transparent", border: "none", color: t.text2, fontWeight: 600, fontSize: 14, cursor: "pointer", fontFamily: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>
-                Kembali
+              <button onClick={() => setViewDate(serviceDate)} aria-label={"Kembali ke " + serviceDateLabel(serviceDate)} className="flex items-center"
+                style={{ flex: "none", gap: 6, minHeight: 44, padding: 0, background: "transparent", border: "none", color: t.text2, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
+                <ArrowLeft size={16} /> Kembali
               </button>
             )}
             {([["Bagikan", Share2, "bagikan", "Bagikan Link"], ["Rekap", CookingPot, "rekap", "Rekap Masak"], ["Cetak", Printer, "cetak", "Cetak"]] as const).map(([label, Ic, sh, aria]) => (
