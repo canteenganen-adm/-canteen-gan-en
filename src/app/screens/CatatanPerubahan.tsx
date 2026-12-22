@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp, Search, X } from "lucide-react";
+import RailKategori from "../components/RailKategori";
 import { t } from "../../lib/theme";
 import { rupiah } from "../../lib/format";
 import { bacaNamaCatatan } from "../../lib/siapa";
@@ -156,13 +157,8 @@ export default function CatatanPerubahan({ onBack }: { onBack: () => void }) {
               style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
             {q && <X size={18} color={t.text2} style={{ cursor: "pointer", flex: "none" }} onClick={() => setQ("")} />}
           </div>
-          <div className="hscroll" style={{ display: "flex", gap: 8, overflowX: "auto", margin: "12px -20px 12px", padding: "0 20px", scrollbarWidth: "none" }}>
-            {CHIP.map((c) => (
-              <button key={c.id} onClick={() => setFilter(c.id)} aria-pressed={filter === c.id}
-                style={{ flex: "none", height: 40, padding: "0 16px", borderRadius: 999, border: `1.5px solid ${filter === c.id ? t.primary : t.border}`, background: filter === c.id ? t.primary : t.surface, color: t.onPrimary, fontWeight: filter === c.id ? 800 : 600, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
-                {c.label}
-              </button>
-            ))}
+          <div style={{ margin: "6px 0 10px" }}>
+            <RailKategori<FilterCatatan> pilihan={CHIP} nilai={filter} onPilih={setFilter} />
           </div>
 
           {filter === "pembaruan" ? (

@@ -4,7 +4,7 @@ import {
   Box, Check, X, Search, Power, AlertCircle,
   ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
 } from "lucide-react";
-import RailGeser from "../components/RailGeser";
+import RailKategori from "../components/RailKategori";
 import JamHitung from "../components/JamHitung";
 import LembarCetakPO from "../components/LembarCetakPO";
 import { t, STRUK_MONO, STRUK_ZIGZAG } from "../../lib/theme";
@@ -748,19 +748,7 @@ export default function PreOrderAdmin({
 function KelasChips({ value, onChange, rapat }: { value: KelasGroup; onChange: (v: KelasGroup) => void; rapat?: boolean }) {
   return (
     <div style={{ marginTop: rapat ? 0 : 6 }}>
-      <RailGeser style={{ gap: 2 }}>
-        {KELAS_TABS.map((k) => {
-          const on = k.id === value;
-          return (
-            <button key={k.id} onClick={() => onChange(k.id)}
-              style={{ flex: "none", height: 44, padding: "0 10px", border: "none", background: "transparent", fontSize: 16, fontWeight: on ? 700 : 500, cursor: "pointer", fontFamily: "inherit",
-                /* Teks polos; yang dipilih ditandai garis kuning tebal di bawahnya (tanpa kotak/pil). */
-                color: on ? t.text : t.text2 }}>
-              <span style={{ display: "inline-block", padding: "9px 0 3px", borderBottom: `4px solid ${on ? t.primaryLine : "transparent"}`, lineHeight: 1.3 }}>{k.label}</span>
-            </button>
-          );
-        })}
-      </RailGeser>
+      <RailKategori pilihan={KELAS_TABS} nilai={value} onPilih={onChange} />
     </div>
   );
 }

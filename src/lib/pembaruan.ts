@@ -4,6 +4,7 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-22", butir: [
+    "Baris kategori di Pre-order, Penjualan, Menu, dan Catatan sekarang bentuknya sama: tulisan polos dengan garis kuning.",
     "Cetak → WhatsApp: tulisan dirapikan satu baris per anak, plus tombol Kirim tambahan saja untuk pesanan yang masuk setelah kiriman terakhir.",
     "Cetak: tombol WhatsApp untuk mengirim daftar packing sebagai teks ke WhatsApp (cadangan bila printer atau sinyal bermasalah).",
     "Tagihan: judul layar Tagih dan pesan WhatsApp kini memakai tanggal ditagih, bukan periode minggu (tidak lagi tertulis \"dari Juli\").",

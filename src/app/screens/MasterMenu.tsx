@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus, Search, X, Utensils, ShoppingCart, Trash2,
   Check, Tag, Layers, Pencil, Users, Banknote, LayoutGrid, Settings, Calendar, Lock, RefreshCw, Pin, Package, ChevronDown, ListChecks } from "lucide-react";
-import RailGeser from "../components/RailGeser";
+import RailKategori from "../components/RailKategori";
 import { t, NAV_HEIGHT, STRUK_MONO } from "../../lib/theme";
 import { priceLabel, uid, serviceDateLabel, todayISO, toTitleCase } from "../../lib/format";
 import { KATEGORI_ORTU_LIST, KATEGORI_ORTU_ORDER, KATEGORI_ORTU_FALLBACK, AWAL_OPERASIONAL } from "../../lib/constants";
@@ -456,20 +456,9 @@ export default function MasterMenu({
                 )}
               </div>
 
-              {/* Kategori: tab bergaris bawah (bukan kapsul) */}
+              {/* Kategori: gaya sama di semua layar dapur (RailKategori) */}
               <div style={{ marginTop: 10 }}>
-              <RailGeser bawah={1} style={{ gap: 20, borderBottom: `1px solid ${t.divider}` }}>
-                {categories.map((c) => {
-                  const on = c === cat;
-                  return (
-                    <button key={c} onClick={() => setCat(c)}
-                      style={{ flex: "none", padding: "12px 0 10px", background: "none", border: "none", borderBottom: `3px solid ${on ? t.primaryLine : "transparent"}`, marginBottom: -1,
-                        fontSize: 15, fontWeight: on ? 800 : 600, color: on ? t.text : t.text2, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
-                      {c}
-                    </button>
-                  );
-                })}
-              </RailGeser>
+                <RailKategori pilihan={categories.map((c) => ({ id: c, label: c }))} nilai={cat} onPilih={setCat} />
               </div>
             </>
           )}

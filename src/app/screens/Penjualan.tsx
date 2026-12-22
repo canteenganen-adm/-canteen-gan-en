@@ -3,6 +3,7 @@ import {
   Search, X, Plus, Minus, Check, Receipt,
   Layers, Wallet, Trash2, Undo2, Calendar,
 } from "lucide-react";
+import RailKategori from "../components/RailKategori";
 import { t, NAV_HEIGHT, STRUK_MONO } from "../../lib/theme";
 import { rupiah, uid, nowLabel, todayISO, serviceDateLabel, toTitleCase } from "../../lib/format";
 import { TINGKAT_LIST, NO_KELAS_TINGKAT } from "../../lib/constants";
@@ -348,17 +349,9 @@ export default function Penjualan({
             {q && <X size={18} color={t.text2} style={{ cursor: "pointer", flex: "none" }} onClick={() => setQ("")} />}
           </div>
 
-          {/* Chip kategori */}
-          <div className="pos-scroll flex" style={{ gap: 8, marginTop: 10, overflowX: "auto", scrollbarWidth: "none", margin: "10px -20px 0", padding: "0 20px" }}>
-            {cats.map((c) => {
-              const on = c === cat;
-              return (
-                <button key={c} onClick={() => setCat(c)}
-                  style={{ flex: "none", height: 40, padding: "0 16px", borderRadius: 999, border: "none", background: on ? t.primary : t.divider, color: t.text, fontWeight: on ? 700 : 500, fontSize: 14, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
-                  {c}
-                </button>
-              );
-            })}
+          {/* Kategori: gaya sama di semua layar dapur (RailKategori) */}
+          <div style={{ marginTop: 6 }}>
+            <RailKategori pilihan={cats.map((c) => ({ id: c, label: c }))} nilai={cat} onPilih={setCat} />
           </div>
         </div>
 
