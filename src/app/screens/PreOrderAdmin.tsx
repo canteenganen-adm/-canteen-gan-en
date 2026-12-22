@@ -438,21 +438,20 @@ export default function PreOrderAdmin({
                 </button>
               </div>
             </div>
+            {/* Melihat tanggal selain sesi: SATU baris (pemilik 22 Des: kotak kuning besar makan tempat). Tanggal lampau hanya bisa Kembali. */}
             {!lihatSesi && (
-              <div style={{ background: t.primaryLight, borderRadius: 12, padding: "10px 12px", margin: "2px 0 4px" }}>
-                <div style={{ fontSize: 13.5, fontWeight: 600, color: t.text, lineHeight: 1.45 }}>
-                  Hanya <b>melihat</b> {serviceDateLabel(viewDate)}. Pemesanan masih untuk <b>{serviceDateLabel(serviceDate)}</b>.
-                </div>
-                <div className="flex" style={{ gap: 8, marginTop: 8 }}>
-                  <button onClick={() => setViewDate(serviceDate)}
-                    style={{ flex: 1, height: 44, borderRadius: 10, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" }}>
-                    Kembali
+              <div className="flex items-center" style={{ gap: 4, paddingLeft: 12, marginTop: 4 }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 500, color: t.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Sesi: {tglPendekPO(serviceDate)}</span>
+                <button onClick={() => setViewDate(serviceDate)} aria-label={`Kembali ke ${serviceDateLabel(serviceDate)}`}
+                  style={{ flex: "none", height: 44, padding: "0 10px", border: "none", background: "transparent", color: t.text2, fontWeight: 600, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
+                  Kembali
+                </button>
+                {viewDate >= wibTodayISO() && (
+                  <button onClick={() => { setPendingDate(viewDate); setSheet("gantiTanggal"); }} aria-label={`Pakai ${serviceDateLabel(viewDate)} untuk pemesanan`}
+                    style={{ flex: "none", height: 44, padding: "0 14px", borderRadius: 12, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+                    Pakai {tglPendekPO(viewDate).split(", ")[1]}
                   </button>
-                  <button onClick={() => { setPendingDate(viewDate); setSheet("gantiTanggal"); }}
-                    style={{ flex: 1.6, height: 44, borderRadius: 10, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" }}>
-                    Pakai untuk pemesanan
-                  </button>
-                </div>
+                )}
               </div>
             )}
 
