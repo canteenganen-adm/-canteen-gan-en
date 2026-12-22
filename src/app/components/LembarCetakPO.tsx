@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Printer, X } from "lucide-react";
+import { MessageCircle, Printer, X } from "lucide-react";
 import { t, STRUK_MONO } from "../../lib/theme";
 import { toTitleCase } from "../../lib/format";
 import type { Transaction } from "../../types";
@@ -95,6 +95,28 @@ export default function LembarCetakPO({ tanggal, kunci, grup: grupSemua, onClose
     bagian = URUT_GRUP.filter((k) => m.has(k)).map((k) => [k, m.get(k)!.sort((a, b) => a.kelas.localeCompare(b.kelas, "id", { numeric: true }) || menurutNama(a, b))] as const);
   }
 
+  /* CADANGAN TANPA PRINTER (pemilik 22 Des: Mama takut data hilang / koneksi putus): daftar yang sama dikirim sebagai TEKS ke WhatsApp
+     (pilih chat sendiri). Teks tetap ada di HP, terbaca tanpa aplikasi ini dan tanpa sinyal. Memakai menu Bagikan HP; bila tidak ada, disalin. */
+  const [info, setInfo] = useState("");
+  const kirimWA = async () => {
+    const baris: string[] = [`PO ${tanggal} · ${grup.length} anak · ${totalPorsi} porsi · ${cetakJam}`, "", "REKAP MASAK", ...rekapList.map(([n, q]) => `${n}: ${q}`)];
+    let no = 0;
+    for (const [judul, arr] of bagian) {
+      baris.push("", `== ${judul} ==`);
+      for (const g of arr) {
+        no += 1;
+        const m = new Map<string, number>();
+        for (const it of g.items) { const k = labelItem(it); m.set(k, (m.get(k) ?? 0) + it.qty); }
+        const cat = g.items.filter((it) => it.note).map((it) => `${toTitleCase(it.name)}: ${it.note}`);
+        baris.push(`[${g.allPacked ? "x" : " "}] ${no}/${grup.length} ${g.nama} · ${g.kelas || g.tingkat || "-"} · ${waktuSingkat(g.ambil)}`, `    ${[...m.entries()].map(([k, q]) => `${k} ×${q}`).join(", ")}${cat.length ? ` (*${cat.join("; ")})` : ""}`);
+      }
+    }
+    const teks = baris.join("\n");
+    try { if (typeof navigator.share === "function") { await navigator.share({ text: teks }); return; } } catch (e) { if ((e as Error)?.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(teks); setInfo("Daftar disalin. Tempel di WhatsApp."); } catch { setInfo("Tidak bisa menyalin. Coba lagi."); }
+    setTimeout(() => setInfo(""), 3500);
+  };
+
   /* ukuran huruf: struk 58 mm sempit (±48 mm area cetak), A4 lega */
   const f = struk ? { kop: 11, judul: 12.5, nama: 14, isi: 12, kecil: 10.5, kotak: 13 } : { kop: 12.5, judul: 14, nama: 14.5, isi: 13, kecil: 11.5, kotak: 14 };
 
@@ -118,10 +140,16 @@ export default function LembarCetakPO({ tanggal, kunci, grup: grupSemua, onClose
       <div className="tanpa-cetak" style={{ position: "sticky", top: 0, zIndex: 2, background: "#EDE7DA", padding: "12px 16px 10px" }}>
         <div style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between" }}>
           <button onClick={onClose} aria-label="Tutup" style={{ width: 48, height: 48, borderRadius: 14, border: "none", background: t.surface, color: t.text, cursor: "pointer", display: "grid", placeItems: "center", flex: "none" }}><X size={22} /></button>
-          <button onClick={cetak} disabled={grup.length === 0} style={{ height: 48, padding: "0 22px", borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, fontFamily: "inherit", flex: "none" }}>
-            <Printer size={20} /> Cetak
-          </button>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={kirimWA} disabled={grup.length === 0} aria-label="Kirim daftar ke WhatsApp" style={{ height: 48, padding: "0 16px", borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 15, cursor: "pointer", display: "flex", alignItems: "center", gap: 7, fontFamily: "inherit", flex: "none" }}>
+              <MessageCircle size={19} /> WhatsApp
+            </button>
+            <button onClick={cetak} disabled={grup.length === 0} style={{ height: 48, padding: "0 22px", borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, fontFamily: "inherit", flex: "none" }}>
+              <Printer size={20} /> Cetak
+            </button>
+          </div>
         </div>
+        {info && <div role="status" style={{ marginTop: 8, fontSize: 14, fontWeight: 600, color: t.successText }}>{info}</div>}
         {/* Tiga pilihan, masing-masing SATU baris berlabel dengan dua sisi (pemilik 11 Nov: pil berderet membingungkan) */}
         <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
           <Saklar label="Kertas" nilai={ukuran} pilihan={[["struk", "Struk 58 mm"], ["a4", "A4"]]} onPilih={(v) => { setUkuran(v as "struk" | "a4"); simpan(K_UKURAN, v); }} />
