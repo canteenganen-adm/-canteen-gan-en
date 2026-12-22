@@ -514,6 +514,25 @@ export async function updateTransaction(id: string, patch: Partial<Transaction>)
   if (error) throw error;
 }
 
+/** Banyak transaksi sekaligus dalam SATU permintaan (Lunaskan/Tagih banyak tanggal): dulu satu permintaan per transaksi,
+ * anak dengan 30 transaksi = 30 permintaan beruntun yang membuat layar terasa lambat. */
+export async function updateTransactionsMany(ids: string[], patch: Pick<Partial<Transaction>, "paid" | "paidAt" | "billedAt">): Promise<void> {
+  if (!ids.length) return;
+  const row: Record<string, unknown> = {};
+  if (patch.paid !== undefined) row.paid = patch.paid;
+  if (patch.billedAt !== undefined) row.billed_at = patch.billedAt;
+  if (patch.paidAt !== undefined) row.paid_at = patch.paidAt;
+  for (let i = 0; i < ids.length; i += 100) {
+    const potong = ids.slice(i, i + 100);
+    let { error } = await supabase.from("transaksi").update(row).in("id", potong);
+    if (error && "paid_at" in row && /paid_at/.test(error.message)) {
+      const tanpa = { ...row }; delete tanpa.paid_at;
+      ({ error } = await supabase.from("transaksi").update(tanpa).in("id", potong));
+    }
+    if (error) throw error;
+  }
+}
+
 export async function patchTransactionCustomer(
   id: string,
   customer: TransactionCustomer,

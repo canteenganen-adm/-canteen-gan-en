@@ -5,7 +5,7 @@ import { t, NAV_HEIGHT } from "../lib/theme";
 import { nowLabel, orderNo, serviceDateLabel, autoClosedNow, reopenActiveNow, todayISO } from "../lib/format";
 import { isSupabaseConfigured } from "../lib/supabase";
 import {
-  fetchMenus, fetchMenuTetap, setMenuTetapItems, fetchStokSisa, setMenuStok, type StokInfo, fetchTransactions, fetchTransaksiBaru, fetchRiwayatLama, liveCutoffISO, fetchAppState, fetchKelas, subscribeToCanteenChanges, inLiveWindow,
+  fetchMenus, fetchMenuTetap, setMenuTetapItems, fetchStokSisa, setMenuStok, type StokInfo, fetchTransactions, fetchTransaksiBaru, updateTransactionsMany, fetchRiwayatLama, liveCutoffISO, fetchAppState, fetchKelas, subscribeToCanteenChanges, inLiveWindow,
   upsertMenuItem, deleteMenuItem,
   insertTransaction, updateTransaction,
   submitPreOrderTransaction,
@@ -404,6 +404,13 @@ function useCanteenStore() {
     setTransactions((prev) => prev.map((tx) => (tx.id === id ? { ...tx, paid: true, paidAt } : tx)));
     updateTransaction(id, { paid: true, paidAt }).catch((e) => reportError("markPaid", e));
   };
+  const markPaidMany = (ids: string[]) => {
+    if (!ids.length) return;
+    const paidAt = new Date().toISOString();
+    const set = new Set(ids);
+    setTransactions((prev) => prev.map((tx) => (set.has(tx.id) ? { ...tx, paid: true, paidAt } : tx)));
+    updateTransactionsMany(ids, { paid: true, paidAt }).catch((e) => reportError("markPaidMany", e));
+  };
   const unmarkPaid = (id: string) => {
     setTransactions((prev) => prev.map((tx) => (tx.id === id ? { ...tx, paid: false, paidAt: null } : tx)));
     updateTransaction(id, { paid: false, paidAt: null }).catch((e) => reportError("unmarkPaid", e));
@@ -417,7 +424,7 @@ function useCanteenStore() {
     // Cadangan lokal: hijau "Ditagih" bertahan melewati muat-ulang apa pun
     ids.forEach((id) => { billedLocal.current[id] = billedAt; });
     try { localStorage.setItem("ganen_billed", JSON.stringify(billedLocal.current)); } catch { /* penuh/di-blok: abaikan */ }
-    ids.forEach((id) => updateTransaction(id, { billedAt }).catch(() => {}));
+    updateTransactionsMany(ids, { billedAt }).catch(() => {});
   };
   /** Ubah Tanggal Layanan transaksi — untuk membetulkan entri yang terlanjur
    * tercatat di tanggal yang salah (mis. input susulan yang lupa backdate). */
@@ -645,7 +652,7 @@ function useCanteenStore() {
     menuHarian, menuHarianReady, loadMenuHarianDate, saveDailyMenu,
     menuTetap, menuTetapReady, setMenuTetap,
     stokByDate, stokReady, loadStokDate, setStok,
-    transactions, riwayatLamaStatus, muatRiwayatLama, addTransaction, markPaid, unmarkPaid, cancelTransaction, restoreTransaction, togglePacked, editTransactionCustomer, changeTxDate, markBilled,
+    transactions, riwayatLamaStatus, muatRiwayatLama, addTransaction, markPaid, markPaidMany, unmarkPaid, cancelTransaction, restoreTransaction, togglePacked, editTransactionCustomer, changeTxDate, markBilled,
     trashTransactions, moveToTrash, restoreFromTrash, hardDeleteFromTrash, loadTrash,
     kelasList, addKelas, patchKelas, removeKelas,
     preorderOpen, togglePreorderOpen,
@@ -829,6 +836,7 @@ function MainShell({ store }: { store: CanteenStore }) {
             transactions={store.transactions}
             settings={store.settings}
             onMarkPaid={store.markPaid}
+            onMarkPaidMany={store.markPaidMany}
             onUnmarkPaid={store.unmarkPaid}
             onCancel={store.cancelTransaction}
             onRestore={store.restoreTransaction}

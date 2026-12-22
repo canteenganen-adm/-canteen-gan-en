@@ -140,6 +140,7 @@ export default function Tagihan({
   transactions,
   settings,
   onMarkPaid,
+  onMarkPaidMany,
   onUnmarkPaid,
   onCancel,
   onRestore,
@@ -153,6 +154,7 @@ export default function Tagihan({
   transactions: Transaction[];
   settings: CanteenSettings;
   onMarkPaid: (id: string) => void;
+  onMarkPaidMany?: (ids: string[]) => void;
   onUnmarkPaid: (id: string) => void;
   onCancel: (id: string) => void;
   onRestore: (tx: Transaction) => void;
@@ -489,7 +491,7 @@ export default function Tagihan({
 
   const markPaid = (tx: Transaction) => { onMarkPaid(tx.id); setUndo({ type: "paid", tx }); };
   /** Lunas satu anak sekaligus (geser baris): semua transaksinya, satu Urungkan membatalkan semuanya. */
-  const markPaidMany = (txs: Transaction[]) => { if (!txs.length) return; txs.forEach((tx) => onMarkPaid(tx.id)); setUndo({ type: "paidMany", txs }); };
+  const markPaidMany = (txs: Transaction[]) => { if (!txs.length) return; if (onMarkPaidMany) onMarkPaidMany(txs.map((tx) => tx.id)); else txs.forEach((tx) => onMarkPaid(tx.id)); setUndo({ type: "paidMany", txs }); };
   /** Kebalikan Tandai Lunas — jalan keluar untuk salah pencet Lunas yang
    * baru ketahuan SETELAH jendela Urungkan lewat. Sebelumnya tidak ada
    * jalannya sama sekali: "Batalkan" di tab Lunas membatalkan TRANSAKSI
@@ -671,14 +673,14 @@ export default function Tagihan({
         <button onClick={() => toggleGroup(key)} style={{ width: "100%", minHeight: 66, padding: expanded ? "14px 16px" : "10px 2px", background: "transparent", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
           <div className="flex items-center justify-between" style={{ gap: 10 }}>
             <div style={{ minWidth: 0, flex: 1, lineHeight: 1.35 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.customer.nama}</div>
-              <div className="flex items-center" style={{ fontSize: 13.5, color: "#756B5D", fontFamily: MONO, gap: 6 }}>
+              <div style={{ fontSize: 17, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.customer.nama}</div>
+              <div className="flex items-center" style={{ fontSize: 12.5, color: "#756B5D", fontFamily: MONO, gap: 6, marginTop: 2 }}>
                 <span>{g.customer.kelas || g.customer.tingkat}{expanded && g.customer.wa ? ` · ${g.customer.wa}` : ""}</span>
                 {g.txs.every((tx) => tx.billedAt) && <span aria-label="Sudah ditagih" title="Sudah ditagih" style={{ display: "grid", placeItems: "center", color: "#4A8FC4" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>}
               </div>
             </div>
             <div className="flex items-center gap-2" style={{ flex: "none" }}>
-              <span style={{ fontSize: 17, fontWeight: 700 }}>{rupiah(g.total)}</span>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>{rupiah(g.total)}</span>
             </div>
           </div>
         </button>
@@ -941,7 +943,7 @@ export default function Tagihan({
                           <span style={{ fontSize: 12, color: t.textDis === "#B3AF9F" ? "#756B5D" : t.text2 }}>{g.txs.length} pesanan</span>
                         </div>
                       </div>
-                      <span style={{ fontSize: 18, fontWeight: 700, color: batalTab ? t.text2 : t.successText, flex: "none" }}>
+                      <span style={{ fontSize: 15, fontWeight: 600, color: batalTab ? t.text2 : t.successText, flex: "none" }}>
                         {rupiah(batalTab ? g.txs.reduce((s2, tx) => s2 + tx.total, 0) : g.totalMasuk)}
                       </span>
                       {buka ? <ChevronUp size={20} color={t.text2} style={{ flex: "none" }} /> : <ChevronDown size={20} color={t.text2} style={{ flex: "none" }} />}

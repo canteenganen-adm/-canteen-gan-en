@@ -4,6 +4,9 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-22", butir: [
+    "Daftar Utang dan Lunas: nama paling menonjol, kelas dan jumlah lebih kecil, supaya tidak saling berebut perhatian.",
+    "Melunaskan banyak tanggal sekaligus kini dikirim dalam satu permintaan, jadi jauh lebih cepat.",
+    "Kantin → Printer: tombol Tes Cetak untuk memeriksa printer sebelum dipakai (memakai contoh pesanan, bukan data asli).",
     "Transaksi: daftar Lunas dan Dibatalkan sekarang berbaris polos tanpa kotak bergaris, sama seperti daftar Utang.",
   ] },
   { tgl: "2026-11-23", butir: [

@@ -16,6 +16,14 @@ import { uid, rupiah, serviceDateLabel } from "../../lib/format";
 import { BERITA_KUNCI, rakitBerita, uraiBerita } from "../../lib/waTemplate";
 import { TINGKAT_LIST, NO_KELAS_TINGKAT } from "../../lib/constants";
 import KesehatanBaris from "../components/KesehatanBaris";
+import LembarCetakPO, { type GrupCetak } from "../components/LembarCetakPO";
+
+/** Contoh pesanan untuk Tes Cetak (bukan data asli): cukup untuk memeriksa kertas, huruf, dan batas tepi printer. */
+const CONTOH_CETAK: GrupCetak[] = [
+  { nama: "Contoh Anak A", tingkat: "SD", kelas: "3B", ambil: "Istirahat 1", allPacked: false, jumlahPesanan: 1, kode: ["PO-TES001"], items: [{ name: "nasi goreng", variant: "M", price: 12000, qty: 1 }, { name: "es teh", variant: null, price: 3000, qty: 2, note: "kurang manis" }] },
+  { nama: "Contoh Anak B", tingkat: "TK", kelas: "TK B", ambil: "Pulang Sekolah", allPacked: false, jumlahPesanan: 1, kode: ["PO-TES002"], items: [{ name: "mie ayam", variant: null, price: 10000, qty: 1 }] },
+  { nama: "Contoh Anak C", tingkat: "SMP", kelas: "8A", ambil: "Istirahat 2", allPacked: false, jumlahPesanan: 1, kode: ["PO-TES003"], items: [{ name: "bakso", variant: "L", price: 15000, qty: 1 }, { name: "es jeruk", variant: null, price: 5000, qty: 1 }] },
+];
 import type { CanteenSettings, Kelas, MenuItem, Transaction, TransactionCustomer, PickupSchedule } from "../../types";
 
 /* ============================================================
@@ -82,6 +90,7 @@ export default function Pengaturan({
   const [toast, setToast] = useState<string | null>(null);
   const [profilOpen, setProfilOpen] = useState(false);
   const [printerOpen, setPrinterOpen] = useState(false);
+  const [tesCetak, setTesCetak] = useState(false);
   const [tagihanOpen, setTagihanOpen] = useState(false);
   const [panduanOpen, setPanduanOpen] = useState(false);
   /* Ringkasan kartu Laporan: bulan ini (Lunas) + bulan lalu untuk persen naik/turun */
@@ -913,17 +922,18 @@ export default function Pengaturan({
               <div style={{ fontSize: 18, fontWeight: 800 }}>Printer</div>
               <button onClick={() => setPrinterOpen(false)} aria-label="Tutup" style={{ border: `1.5px solid ${t.border}`, background: t.surface, cursor: "pointer", color: t.text, width: 34, height: 34, borderRadius: "50%", display: "grid", placeItems: "center" }}><X size={17} /></button>
             </div>
-            <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 14, color: settings.printerConnected ? t.successText : t.text2 }}>
-              {settings.printerConnected ? "Terhubung" : "Belum terhubung"}
+            <div style={{ fontSize: 15, color: t.text2, marginBottom: 14, lineHeight: 1.45 }}>
+              Cek printer sebelum dipakai. Contoh pesanan dicetak lewat menu Cetak HP, jadi tidak ada data asli yang ikut.
             </div>
-            <button
-              onClick={() => { onChange({ printerConnected: !settings.printerConnected }); setToast(settings.printerConnected ? "Printer diputus" : "Printer terhubung"); setPrinterOpen(false); }}
-              style={{ width: "100%", height: 52, borderRadius: 14, border: settings.printerConnected ? `1.5px solid ${t.border}` : "none", background: settings.printerConnected ? t.surface : t.primary, color: settings.printerConnected ? t.text : t.onPrimary, fontWeight: 800, fontSize: 15.5, cursor: "pointer" }}>
-              {settings.printerConnected ? "Putuskan" : "Hubungkan"}
+            <button onClick={() => { setPrinterOpen(false); setTesCetak(true); }}
+              style={{ width: "100%", height: 52, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15.5, cursor: "pointer", fontFamily: "inherit" }}>
+              Tes Cetak
             </button>
           </div>
         </div>
       )}
+
+      {tesCetak && <LembarCetakPO tanggal="TES CETAK" kunci="tes" grup={CONTOH_CETAK} onClose={() => setTesCetak(false)} />}
 
       {toast && <Toast msg={toast} />}
     </div>
