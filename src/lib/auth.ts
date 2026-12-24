@@ -53,7 +53,17 @@ export async function keluar() {
   await catatMasuk("keluar"); // sebelum sesi dicabut (butuh login untuk mencatat)
   try { await supabase.auth.signOut(); } catch { /* tetap lanjut: sesi lokal dibersihkan di bawah */ }
   setNamaSesi("");
+  try { localStorage.removeItem("ganen_snap_v1"); } catch { /* abaikan */ } // salinan offline tidak tertinggal setelah keluar
 }
+
+/** Sesi yang tersimpan di HP. Dipakai saat tidak ada sinyal: token kedaluwarsa tidak boleh melempar Mama ke layar masuk
+ * (Supabase menghapus sendiri simpanan ini bila keluar atau sesinya memang tidak sah). */
+export const sesiTersimpan = (): Session | null => {
+  try {
+    const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x));
+    return k ? (JSON.parse(localStorage.getItem(k) || "null") as Session | null) : null;
+  } catch { return null; }
+};
 
 /** Status sesi: `siap` = pembacaan awal selesai; `nama` = nama pengguna bila sudah masuk. */
 export function useSesi() {
@@ -61,10 +71,11 @@ export function useSesi() {
   useEffect(() => {
     let hidup = true;
     const pakai = (sesi: Session | null) => {
-      const n = namaDari(sesi);
+      const n = namaDari(sesi ?? sesiTersimpan());
       setNamaSesi(n ?? "");
       if (hidup) setS({ siap: true, nama: n });
     };
+    if (!navigator.onLine && sesiTersimpan()) pakai(null);
     supabase.auth.getSession().then(({ data }) => pakai(data.session)).catch(() => pakai(null));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, sesi) => pakai(sesi));
     return () => { hidup = false; sub.subscription.unsubscribe(); };

@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
-import { ClipboardList, ShoppingBag, CreditCard, BookOpen, AlertTriangle, Store, WifiOff } from "lucide-react";
+import { ClipboardList, ShoppingBag, CreditCard, BookOpen, AlertTriangle, Store, WifiOff, Clock, Check } from "lucide-react";
 import { t, NAV_HEIGHT } from "../lib/theme";
 import { nowLabel, orderNo, serviceDateLabel, autoClosedNow, reopenActiveNow, todayISO } from "../lib/format";
-import { isSupabaseConfigured } from "../lib/supabase";
+import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { ubahTransaksi, kirimAntrean, terapkanAntrean, jumlahAntrean, pantauAntrean, type PatchAntre } from "../lib/antrean";
 import {
-  fetchMenus, fetchMenuTetap, setMenuTetapItems, fetchStokSisa, setMenuStok, type StokInfo, fetchTransactions, fetchTransaksiBaru, updateTransactionsMany, fetchRiwayatLama, liveCutoffISO, fetchAppState, fetchKelas, subscribeToCanteenChanges, inLiveWindow,
+  fetchMenus, fetchMenuTetap, setMenuTetapItems, fetchStokSisa, setMenuStok, type StokInfo, fetchTransactions, fetchTransaksiBaru, fetchRiwayatLama, liveCutoffISO, fetchAppState, fetchKelas, subscribeToCanteenChanges, inLiveWindow,
   upsertMenuItem, deleteMenuItem,
   insertTransaction, updateTransaction,
   submitPreOrderTransaction,
@@ -31,7 +32,7 @@ import Laporan from "./screens/Laporan";
 import BackToTop from "./components/BackToTop";
 import PilihNama from "./components/PilihNama";
 import { bacaSiapa } from "../lib/siapa";
-import { WAJIB_LOGIN, useSesi } from "../lib/auth";
+import { WAJIB_LOGIN, useSesi, sesiTersimpan } from "../lib/auth";
 import MasukKasir from "./components/MasukKasir";
 
 /* ============================================================
@@ -205,7 +206,8 @@ function useCanteenStore() {
   const billedLocal = useRef<Record<string, string>>((() => {
     try { return JSON.parse(localStorage.getItem("ganen_billed") || "{}"); } catch { return {}; }
   })());
-  const applyBilledLocal = useCallback((txs: Transaction[]) => {
+  const applyBilledLocal = useCallback((semula: Transaction[]) => {
+    const txs = terapkanAntrean(semula);
     const map = billedLocal.current;
     if (Object.keys(map).length === 0) return txs;
     return txs.map((tx) => (!tx.billedAt && map[tx.id] ? { ...tx, billedAt: map[tx.id] } : tx));
@@ -232,11 +234,26 @@ function useCanteenStore() {
       .finally(() => { riwayatLamaJalan.current = false; });
   }, [applyBilledLocal]);
 
+  /** Tampilkan salinan terakhir yang tersimpan di HP kasir. */
+  const pakaiSalinan = useCallback((sn: Snap) => {
+    setMenus(sn.menus); setTransactions(applyBilledLocal(sn.tx)); setKelasList(sn.kelas);
+    setPreorderOpenLocal(sn.app.preorderOpen); setServiceDateLocal(sn.app.serviceDate); setAutoCloseTimeLocal(sn.app.autoCloseTime);
+    setReopenUntilLocal(sn.app.reopenUntil); setPickupPresetsLocal(sn.app.pickupPresets); setPickupSchedulesLocal(sn.app.pickupSchedules); setSettingsLocal(sn.app.settings);
+    adaData.current = true; lastSync.current = sn.at;
+  }, [applyBilledLocal]);
+
   /** `skipTx` = lewati penarikan transaksi (ribuan baris). Dipakai untuk muat
    * ulang ringan saat yang berubah cuma menu/pengaturan/kelas. */
   const loadAll = useCallback(async (opts?: { skipTx?: boolean }) => {
     const epochAtStart = menuWriteEpoch.current;
+    /* Sinyal buruk/mati: jangan menunggu di "Memuat data…". Salinan di HP tampil setelah 2,5 detik (langsung bila HP tahu sedang offline). */
+    const awal = !adaData.current && perluTransaksi() ? bacaSnap() : null;
+    const cadangan = awal ? window.setTimeout(() => { if (!adaData.current) { pakaiSalinan(awal); setLoading(false); if (!navigator.onLine) setOfflineSejak(awal.at); } }, navigator.onLine ? 2500 : 0) : undefined;
     try {
+      // Perubahan yang antre dikirim DULU supaya data yang ditarik sesudahnya sudah memuatnya.
+      if (perluTransaksi() && jumlahAntrean()) await kirimAntrean();
+      // Masuk tetapi sesinya belum bisa diperbarui (sinyal buruk): server akan menjawab KOSONG, jangan timpa layar.
+      if (WAJIB_LOGIN && perluTransaksi() && sesiTersimpan() && !(await supabase.auth.getSession()).data.session) throw new Error("Tidak ada koneksi.");
       const [menusData, txData, appState, kelasData] = await Promise.all([
         fetchMenus(),
         opts?.skipTx || !perluTransaksi() ? Promise.resolve(null) : fetchTransactions(),
@@ -299,17 +316,15 @@ function useCanteenStore() {
       } else {
         const sn = perluTransaksi() ? bacaSnap() : null;
         if (sn) {
-          setMenus(sn.menus); setTransactions(sn.tx); setKelasList(sn.kelas);
-          setPreorderOpenLocal(sn.app.preorderOpen); setServiceDateLocal(sn.app.serviceDate); setAutoCloseTimeLocal(sn.app.autoCloseTime);
-          setReopenUntilLocal(sn.app.reopenUntil); setPickupPresetsLocal(sn.app.pickupPresets); setPickupSchedulesLocal(sn.app.pickupSchedules); setSettingsLocal(sn.app.settings);
-          adaData.current = true; lastSync.current = sn.at; setOfflineSejak(sn.at);
+          pakaiSalinan(sn); setOfflineSejak(sn.at);
         } else setError(pesan);
       }
     } finally {
+      if (cadangan) window.clearTimeout(cadangan);
       setLoading(false);
       loadedOnce.current = true;
     }
-  }, [applyBilledLocal]);
+  }, [applyBilledLocal, pakaiSalinan]);
 
   useEffect(() => {
     if (loading || offlineSejak || error || !perluTransaksi()) return;
@@ -322,13 +337,48 @@ function useCanteenStore() {
     return () => window.clearTimeout(id);
   }, [loading, offlineSejak, error, menus, transactions, kelasList, preorderOpen, serviceDate, autoCloseTime, reopenUntil, pickupPresets, pickupSchedules, settings]);
 
+  /* Antrean perubahan: kirim saat dibuka, saat sinyal kembali, dan tiap 20 detik selama masih ada isinya. */
+  const [antre, setAntre] = useState(jumlahAntrean);
+  const [tersambung, setTersambung] = useState(false);
+  const tadiTertunda = useRef(false);
+  useEffect(() => pantauAntrean(() => setAntre(jumlahAntrean())), []);
+  const laporDitolak = (n: number) => { if (n > 0) setSaveError(`${n} perubahan tidak tersimpan di server. Cek lalu ulangi.`); };
+  useEffect(() => {
+    if (!perluTransaksi()) return;
+    const kirim = () => { if (jumlahAntrean()) void kirimAntrean().then(laporDitolak); };
+    const putus = () => setOfflineSejak((p) => p ?? (lastSync.current || new Date().toISOString()));
+    const pulih = () => { kirim(); void loadAll({ skipTx: false }); };
+    kirim();
+    if (!navigator.onLine) putus();
+    const id = window.setInterval(kirim, 20_000);
+    window.addEventListener("offline", putus);
+    window.addEventListener("online", pulih);
+    return () => { window.clearInterval(id); window.removeEventListener("offline", putus); window.removeEventListener("online", pulih); };
+  }, [loadAll]);
+  /* "Tersambung, tersimpan" tampil 3 detik setelah offline/antrean selesai. */
+  useEffect(() => {
+    if (offlineSejak || antre > 0) {
+      const id = window.setTimeout(() => { tadiTertunda.current = true; }, 1500); // kiriman normal yang cepat tidak memunculkan pita
+      return () => window.clearTimeout(id);
+    }
+    if (!tadiTertunda.current) return;
+    tadiTertunda.current = false;
+    setTersambung(true);
+  }, [offlineSejak, antre]);
+  useEffect(() => { if (!tersambung) return; const id = window.setTimeout(() => setTersambung(false), 3000); return () => window.clearTimeout(id); }, [tersambung]);
+  /* Antrean baru dianggap "menunggu" bila belum terkirim setelah 1,5 detik. */
+  const [antreTampil, setAntreTampil] = useState(0);
+  useEffect(() => {
+    if (!antre) { setAntreTampil(0); return; }
+    const id = window.setTimeout(() => setAntreTampil(antre), offlineSejak ? 0 : 1500);
+    return () => window.clearTimeout(id);
+  }, [antre, offlineSejak]);
+
   /* Selama offline: coba tersambung lagi tiap 20 detik dan saat sinyal kembali. */
   useEffect(() => {
     if (!offlineSejak) return;
-    const coba = () => { void loadAll(); };
-    const id = window.setInterval(coba, 20_000);
-    window.addEventListener("online", coba);
-    return () => { window.clearInterval(id); window.removeEventListener("online", coba); };
+    const id = window.setInterval(() => { void loadAll(); }, 20_000);
+    return () => window.clearInterval(id);
   }, [offlineSejak, loadAll]);
 
   useEffect(() => {
@@ -450,21 +500,23 @@ function useCanteenStore() {
     setTransactions((prev) => [tx, ...prev]);
     return insertTransaction(tx).then(() => {}).catch((e) => reportError("addTransaction", e));
   };
+  /** Centang sederhana: tersimpan sekarang, atau antre di HP bila sinyal putus. */
+  const simpanAntre = (ids: string[], patch: PatchAntre) => { void ubahTransaksi(ids, patch).then(laporDitolak); };
   const markPaid = (id: string) => {
     const paidAt = new Date().toISOString();
     setTransactions((prev) => prev.map((tx) => (tx.id === id ? { ...tx, paid: true, paidAt } : tx)));
-    updateTransaction(id, { paid: true, paidAt }).catch((e) => reportError("markPaid", e));
+    simpanAntre([id], { paid: true, paidAt });
   };
   const markPaidMany = (ids: string[]) => {
     if (!ids.length) return;
     const paidAt = new Date().toISOString();
     const set = new Set(ids);
     setTransactions((prev) => prev.map((tx) => (set.has(tx.id) ? { ...tx, paid: true, paidAt } : tx)));
-    updateTransactionsMany(ids, { paid: true, paidAt }).catch((e) => reportError("markPaidMany", e));
+    simpanAntre(ids, { paid: true, paidAt });
   };
   const unmarkPaid = (id: string) => {
     setTransactions((prev) => prev.map((tx) => (tx.id === id ? { ...tx, paid: false, paidAt: null } : tx)));
-    updateTransaction(id, { paid: false, paidAt: null }).catch((e) => reportError("unmarkPaid", e));
+    simpanAntre([id], { paid: false, paidAt: null });
   };
   /** Tandai "sudah ditagih via WA" — dicatat saat Kirim ke WhatsApp ditekan.
    * Error DITELAN diam-diam: sebelum migration_10 dijalankan kolomnya belum
@@ -475,7 +527,7 @@ function useCanteenStore() {
     // Cadangan lokal: hijau "Ditagih" bertahan melewati muat-ulang apa pun
     ids.forEach((id) => { billedLocal.current[id] = billedAt; });
     try { localStorage.setItem("ganen_billed", JSON.stringify(billedLocal.current)); } catch { /* penuh/di-blok: abaikan */ }
-    updateTransactionsMany(ids, { billedAt }).catch(() => {});
+    simpanAntre(ids, { billedAt });
   };
   /** Ubah Tanggal Layanan transaksi — untuk membetulkan entri yang terlanjur
    * tercatat di tanggal yang salah (mis. input susulan yang lupa backdate). */
@@ -488,13 +540,13 @@ function useCanteenStore() {
   const cancelTransaction = (id: string) => {
     const cancelledAt = new Date().toISOString();
     setTransactions((prev) => prev.map((tx) => (tx.id === id ? { ...tx, cancelledAt } : tx)));
-    updateTransaction(id, { cancelledAt }).catch((e) => reportError("cancelTransaction", e));
+    simpanAntre([id], { cancelledAt });
   };
   /** Undo pembatalan — cukup UPDATE (bukan insert ulang), jadi tidak lewat
    * trigger BEFORE INSERT sama sekali (service_date lama tetap aman). */
   const restoreTransaction = (tx: Transaction) => {
     setTransactions((prev) => prev.map((x) => (x.id === tx.id ? { ...x, cancelledAt: undefined } : x)));
-    updateTransaction(tx.id, { cancelledAt: null }).catch((e) => reportError("restoreTransaction", e));
+    simpanAntre([tx.id], { cancelledAt: null });
   };
   /** Pindahkan transaksi Dibatalkan ke Tong Sampah (set deleted_at). */
   const moveToTrash = (id: string) => {
@@ -536,7 +588,7 @@ function useCanteenStore() {
         tx.id === id ? { ...tx, packed: !tx.packed, packedAt: !tx.packed ? new Date().toISOString() : null } : tx
       );
       const updated = next.find((tx) => tx.id === id);
-      if (updated) updateTransaction(id, { packed: updated.packed, packedAt: updated.packedAt }).catch((e) => reportError("togglePacked", e));
+      if (updated) simpanAntre([id], { packed: updated.packed, packedAt: updated.packedAt });
       return next;
     });
   };
@@ -716,7 +768,7 @@ function useCanteenStore() {
     submitPreOrder,
     reload: loadAll,
     loading, error,
-    offlineSejak,
+    offlineSejak, antre: antreTampil, tersambung,
     saveError, clearSaveError,
   };
 }
@@ -768,6 +820,24 @@ function ParentRoute({ store }: { store: CanteenStore }) {
 /* ---------------- Shell utama: 4 tab + gear ---------------- */
 
 type Tab = "preorder" | "penjualan" | "tagihan" | "menu" | "kantin";
+
+/** Satu baris tipis di paling atas (pemilik 22 Des, gaya Instagram): offline / perubahan menunggu / tersambung. */
+function PitaKoneksi({ offlineSejak, antre, tersambung }: { offlineSejak: string | null; antre: number; tersambung: boolean }) {
+  if (!offlineSejak && !antre && !tersambung) return null;
+  const beres = !offlineSejak && !antre;
+  const Ic = beres ? Check : antre ? Clock : WifiOff;
+  return (
+    <div role="status" style={{ flex: "none", background: beres ? t.successBg : t.warnFill, color: beres ? t.successText : t.warnText, padding: "calc(env(safe-area-inset-top, 0px) + 7px) 14px 7px", fontSize: 13.5, fontWeight: 700 }}>
+      <div className="flex items-center justify-between" style={{ gap: 10, maxWidth: 460, margin: "0 auto" }}>
+        <span className="flex items-center gap-2" style={{ minWidth: 0 }}>
+          <Ic size={17} style={{ flex: "none" }} />
+          {beres ? "Tersambung, tersimpan" : antre ? `${antre} perubahan menunggu` : "Tidak ada koneksi"}
+        </span>
+        {!beres && <span style={{ flex: "none", fontSize: 12.5, fontWeight: 500 }}>{antre ? "dikirim nanti" : `data ${jamLokal(offlineSejak!)}`}</span>}
+      </div>
+    </div>
+  );
+}
 
 function MainShell({ store }: { store: CanteenStore }) {
   const [tab, setTab] = useState<Tab>("preorder");
@@ -846,6 +916,7 @@ function MainShell({ store }: { store: CanteenStore }) {
 
   return (
     <div style={{ height: "100dvh", display: "flex", flexDirection: "column", background: t.bg }}>
+      <PitaKoneksi offlineSejak={store.offlineSejak} antre={store.antre} tersambung={store.tersambung} />
       <div ref={contentRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", position: "relative" }}>
         {tab === "preorder" && (
           <PreOrderAdmin
@@ -991,16 +1062,6 @@ function MainShell({ store }: { store: CanteenStore }) {
         <div style={{ position: "fixed", left: 20, right: 20, top: 18, zIndex: 75, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
           <div style={{ background: t.primary, color: t.onPrimary, borderRadius: 12, padding: "10px 16px", fontSize: 13.5, fontWeight: 700, boxShadow: "0 8px 24px rgba(47,42,36,.25)" }}>
             Data diperbarui
-          </div>
-        </div>
-      )}
-
-      {/* OFFLINE: data terakhir masih tampil; hanya baca, cetak, dan WhatsApp. Perubahan (centang, tandai lunas) TIDAK tersimpan sampai tersambung. */}
-      {store.offlineSejak && (
-        <div role="status" style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 90, display: "flex", justifyContent: "center", padding: "8px 12px", background: t.warnFill, borderBottom: `1px solid ${t.border}` }}>
-          <div className="flex items-center gap-2" style={{ maxWidth: 460, width: "100%", color: t.warnText, fontSize: 13.5, fontWeight: 700, lineHeight: 1.35 }}>
-            <WifiOff size={18} style={{ flex: "none" }} />
-            <span style={{ flex: 1 }}>Tidak ada koneksi. Data terakhir jam {jamLokal(store.offlineSejak)}. Bisa dilihat dan dicetak, perubahan belum tersimpan.</span>
           </div>
         </div>
       )}
