@@ -122,3 +122,9 @@ export function priceLabel(m: MenuItem) {
 export function itemsText(items: { name: string; variant?: string | null; qty: number }[]) {
   return items.map((i) => `${i.name}${i.variant ? " " + i.variant : ""} ×${i.qty}`).join(", ");
 }
+
+const BULAN_LENGKAP = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+/** Tanggal WIB "YYYY-MM-DD" dari tanggal polos ATAU stempel waktu (stempel server = UTC; memotong teksnya langsung salah hari sebelum jam 07:00). */
+export const hariWIB = (iso: string) => (iso.length > 10 ? new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString().slice(0, 10) : iso);
+/** "13 Des" / "13 Desember". ATURAN pemilik 26 Des: JANGAN pernah menampilkan 13/12. */
+export const tglBulan = (iso: string, lengkap = false) => { const h = hariWIB(iso), b = BULAN_LENGKAP[Number(h.slice(5, 7)) - 1] ?? ""; return `${Number(h.slice(8, 10))} ${lengkap ? b : b === "Agustus" ? "Agu" : b.slice(0, 3)}`; };

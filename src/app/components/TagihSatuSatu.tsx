@@ -3,7 +3,7 @@ import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, C
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import IkonDitagih from "./IkonDitagih";
 import { t, STRUK_MONO } from "../../lib/theme";
-import { rupiah } from "../../lib/format";
+import { tglBulan, rupiah } from "../../lib/format";
 import { mondayOf, isAkhirPekan, namaHari, labelPekan, sudahDitagih } from "../../lib/pekan";
 import type { Transaction } from "../../types";
 
@@ -40,7 +40,7 @@ export default function TagihSatuSatu({
   const labels = [...pekan].sort().map(labelPekan);
   const label = labels.length > 3 ? `${labels[0]} ~ ${labels[labels.length - 1]}` : labels.length > 1 ? `${labels.slice(0, -1).join(", ")} dan ${labels[labels.length - 1]}` : labels[0];
   /* Judul = tanggal ditagih (hari ini), bukan periode minggu. */
-  const judul = `Tagih ${new Date().getDate()} ${BLN[new Date().getMonth()]}`;
+  const judul = `Tagih ${new Date().getDate()} ${["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"][new Date().getMonth()]}`;
   const [i, setI] = useState(0);
   const [terkirim, setTerkirim] = useState(0);
   /** Indeks entri yang sudah dikirim (segmen bar progres). */
@@ -194,7 +194,7 @@ export default function TagihSatuSatu({
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div>
                             <span style={{ fontSize: 18, fontWeight: 700 }}>{g.customer.nama}</span>{" "}
-                            <span style={{ fontSize: 14, color: t.text2, fontFamily: STRUK_MONO }}>{g.customer.kelas || g.customer.tingkat || "-"}</span>
+                            <span style={{ fontSize: 18, fontWeight: 500, color: t.text2, marginLeft: 3 }}>{g.customer.kelas || g.customer.tingkat || "-"}</span>
                           </div>
                           {/* Satu jumlah saja yang besar: sendiri = jumlah anak; bersaudara = Total di bawah. */}
                           <div style={gs.length > 1 ? { fontSize: 16, fontWeight: 500, color: t.text2, marginTop: 1 } : { fontSize: 26, fontWeight: 800, letterSpacing: "-.02em", marginTop: 2 }}>{rupiah(g.total)}</div>
@@ -202,8 +202,8 @@ export default function TagihSatuSatu({
                         {gs.length > 1 && (
                           <button onClick={() => setTidak((a) => { const n = new Set(a); if (n.has(gi)) n.delete(gi); else n.add(gi); return n; })} role="checkbox" aria-checked={on} aria-label={`Tagih ${g.customer.nama}`}
                             style={{ flex: "none", width: 48, height: 48, border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
-                            <span style={{ width: 30, height: 30, borderRadius: 9, display: "grid", placeItems: "center", background: on ? "#2F2A24" : t.surface, border: on ? "none" : `1.5px solid ${t.border}`, color: "#FAF6EE" }}>
-                              {on && <Check size={18} strokeWidth={3} />}
+                            <span style={{ width: 30, height: 30, borderRadius: 9, display: "grid", placeItems: "center", background: "transparent", border: `1.8px solid ${on ? t.text2 : t.garisKelompok}`, color: t.text }}>
+                              {on && <Check size={18} strokeWidth={2.4} />}
                             </span>
                           </button>
                         )}
@@ -226,8 +226,8 @@ export default function TagihSatuSatu({
                         <>
                           <button onClick={() => setSertakan((v) => !v)} role="checkbox" aria-checked={sertakan} className="flex items-center"
                             style={{ gap: 12, width: "100%", minHeight: 44, padding: "0 16px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text2 }}>
-                            <span style={{ width: 26, height: 26, borderRadius: 8, flex: "none", display: "grid", placeItems: "center", background: sertakan ? "#2F2A24" : t.divider, color: "#FAF6EE" }}>
-                              {sertakan && <Check size={16} strokeWidth={3} />}
+                            <span style={{ width: 26, height: 26, borderRadius: 8, flex: "none", display: "grid", placeItems: "center", background: "transparent", border: `1.8px solid ${sertakan ? t.text2 : t.garisKelompok}`, boxSizing: "border-box", color: t.text }}>
+                              {sertakan && <Check size={16} strokeWidth={2.4} />}
                             </span>
                             <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.3 }}>Tagihan sebelumnya</span>
                             <span style={{ flex: "none", fontSize: 14.5, fontWeight: 600 }}>{rupiah(totalTunggakan)}</span>
@@ -262,7 +262,7 @@ export default function TagihSatuSatu({
                 {sudahSemua && (
                   <div className="flex items-center gap-2" style={{ margin: "0 12px 12px", padding: "8px 10px", background: t.ditagihBg, borderRadius: 12, color: t.text, fontSize: 14.5, fontWeight: 600 }}>
                     <span style={{ flex: "none", color: "#4A8FC4", display: "grid", placeItems: "center" }}><IkonDitagih size={17} strokeWidth={2.4} /></span>
-                    <span style={{ flex: 1, minWidth: 0 }}>Sudah ditagih {tglTagihTerakhir.slice(8, 10)}/{tglTagihTerakhir.slice(5, 7)}. Kirim ulang?</span>
+                    <span style={{ flex: 1, minWidth: 0 }}>Sudah ditagih {tglBulan(tglTagihTerakhir, true)}</span>
                   </div>
                 )}
               </div>
@@ -278,7 +278,7 @@ export default function TagihSatuSatu({
                 </button>
               </div>
               <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
-                <textarea value={pesan} onChange={(e) => setTeks(e.target.value)} rows={10} aria-label="Isi pesan"
+                <textarea key={i} value={pesan} onChange={(e) => setTeks(e.target.value)} rows={10} aria-label="Isi pesan"
                   style={{ width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "vertical", lineHeight: 1.5, boxSizing: "border-box" }} />
                 <div className="flex items-center justify-end" style={{ gap: 4, fontSize: 11.5, color: t.text2 }}>
                   {new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":")}
@@ -410,7 +410,7 @@ function BarGeret({ total, i, selesai, kirimIdx, onPilih }: { total: number; i: 
         <div style={{ position: "relative", flex: 1, height: 22 }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 8, height: 6, backgroundImage: `repeating-linear-gradient(to right, ${t.border} 0, ${t.border} 8px, transparent 8px, transparent 13px)` }} />
           {kirimIdx.map((n) => <span key={n} aria-hidden="true" style={{ position: "absolute", top: 8, height: 6, left: `${(n / total) * 100}%`, width: `max(3px, ${100 / total}%)`, background: t.garisKelompok }} />)}
-          {!selesai && <span aria-hidden="true" style={{ position: "absolute", top: tarik ? 6 : 7, height: tarik ? 10 : 8, width: tarik ? 28 : 22, borderRadius: 4, background: t.text, left: `${((i + 0.5) / total) * 100}%`, transform: "translateX(-50%)", transition: "width .12s, height .12s" }} />}
+          {!selesai && <span aria-hidden="true" style={{ position: "absolute", top: tarik ? 6 : 7, height: tarik ? 10 : 8, width: tarik ? 28 : 22, borderRadius: 4, background: t.text, left: `calc((100% - ${tarik ? 28 : 22}px) * ${total > 1 ? i / (total - 1) : 0})`, transition: "width .12s, height .12s" }} />}
         </div>
       ) : Array.from({ length: total }, (_, n) => {
         const kini = n === i && !selesai;

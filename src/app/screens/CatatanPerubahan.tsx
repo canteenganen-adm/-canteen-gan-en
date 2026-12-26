@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import RailKategori from "../components/RailKategori";
 import { t } from "../../lib/theme";
-import { rupiah } from "../../lib/format";
+import { tglBulan, rupiah } from "../../lib/format";
 import { bacaNamaCatatan } from "../../lib/siapa";
 import { PEMBARUAN } from "../../lib/pembaruan";
 import { fetchCatatan, fetchPesananLama, type Catatan, type FilterCatatan, type HasilCatatan } from "../../lib/catatan";
@@ -71,7 +71,7 @@ const CHIP: { id: FilterCatatan; label: string }[] = [
 
 const hariWib = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
 const jamMenit = (iso: string) => { const d = new Date(new Date(iso).getTime() + 7 * 3_600_000); return `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
-const jamDetik = (iso: string) => { const d = new Date(new Date(iso).getTime() + 7 * 3_600_000); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`; };
+const jamDetik = (iso: string) => { const d = new Date(new Date(iso).getTime() + 7 * 3_600_000); return `${tglBulan(iso)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`; };
 const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const BLN_PENDEK = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const judulHari = (h: string, hariIni: string) => {

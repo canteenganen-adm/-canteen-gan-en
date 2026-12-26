@@ -1,5 +1,5 @@
 import type { MenuItem, Transaction } from "../types";
-import { rupiah } from "./format";
+import { tglBulan, rupiah } from "./format";
 
 /* KESEHATAN SISTEM — pemeriksaan otomatis atas data yang SUDAH dimuat di layar (tanpa permintaan baru ke database, TANPA mengubah apa pun).
    Hanya PENANDA: siapa, kapan, apa saja. Tidak pernah menyuruh membatalkan atau menghapus (pemilik 4 Nov: "jangan diutak-atik dulu, tandain aja").
@@ -32,7 +32,7 @@ const wib = (iso: string) => {
   const d = new Date(new Date(iso).getTime() + 7 * 3_600_000);
   return `${d.getUTCDate()} ${BLN[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, "0")}.${String(d.getUTCMinutes()).padStart(2, "0")}`;
 };
-const ringkasHari = (iso: string) => { const d = new Date(new Date(iso).getTime() + 7 * 3_600_000); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
+const ringkasHari = (iso: string) => tglBulan(iso);
 const sumber = (t: Transaction) => (t.source === "preorder" ? "Pre-order" : "Penjualan");
 const isi = (t: Transaction) => t.items.map((i) => `${i.name}${i.variant ? ` (${i.variant})` : ""} ×${i.qty}${i.price >= 1000 ? "" : ` [harga ${rupiah(i.price)}]`}`).join(", ");
 /** Siapa yang memesan, kelas, dan sumbernya. */

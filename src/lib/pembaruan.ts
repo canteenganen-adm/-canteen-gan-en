@@ -4,6 +4,7 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-26", butir: [
+    "Semua tanggal sekarang memakai nama bulan, misalnya 23 Desember, bukan 23/12.",
     "Tagih: tulisannya dipersingkat, dan jumlah yang harus dibayar lebih menonjol.",
     "Pre-order: popup saklar menyebut harinya, dan bisa langsung pindah hari.",
     "Penjualan: di hari Sabtu dan Minggu bisa lihat-lihat menu tanpa ditanya tanggal dulu.",
