@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  Calendar, CookingPot, Printer,
+  CookingPot, Printer,
   Box, Check, X, Search, Power, AlertCircle,
   ChevronDown, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
 } from "lucide-react";
@@ -210,7 +210,6 @@ export default function PreOrderAdmin({
   const [nowTick, setNowTick] = useState(0);
   const [showLateOnly, setShowLateOnly] = useState(false);
   const [packedFilter, setPackedFilter] = useState<"semua" | "sudah" | "belum">("semua");
-  const gantiTanggalRef = useRef<HTMLInputElement>(null);
   /** Jam yang sedang diatur di lembar "Buka lagi sampai" / "Jam tutup"; baru berlaku saat tombolnya ditekan. */
   const [jamAtur, setJamAtur] = useState("08:00");
 
@@ -384,8 +383,6 @@ export default function PreOrderAdmin({
 
   const dateLabel = useMemo(() => serviceDateLabel(serviceDate), [serviceDate]);
 
-  const pickNextSchoolDay = () => setPendingDate(nextSchoolDayISO());
-
   /** Pindah tanggal TIDAK PERNAH ikut membuka sesi — buka/tutup murni
    * manual, terpisah dari tanggal. Kalau sesi sedang Dibuka, paksa Tutup
    * dulu saat tanggal pindah; admin wajib ketuk "Dibuka" sendiri lagi
@@ -535,77 +532,38 @@ export default function PreOrderAdmin({
 
       {/* Sheets */}
       {sheet === "gantiTanggal" && (
-        <Sheet title="Tanggal" onClose={() => { setSheet(null); setPendingDate(null); }}>
+        <Sheet polos title={pendingDate ? `Pindah ke ${tglKepala(pendingDate).split(",")[0]}, ${tglPanjang(pendingDate)}?` : <JudulBulan viewDate={viewDate} offset={kalOffset} onOffset={setKalOffset} />} onClose={() => { setSheet(null); setPendingDate(null); }}>
           {pendingDate ? (
-            /* Konfirmasi wajib: pindah sesi = aksi nyata, ortu bisa langsung
-               pesan di tanggal baru. Jelaskan juga status buka/tutup yang
-               akan berlaku, supaya tidak "kebuka sendiri" tanpa disadari. */
-            <div>
-              <div style={{ fontSize: 15, lineHeight: 1.6, marginBottom: 4 }}>
-                Pindahkan sesi Pre-order ke
-              </div>
-              <div style={{ fontSize: 21, fontWeight: 800, color: t.amberText, marginBottom: 12 }}>
-                {serviceDateLabel(pendingDate)}?
-              </div>
-              <div style={{ fontSize: 15, lineHeight: 1.55, color: t.text, background: t.primaryLight, borderRadius: 12, padding: 14, marginBottom: 14 }}>
-                Pilih: <b>Pindahkan dan Buka</b> = orang tua langsung bisa memesan. <b>Pindahkan saja</b> = pemesanan tetap TUTUP; buka sendiri nanti lewat saklar di kanan atas.
-              </div>
-              <div className="flex flex-col gap-2">
-                {!autoClosedNow(pendingDate, autoCloseTime) && (
-                  <button onClick={() => confirmPendingDate(true)}
-                    style={{ width: "100%", height: 54, borderRadius: 12, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15.5, cursor: "pointer" }}>
-                    Ya, Pindahkan dan Buka
-                  </button>
-                )}
-                <button onClick={() => confirmPendingDate(false)}
-                  style={{ width: "100%", height: 50, borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
-                  Pindahkan saja (tetap tutup)
+            /* Konfirmasi wajib, dua pilihan eksplisit, TANPA penjelasan (pemilik 26 Des: tulisan sesedikit mungkin). X = batal. */
+            <div className="flex flex-col gap-2">
+              {!autoClosedNow(pendingDate, autoCloseTime) && (
+                <button onClick={() => confirmPendingDate(true)}
+                  style={{ width: "100%", height: 56, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+                  Pindah dan buka
                 </button>
-                <button onClick={() => { if (pendingDate === viewDate) setSheet(null); setPendingDate(null); }}
-                  style={{ width: "100%", height: 44, border: "none", background: "transparent", color: t.text2, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
-                  Batal
-                </button>
-              </div>
+              )}
+              <button onClick={() => confirmPendingDate(false)}
+                style={{ width: "100%", height: 52, borderRadius: 16, border: "none", background: t.bg, color: t.text, fontWeight: 600, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                Pindah, tetap tutup
+              </button>
             </div>
           ) : (
             <>
               {/* Kalender bulan: ketuk tanggal = LIHAT pesanan hari itu (hanya melihat). Warna = banyaknya pesanan. */}
-              <KalenderPO viewDate={viewDate} offset={kalOffset} onOffset={setKalOffset} jumlah={jumlahPerHari}
+              <KalenderPO viewDate={viewDate} offset={kalOffset} jumlah={jumlahPerHari}
                 onPilih={(d) => { setViewDate(d); setSheet(null); }} />
               <button onClick={() => { setJamAtur(diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)); setSheet(diperpanjang ? "sesiTutup" : "jamTutup"); }} aria-label={`${diperpanjang ? "Buka sampai " + wibClock(reopenUntil!) : "Jam tutup " + hhmm(autoCloseTime)}, ketuk untuk mengubah`} className="flex items-center"
-                style={{ width: "100%", minHeight: 56, gap: 10, marginTop: 14, padding: "0 2px", border: "none", borderTop: `1px solid ${t.divider}`, borderBottom: `1px solid ${t.divider}`, background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text, textAlign: "left" }}>
+                style={{ width: "100%", minHeight: 56, gap: 10, marginTop: 14, padding: "0 2px", border: "none", borderTop: `1px solid ${t.divider}`, background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text, textAlign: "left" }}>
                 <JamHitung size={18} beku={!open || isAutoClosed} warn={false} frac={fracSisa} />
                 <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{diperpanjang ? "Buka sampai" : "Jam tutup"}</span>
                 <span style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)}</span>
                 <ChevronRight size={18} color={t.text2} />
               </button>
-              <div style={{ height: 14 }} />
-
-              <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>Pindahkan sesi ke</div>
-              <button onClick={pickNextSchoolDay} className="flex items-center justify-center gap-2"
-                style={{ width: "100%", height: 56, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer" }}>
-                <Calendar size={18} /> Hari Sekolah Berikutnya
+              {/* Tanggal lain: ketuk di kalender, lalu saklar di kepala. */}
+              <button onClick={() => setPendingDate(nextSchoolDayISO())}
+                style={{ width: "100%", height: 56, marginTop: 16, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+                Pindah ke {tglKepala(nextSchoolDayISO())}
               </button>
-              <div style={{ textAlign: "center", fontSize: 12, color: t.textDis, margin: "12px 0" }}>atau</div>
-              {/* Pola wajib CLAUDE.md: input date overlay inset:0 MENERIMA ketukan
-                  langsung (bukan pointerEvents:none + skrip pembuka yang gagal
-                  senyap di HP). showPicker di onClick = pemanis desktop. Memilih
-                  tanggal di sini TIDAK langsung commit — lihat langkah konfirmasi
-                  di atas, supaya tidak ada sesi yang "kebuka sendiri" tanpa sadar. */}
-              <div className="flex items-center gap-3"
-                style={{ position: "relative", height: 56, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, padding: "0 16px", cursor: "pointer" }}>
-                <Calendar size={18} color={t.amberText} />
-                <span style={{ fontWeight: 700, fontSize: 15 }}>Pilih tanggal lain</span>
-                <input
-                  ref={gantiTanggalRef}
-                  type="date"
-                  value={serviceDate}
-                  onChange={(e) => { if (e.target.value) setPendingDate(e.target.value); }}
-                  onClick={() => { try { gantiTanggalRef.current?.showPicker?.(); } catch { /* native fallback */ } }}
-                  aria-label="Pilih tanggal lain"
-                  style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }}
-                />
-              </div>
             </>
           )}
         </Sheet>
@@ -856,7 +814,7 @@ function RodaJam({ jam, onUbah }: { jam: string; onUbah: (jam: string) => void }
   );
 }
 
-function Sheet({ title, children, onClose, polos }: { title: string; children: React.ReactNode; onClose: () => void; /** Tanpa garis kepala dan tanpa lingkaran di tombol X. */ polos?: boolean }) {
+function Sheet({ title, children, onClose, polos }: { title: React.ReactNode; children: React.ReactNode; onClose: () => void; /** Tanpa garis kepala dan tanpa lingkaran di tombol X. */ polos?: boolean }) {
   // Pelindung ghost-tap di HP: ketukan yang membuka sheet tidak boleh ikut
   // menekan tombol yang muncul di posisi jari (mis. "Hari Sekolah Berikutnya").
   const [ready, setReady] = useState(false);
@@ -882,9 +840,22 @@ function Sheet({ title, children, onClose, polos }: { title: string; children: R
 }
 
 const BULAN_PANJANG_PO = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+/** Judul lembar kalender = bulannya, diapit panah (tanpa kata "Tanggal"). */
+function JudulBulan({ viewDate, offset, onOffset }: { viewDate: string; offset: number; onOffset: (n: number) => void }) {
+  const [vy, vm] = viewDate.split("-").map(Number);
+  const tot = vy * 12 + (vm - 1) + offset;
+  const nav: React.CSSProperties = { width: 40, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 };
+  return (
+    <span className="flex items-center" style={{ margin: "-8px 0 -8px -11px" }}>
+      <button onClick={() => onOffset(offset - 1)} aria-label="Bulan sebelumnya" style={nav}><ChevronLeft size={21} /></button>
+      <span>{BULAN_PANJANG_PO[tot % 12]} {Math.floor(tot / 12)}</span>
+      <button onClick={() => onOffset(offset + 1)} aria-label="Bulan berikutnya" style={nav}><ChevronRight size={21} /></button>
+    </span>
+  );
+}
 /** Kalender bulan untuk melihat pesanan hari lain: tanggal berwarna kuning = ada pesanan (makin pekat makin banyak). */
-function KalenderPO({ viewDate, offset, onOffset, jumlah, onPilih }: {
-  viewDate: string; offset: number; onOffset: (n: number) => void; jumlah: Map<string, number>; onPilih: (d: string) => void;
+function KalenderPO({ viewDate, offset, jumlah, onPilih }: {
+  viewDate: string; offset: number; jumlah: Map<string, number>; onPilih: (d: string) => void;
 }) {
   const [vy, vm] = viewDate.split("-").map(Number);
   const tot = vy * 12 + (vm - 1) + offset;
@@ -893,14 +864,8 @@ function KalenderPO({ viewDate, offset, onOffset, jumlah, onPilih }: {
   const awal = (new Date(y, m, 1).getDay() + 6) % 7;
   const ymd = (d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
   const maks = Math.max(1, ...Array.from({ length: hari }, (_, i) => jumlah.get(ymd(i + 1)) ?? 0));
-  const nav: React.CSSProperties = { width: 44, height: 44, borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, cursor: "pointer", display: "grid", placeItems: "center", flex: "none" };
   return (
     <div>
-      <div className="flex items-center justify-between" style={{ marginBottom: 10 }}>
-        <button onClick={() => onOffset(offset - 1)} aria-label="Bulan sebelumnya" style={nav}><ChevronLeft size={20} /></button>
-        <div style={{ fontSize: 16, fontWeight: 700 }}>{BULAN_PANJANG_PO[m]} {y}</div>
-        <button onClick={() => onOffset(offset + 1)} aria-label="Bulan berikutnya" style={nav}><ChevronRight size={20} /></button>
-      </div>
       <div className="grid" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 5, textAlign: "center" }}>
         {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((h) => <div key={h} style={{ fontSize: 12, fontWeight: 600, color: t.text2, paddingBottom: 2 }}>{h}</div>)}
         {Array.from({ length: awal }, (_, i) => <div key={"k" + i} />)}
@@ -911,7 +876,7 @@ function KalenderPO({ viewDate, offset, onOffset, jumlah, onPilih }: {
           return (
             <button key={d} onClick={() => onPilih(d)} aria-label={`${i + 1} ${BULAN_PANJANG_PO[m]}${n ? `, ${n} pesanan` : ""}`}
               style={{ height: 46, borderRadius: 10, border: on ? `2.5px solid ${t.text}` : "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 15, fontWeight: 600,
-                background: n ? `rgba(255,230,109,${(0.3 + 0.7 * Math.sqrt(n / maks)).toFixed(2)})` : "transparent", color: n ? t.text : t.textDis }}>
+                background: n ? `rgba(255,230,109,${(0.3 + 0.7 * Math.sqrt(n / maks)).toFixed(2)})` : "transparent", color: n || on ? t.text : [0, 6].includes(new Date(d + "T00:00:00").getDay()) ? t.textDis : t.text2 }}>
               {i + 1}
             </button>
           );
