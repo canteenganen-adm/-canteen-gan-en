@@ -273,7 +273,7 @@ export default function Penjualan({
         {inCart > 0 && (
           <span style={{ position: "absolute", top: -6, right: -4, minWidth: 22, height: 22, padding: "0 6px", borderRadius: 999, background: t.text, color: t.surface, fontSize: 13, fontWeight: 700, display: "grid", placeItems: "center" }}>{inCart}</span>
         )}
-        <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.3, overflowWrap: "break-word" }}>{toTitleCase(m.name)}</div>
+        <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "break-word" }}>{toTitleCase(m.name)}</div>
         <div className="flex items-center gap-1">
           {m.variants.length > 0 && <Layers size={12} color={t.text2} style={{ flex: "none" }} />}
           <span style={{ fontSize: 13, fontWeight: 500, color: t.text2, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{hargaSingkat(m)}</span>

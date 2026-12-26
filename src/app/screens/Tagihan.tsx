@@ -675,7 +675,7 @@ export default function Tagihan({
           <div className="flex items-center justify-between" style={{ gap: 10 }}>
             <div style={{ minWidth: 0, flex: 1, lineHeight: 1.35 }}>
               <div style={{ fontSize: 17, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.customer.nama}</div>
-              <div className="flex items-center" style={{ fontSize: 12.5, color: "#756B5D", fontFamily: MONO, gap: 6, marginTop: 2 }}>
+              <div className="flex items-center" style={{ fontSize: 12.5, fontWeight: 400, color: t.text2, fontFamily: MONO, gap: 6, marginTop: 2 }}>
                 <span>{g.customer.kelas || g.customer.tingkat}{expanded && g.customer.wa ? ` · ${g.customer.wa}` : ""}</span>
                 {g.txs.every((tx) => tx.billedAt) && <span aria-label="Sudah ditagih" title="Sudah ditagih" style={{ display: "grid", placeItems: "center", color: "#4A8FC4" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>}
               </div>
