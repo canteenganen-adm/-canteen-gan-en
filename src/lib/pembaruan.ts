@@ -3,6 +3,11 @@
 export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
+  { tgl: "2026-12-27", butir: [
+    "Tagih: tombolnya sekarang Salin dan Buka WA, dan ada hitungan panjang pesan di atas gelembung. Kalau lewat batas, pesannya tinggal ditempel di WhatsApp.",
+    "Menu: bar Simpan di bawah dibuat lebih terang.",
+    "Transaksi: petunjuk geser di Lunas dipersingkat.",
+  ] },
   { tgl: "2026-12-26", butir: [
     "Tagih: Salin dan Kirim sekarang dua tombol berdampingan, dan pilihan anak memakai titik (tua = ikut ditagih, pudar = tidak).",
     "Semua tanggal sekarang memakai nama bulan, misalnya 23 Desember, bukan 23/12.",

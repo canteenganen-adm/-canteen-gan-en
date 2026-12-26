@@ -3,7 +3,7 @@ import {
   Search, X, Check, Trash2, Share2, ShoppingCart, Utensils,
   Undo2, Wallet, Settings, History, Ban, ChevronDown, ChevronUp, ChevronRight, ChevronLeft, RotateCcw, Pencil, SlidersHorizontal, MessageCircle, Copy,
 } from "lucide-react";
-import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
+import { salinTeks, hitungWA, BATAS_LINK_WA } from "../../lib/salin";
 import { t, NAV_HEIGHT } from "../../lib/theme";
 import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
@@ -644,6 +644,7 @@ export default function Tagihan({
       const ok = await salinTeks(waDraft.text);
       if (!ok) { setToast("Gagal menyalin. Tekan ikon Salin lalu buka WhatsApp."); return; }
       window.open(`https://wa.me/${waDraft.wa}`, "_blank");
+      setToast("Pesan tersalin, tinggal tempel di WhatsApp.");
     } else {
       window.open(`https://wa.me/${waDraft.wa}?text=${encodeURIComponent(waDraft.text)}`, "_blank");
     }
@@ -922,7 +923,7 @@ export default function Tagihan({
               {/* Petunjuk geser: sekali, bisa ditutup (geser itu tersembunyi, jadi Mama/Papa perlu diberi tahu) */}
               {!petunjukGeserTutup && (
                 <div className="flex items-center justify-between" style={{ background: t.primaryLight, borderRadius: 14, padding: "10px 6px 10px 14px", marginBottom: 12, gap: 8 }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 500, color: t.text }}>{riwayatFilter === "batal" ? "Geser ke kanan untuk memulihkan, ke kiri untuk membuang ke Tong Sampah." : "Geser baris ke kanan untuk membatalkan, ke kiri untuk mengembalikan ke Utang."}</span>
+                  <span style={{ fontSize: 13.5, fontWeight: 500, color: t.text }}>{riwayatFilter === "batal" ? "Geser ke kanan untuk memulihkan, ke kiri untuk membuang ke Tong Sampah." : <>Geser kanan: batalkan<br />Geser kiri: kembali ke Utang</>}</span>
                   <button onClick={() => { setPetunjukGeserTutup(true); try { localStorage.setItem("ganen_hint_geser_tx", "1"); } catch { /* abaikan */ } }} aria-label="Tutup petunjuk"
                     style={{ flex: "none", width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={18} /></button>
                 </div>
@@ -1211,7 +1212,7 @@ export default function Tagihan({
                   <span style={{ position: "absolute", top: 0, left: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
                   <span style={{ position: "absolute", top: 0, right: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
                 </div>
-                <div className="flex items-center" style={{ padding: waDraft.siblings.length > 0 ? "10px 14px 4px" : "14px 14px 0" }}>
+                <div className="flex items-center" style={{ padding: "8px 14px 2px", minHeight: 44, gap: 8 }}>
                   {waDraft.siblings.length > 0 && (
                     /* Kapsul satu kata kerja: abu; setelah digabung jadi Pisah dan redup. */
                     <button onClick={toggleMergeWa} aria-pressed={!!waDraft.merged} aria-label={`${waDraft.merged ? "Pisahkan" : "Gabung dengan"} ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}`}
@@ -1219,6 +1220,7 @@ export default function Tagihan({
                       <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, opacity: waDraft.merged ? 0.65 : 1, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>{waDraft.merged ? "Pisah" : "Gabung"} {waDraft.siblings.length > 1 ? `${waDraft.siblings.length} anak` : toTitleCase(waDraft.siblings[0].customer.nama).trim().split(" ")[0]}</span>
                     </button>
                   )}
+                  <span aria-label="Panjang pesan" style={{ marginLeft: "auto", fontSize: 13, fontWeight: panjangWA ? 700 : 500, color: panjangWA ? t.warnText : t.text2, whiteSpace: "nowrap" }}>{hitungWA(waDraft.text)}</span>
                 </div>
                 <div style={{ padding: "0 14px 14px" }}>
                   <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
@@ -1239,7 +1241,7 @@ export default function Tagihan({
                 </button>
                 <button onClick={sendWA} className="flex flex-col items-center justify-center"
                   style={{ flex: 1.4, minWidth: 0, height: 48, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                  {panjangWA ? "Kirim & tempel" : "Kirim"}
+                  Buka WA
                 </button>
               </div>
             </div>

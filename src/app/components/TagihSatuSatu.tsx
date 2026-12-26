@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, Copy, GripVertical } from "lucide-react";
-import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
+import { salinTeks, hitungWA, BATAS_LINK_WA } from "../../lib/salin";
 import IkonDitagih from "./IkonDitagih";
 import { t, STRUK_MONO } from "../../lib/theme";
 import { tglBulan, rupiah } from "../../lib/format";
@@ -264,7 +264,7 @@ export default function TagihSatuSatu({
                 )}
               </div>
               {/* Kapsul abu: Tambah anak penuh, Pisah (sudah digabung) redup. Gelembung di bawahnya selalu tampil (= yang dikirim, bisa diubah). */}
-              <div className="flex items-center" style={{ marginTop: 6, gap: 8 }}>
+              <div className="flex items-center flex-wrap" style={{ marginTop: 6, columnGap: 8 }}>
                 <button onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} aria-label="Tambah anak"
                   style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
                   <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Tambah anak</span>
@@ -275,6 +275,7 @@ export default function TagihSatuSatu({
                     <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, opacity: 0.65, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Pisah {extras.length > 1 ? `${extras.length} anak` : extras[0].customer.nama.trim().split(" ")[0]}</span>
                   </button>
                 )}
+                <span aria-label="Panjang pesan" style={{ marginLeft: "auto", fontSize: 13, fontWeight: panjang ? 700 : 500, color: panjang ? t.warnText : t.text2, whiteSpace: "nowrap" }}>{hitungWA(pesan)}</span>
               </div>
               <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
                 <textarea key={i} value={pesan} onChange={(e) => setTeks(e.target.value)} rows={10} aria-label="Isi pesan"
@@ -292,9 +293,9 @@ export default function TagihSatuSatu({
               </div>
             )}
 
-            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). Pesan panjang: "Kirim & tempel" (disalin dulu, tinggal ditempel). */}
+            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, tinggal ditempel (hitungan di atas gelembung jadi jingga + "Tempel"). */}
             <div style={{ padding: "8px 20px calc(20px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
-              <div className="flex items-center" style={{ gap: 8 }}>
+              <div className="flex items-center" style={{ gap: 10 }}>
                 <button onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} aria-label="Kembali" title="Kembali" className="flex items-center justify-center"
                   style={{ flex: "none", width: 48, height: 48, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: i === 0 ? "default" : "pointer", opacity: i === 0 ? 0.45 : 1 }}>
                   <ChevronLeft size={22} />
@@ -306,7 +307,7 @@ export default function TagihSatuSatu({
                 {wa ? (
                   <button onClick={kirim} disabled={!gsAktif.length}
                     style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 14, border: "none", padding: 0, whiteSpace: "nowrap", opacity: gsAktif.length ? 1 : 0.45, background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                    {panjang ? "Kirim & tempel" : sudahSemua ? "Kirim ulang" : "Kirim"}
+                    Buka WA
                   </button>
                 ) : (
                   <div className="flex items-center justify-center" style={{ flex: 1, minWidth: 0, height: 48, fontSize: 14, fontWeight: 700, color: t.error, textAlign: "center" }}>Belum ada WA</div>
@@ -381,9 +382,9 @@ export default function TagihSatuSatu({
   );
 }
 
-/** Titik pilih: abu tua penuh = ikut ditagih, pudar = tidak dipilih. */
+/** Titik pilih: oat gelap = ikut ditagih, krem = tidak dipilih. */
 function Titik({ on }: { on: boolean }) {
-  return <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: "50%", flex: "none", boxSizing: "border-box", background: on ? t.text2 : t.borderStrong }} />;
+  return <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: "50%", flex: "none", boxSizing: "border-box", background: on ? "#A59B80" : t.borderStrong }} />;
 }
 
 /** Jahitan karcis: hiasan saja (putus-putus, warna garis biasa, coakan di tepi). */
