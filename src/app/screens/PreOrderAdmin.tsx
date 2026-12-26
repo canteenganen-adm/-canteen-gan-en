@@ -210,6 +210,8 @@ export default function PreOrderAdmin({
   const [showLateOnly, setShowLateOnly] = useState(false);
   const [packedFilter, setPackedFilter] = useState<"semua" | "sudah" | "belum">("semua");
   /** Jam yang sedang diatur di lembar "Buka lagi sampai" / "Jam tutup"; baru berlaku saat tombolnya ditekan. */
+  /** Kalender dibuka dari popup saklar: ketuk tanggal = pindah ke hari itu (bukan sekadar melihat). */
+  const [pilihPindah, setPilihPindah] = useState(false);
   const [jamAtur, setJamAtur] = useState("08:00");
 
   useEffect(() => {
@@ -398,7 +400,7 @@ export default function PreOrderAdmin({
           <div className="flex items-center justify-between" style={{ gap: 8, padding: "0 4px" }}>
             {/* TANPA judul halaman (nav bawah sudah menunjukkannya): tanggal di baris teratas, status menyatu dengan saklar di kanan. */}
             {/* Ketuk = kalender; jam tutup juga diatur DI DALAM lembar kalender itu, tidak tampil di kepala. */}
-            <button onClick={() => { setKalOffset(0); setSheet("gantiTanggal"); }} aria-label="Ganti tanggal"
+            <button onClick={() => { setKalOffset(0); setPilihPindah(false); setSheet("gantiTanggal"); }} aria-label="Ganti tanggal"
               style={{ minHeight: 48, minWidth: 0, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
               {/* Hari di atas tanggal. Tulisan status HANYA saat tutup; saat dibuka cukup saklar hijau (pemilik 26 Des). */}
               <span style={{ display: "block", fontSize: 15, fontWeight: 600, lineHeight: 1.35, whiteSpace: "nowrap" }}>
@@ -543,7 +545,7 @@ export default function PreOrderAdmin({
             <>
               {/* Kalender bulan: ketuk tanggal = LIHAT pesanan hari itu (hanya melihat). Warna = banyaknya pesanan. */}
               <KalenderPO viewDate={viewDate} offset={kalOffset} onOffset={setKalOffset} jumlah={jumlahPerHari}
-                onPilih={(d) => { setViewDate(d); setSheet(null); }} />
+                onPilih={(d) => { if (pilihPindah && d >= wibTodayISO() && d !== serviceDate) { setPendingDate(d); return; } setViewDate(d); setSheet(null); }} />
               {/* Dua tombol sama tinggi, sejajar tepi kalender. Tanggal lain: ketuk di kalender, lalu saklar di kepala. */}
               <div className="flex" style={{ gap: 8, marginTop: 16 }}>
                 <button onClick={() => { setJamAtur(diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)); setSheet(diperpanjang ? "sesiTutup" : "jamTutup"); }} aria-label={`${diperpanjang ? "Buka sampai " + wibClock(reopenUntil!) : "Jam tutup " + hhmm(autoCloseTime)}, ketuk untuk mengubah`}
@@ -569,7 +571,7 @@ export default function PreOrderAdmin({
                 Buka {d === wibTodayISO() ? "hari ini" : tglKepala(d)}
               </button>
             ))}
-            <button onClick={() => { setKalOffset(0); setSheet("gantiTanggal"); }}
+            <button onClick={() => { setKalOffset(0); setPilihPindah(true); setSheet("gantiTanggal"); }}
               style={{ width: "100%", height: 56, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
               Tanggal lain
             </button>
@@ -589,11 +591,17 @@ export default function PreOrderAdmin({
         );
       })()}
       {sheet === "yakinBuka" && (
-        <Sheet title="Buka Pre-order?" onClose={() => setSheet(null)}>
-          <button onClick={() => { onToggleOpen(); setSheet(null); }}
-            style={{ width: "100%", height: 54, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-            Buka
-          </button>
+        <Sheet polos title={<>Yakin buka PO untuk<br />{tglKepala(serviceDate).split(",")[0]}, {tglPanjang(serviceDate)}?</>} onClose={() => setSheet(null)}>
+          <div className="flex flex-col gap-2">
+            <button onClick={() => { onToggleOpen(); setSheet(null); }}
+              style={{ width: "100%", height: 56, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+              Buka PO
+            </button>
+            <button onClick={() => { setKalOffset(0); setPilihPindah(true); setSheet("gantiTanggal"); }}
+              style={{ width: "100%", height: 52, borderRadius: 16, border: "none", background: t.bg, color: t.text, fontWeight: 600, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+              Pindah hari
+            </button>
+          </div>
         </Sheet>
       )}
       {sheet === "jamTutup" && (

@@ -71,12 +71,16 @@ export default function Penjualan({
   const [txDate, setTxDateState] = useState(() => tglTersimpan() || todayIso);
   const setTxDate = (tgl: string) => {
     setTxDateState(tgl);
+    setPerluTanya(false); // tanggal sudah dipilih sendiri
     try { localStorage.setItem(kunciTgl, JSON.stringify({ hari: todayIso, tgl })); } catch { /* abaikan */ }
   };
   const isBackdate = txDate !== todayIso;
   const perhatianTgl = isBackdate || isAkhirPekan(txDate);
   const kunciTanya = `ganen_tanya_tgl_${todayIso}`;
-  const [tanyaTgl, setTanyaTgl] = useState(() => {
+  /* Sabtu/Minggu: tanya "Catat untuk Jumat?" BARU saat menu pertama diketuk, bukan saat tab dibuka (pemilik 26 Des: "kalau cuma lihat-lihat, tidak bisa keluar").
+     Ditutup tanpa menjawab = tidak ada yang dicatat, dan ditanya lagi pada ketukan menu berikutnya. */
+  const [tanyaTgl, setTanyaTgl] = useState(false);
+  const [perluTanya, setPerluTanya] = useState(() => {
     if (!isAkhirPekan(todayIso) || tglTersimpan()) return false;
     try { return sessionStorage.getItem(kunciTanya) !== "1"; } catch { return true; }
   });
@@ -146,7 +150,10 @@ export default function Penjualan({
       return [...c, { key, menuId: menu.id, name: menu.name, variant: variant?.name || null, price, qty: 1 }];
     });
   };
-  const tapMenu = (menu: MenuItem) => (menu.variants.length ? setVariantFor(menu) : addLine(menu));
+  const tapMenu = (menu: MenuItem) => {
+    if (perluTanya) { setTanyaTgl(true); return; }
+    if (menu.variants.length) setVariantFor(menu); else addLine(menu);
+  };
   /** Minus pada jumlah 1 = hapus baris LEWAT jalur Undo (bukan hilang senyap). */
   const changeQty = (key: string, d: number) => {
     const line = cart.find((l) => l.key === key);
@@ -294,9 +301,10 @@ export default function Penjualan({
       <style>{`.pos-scroll::-webkit-scrollbar{display:none}`}</style>
       {tanyaTgl && (
         <div style={{ position: "fixed", inset: 0, zIndex: 90, display: "grid", placeItems: "center", padding: 24 }}>
-          <div style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.4)" }} />
+          <div onClick={() => setTanyaTgl(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.4)" }} />
           <div role="dialog" aria-label="Tanggal penjualan" style={{ position: "relative", background: t.surface, borderRadius: 22, width: "100%", maxWidth: 340, padding: "22px 20px 18px", boxShadow: "0 18px 50px rgba(47,42,36,.3)" }}>
-            <div style={{ fontSize: 14.5, color: t.text2, fontWeight: 500 }}>Hari ini {namaHari(todayIso)}</div>
+            <button onClick={() => setTanyaTgl(false)} aria-label="Tutup" style={{ position: "absolute", top: 8, right: 8, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, display: "grid", placeItems: "center", cursor: "pointer" }}><X size={20} /></button>
+            <div style={{ fontSize: 14.5, color: t.text2, fontWeight: 500 }}>Hari ini {labelHariTgl(todayIso)}</div>
             <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.2, margin: "4px 0 18px" }}>Catat untuk<br />{labelHariTgl(hariKerjaSebelum(todayIso, 1)[0])}?</div>
             <div className="flex gap-2">
               <div style={{ position: "relative", flex: 1, minWidth: 0, height: 56, borderRadius: 14, background: t.divider, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: t.text, fontWeight: 700, fontSize: 15.5 }}>
