@@ -392,8 +392,9 @@ export default function PreOrderAdmin({
       <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 90px" }}>
 
         {/* KEPALA KUNING (pemilik 26 Des, susunan C): hanya hari + tanggal + saklar dan kapsul tiga angka. Seluruh bagian atas maks. ±25% layar. */}
-        <div style={{ background: t.primary, borderRadius: "0 0 28px 28px", padding: "10px 20px 14px" }}>
-          <div className="flex items-center justify-between" style={{ gap: 8 }}>
+        {/* Tepi segaris: kapsul dan kolom cari sama-sama mulai 16px dari kiri; lengkung sepusat: luar 32 = kapsul 16 + jarak 16. */}
+        <div style={{ background: t.primary, borderRadius: "0 0 32px 32px", padding: "10px 16px 16px" }}>
+          <div className="flex items-center justify-between" style={{ gap: 8, padding: "0 4px" }}>
             {/* TANPA judul halaman (nav bawah sudah menunjukkannya): tanggal di baris teratas, status menyatu dengan saklar di kanan. */}
             {/* Ketuk = kalender; jam tutup juga diatur DI DALAM lembar kalender itu, tidak tampil di kepala. */}
             <button onClick={() => { setKalOffset(0); setSheet("gantiTanggal"); }} aria-label="Ganti tanggal"
@@ -464,9 +465,9 @@ export default function PreOrderAdmin({
         <div style={{ padding: "0 0 16px" }}>
         {/* CARI selalu terbuka (kotak bekal datang acak) + tiga ikon alat sebaris, lalu KELAS satu baris sendiri (jangan digabung dengan angka, jangan jadi tombol pilihan).
             Keduanya menempel di atas saat daftar digulir. */}
-        <div style={{ position: "sticky", top: 0, zIndex: 11, background: t.bg, padding: "10px 10px 4px" }}>
-          <div className="flex items-center" style={{ gap: 6, padding: "0 0 0 4px" }}>
-            <div className="flex items-center gap-2" style={{ flex: 1, minWidth: 0, background: t.surface, borderRadius: 14, padding: "0 14px", height: 44, boxSizing: "border-box" }}>
+        <div style={{ position: "sticky", top: 0, zIndex: 11, background: t.bg, padding: "14px 10px 4px" }}>
+          <div className="flex items-center" style={{ gap: 6, padding: "0 0 0 6px" }}>
+            <div className="flex items-center gap-2" style={{ flex: 1, minWidth: 0, background: t.surface, borderRadius: 16, padding: "0 14px", height: 44, boxSizing: "border-box" }}>
               <Search size={18} color={t.text2} style={{ flex: "none" }} />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama…" aria-label="Cari nama pemesan"
                 style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
@@ -486,7 +487,7 @@ export default function PreOrderAdmin({
 
         {/* Daftar utama — preset pertama, TANPA label */}
         <div>
-          <div style={{ padding: "0 20px" }}>
+          <div style={{ padding: "0 16px" }}>
           {/* Guard: menu tanggal sesi belum disimpan → halaman ortu kosong */}
           {menuBelumDisimpan && (
             <button onClick={onLihatMenu} className="flex items-center gap-2"
