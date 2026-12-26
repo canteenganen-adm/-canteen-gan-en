@@ -1213,10 +1213,10 @@ export default function Tagihan({
                 </div>
                 <div className="flex items-center" style={{ padding: waDraft.siblings.length > 0 ? "10px 14px 4px" : "14px 14px 0" }}>
                   {waDraft.siblings.length > 0 && (
-                    /* Kapsul satu kata kerja: Gabung = kuning pucat, Pisah = netral (membatalkan, jangan bersaing dengan Kirim). */
+                    /* Kapsul satu kata kerja: abu; setelah digabung jadi Pisah dan redup. */
                     <button onClick={toggleMergeWa} aria-pressed={!!waDraft.merged} aria-label={`${waDraft.merged ? "Pisahkan" : "Gabung dengan"} ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}`}
                       style={{ minWidth: 0, minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit" }}>
-                      <span style={{ display: "block", padding: "7px 14px", borderRadius: 12, background: waDraft.merged ? t.divider : t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: 1.35 }}>{waDraft.merged ? "Pisah" : "Gabung"} {waDraft.siblings.map((x) => toTitleCase(x.customer.nama).split(" ")[0]).join(", ")}</span>
+                      <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, opacity: waDraft.merged ? 0.65 : 1, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>{waDraft.merged ? "Pisah" : "Gabung"} {waDraft.siblings.length > 1 ? `${waDraft.siblings.length} anak` : toTitleCase(waDraft.siblings[0].customer.nama).trim().split(" ")[0]}</span>
                     </button>
                   )}
                 </div>
@@ -1234,13 +1234,12 @@ export default function Tagihan({
 
               <div className="flex items-stretch" style={{ gap: 12 }}>
                 <button onClick={async () => { if (await salinTeks(waDraft.text)) setTersalin(true); else setToast("Gagal menyalin. Tekan lama pada teks lalu pilih Salin."); }} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
-                  className="flex items-center justify-center gap-2" style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, border: "none", background: t.divider, color: tersalin ? t.successText : t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                  {tersalin ? <Check size={19} /> : <Copy size={19} />} {tersalin ? "Tersalin" : "Salin"}
+                  className="flex items-center justify-center gap-2" style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 14, border: "none", background: t.divider, color: tersalin ? t.successText : t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                  {tersalin ? "Tersalin" : "Salin"}
                 </button>
                 <button onClick={sendWA} className="flex flex-col items-center justify-center"
-                  style={{ flex: 1.4, minWidth: 0, height: 56, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                  Kirim
-                  {panjangWA && <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.35 }}>lalu tempel di WA</span>}
+                  style={{ flex: 1.4, minWidth: 0, height: 48, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                  {panjangWA ? "Kirim & tempel" : "Kirim"}
                 </button>
               </div>
             </div>

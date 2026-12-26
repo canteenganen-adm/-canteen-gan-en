@@ -263,16 +263,16 @@ export default function TagihSatuSatu({
                   </div>
                 )}
               </div>
-              {/* Kapsul: Gabung = kuning pucat, Pisah = netral. Gelembung di bawahnya selalu tampil (= yang dikirim, bisa diubah). */}
+              {/* Kapsul abu: Tambah anak penuh, Pisah (sudah digabung) redup. Gelembung di bawahnya selalu tampil (= yang dikirim, bisa diubah). */}
               <div className="flex items-center" style={{ marginTop: 6, gap: 8 }}>
-                <button onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} aria-label="Gabung dengan anak lain"
+                <button onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} aria-label="Tambah anak"
                   style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
-                  <span style={{ display: "block", padding: "7px 14px", borderRadius: 12, background: t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: 1.35 }}>Gabung</span>
+                  <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Tambah anak</span>
                 </button>
                 {extras.length > 0 && (
                   <button onClick={() => { setExtras([]); setTidak((a) => new Set([...a].filter((n) => n < gs0.length))); }} aria-label={`Pisahkan ${extras.map((g) => g.customer.nama).join(", ")}`}
                     style={{ minWidth: 0, minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
-                    <span style={{ display: "block", padding: "7px 14px", borderRadius: 12, background: t.divider, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: 1.35 }}>Pisah {extras.map((g) => g.customer.nama.trim().split(" ")[0]).join(", ")}</span>
+                    <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, opacity: 0.65, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Pisah {extras.length > 1 ? `${extras.length} anak` : extras[0].customer.nama.trim().split(" ")[0]}</span>
                   </button>
                 )}
               </div>
@@ -292,29 +292,28 @@ export default function TagihSatuSatu({
               </div>
             )}
 
-            {/* Bawah: [Kembali] [Salin] [Kirim] [Lewati] satu baris. Pesan panjang: Kirim menyalin dulu, tinggal ditempel. */}
-            <div style={{ padding: "10px 20px calc(32px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
-              <div className="flex items-stretch" style={{ gap: 8 }}>
-                <button onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} aria-label="Kembali"
-                  style={{ flex: "none", width: 66, height: 60, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: i === 0 ? "default" : "pointer", opacity: i === 0 ? 0.45 : 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: "inherit", fontSize: 11.5, fontWeight: 600 }}>
-                  <ChevronLeft size={20} />Kembali
+            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). Pesan panjang: "Kirim & tempel" (disalin dulu, tinggal ditempel). */}
+            <div style={{ padding: "8px 20px calc(20px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
+              <div className="flex items-center" style={{ gap: 8 }}>
+                <button onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} aria-label="Kembali" title="Kembali" className="flex items-center justify-center"
+                  style={{ flex: "none", width: 48, height: 48, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: i === 0 ? "default" : "pointer", opacity: i === 0 ? 0.45 : 1 }}>
+                  <ChevronLeft size={22} />
                 </button>
                 <button onClick={async () => { if (await salinTeks(pesan)) setTersalin(true); }} disabled={!gsAktif.length} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
-                  style={{ flex: "none", width: 66, height: 60, borderRadius: 14, border: "none", background: t.divider, color: tersalin ? t.successText : t.text, cursor: "pointer", opacity: gsAktif.length ? 1 : 0.45, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: "inherit", fontSize: 11.5, fontWeight: 600 }}>
-                  {tersalin ? <Check size={20} /> : <Copy size={19} />}{tersalin ? "Tersalin" : "Salin"}
+                  style={{ flex: "none", width: 82, height: 48, borderRadius: 14, border: "none", padding: 0, background: t.divider, color: tersalin ? t.successText : t.text, cursor: "pointer", opacity: gsAktif.length ? 1 : 0.45, fontFamily: "inherit", fontSize: 15, fontWeight: 600 }}>
+                  {tersalin ? "Tersalin" : "Salin"}
                 </button>
                 {wa ? (
-                  <button onClick={kirim} disabled={!gsAktif.length} className="flex flex-col items-center justify-center"
-                    style={{ flex: 1, minWidth: 0, height: 60, borderRadius: 14, border: "none", opacity: gsAktif.length ? 1 : 0.45, background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                    {sudahSemua ? "Kirim ulang" : "Kirim"}
-                    {panjang && <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.35 }}>lalu tempel di WA</span>}
+                  <button onClick={kirim} disabled={!gsAktif.length}
+                    style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 14, border: "none", padding: 0, whiteSpace: "nowrap", opacity: gsAktif.length ? 1 : 0.45, background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                    {panjang ? "Kirim & tempel" : sudahSemua ? "Kirim ulang" : "Kirim"}
                   </button>
                 ) : (
-                  <div className="flex items-center justify-center" style={{ flex: 1, minWidth: 0, height: 60, fontSize: 14, fontWeight: 700, color: t.error, textAlign: "center" }}>Belum ada WA</div>
+                  <div className="flex items-center justify-center" style={{ flex: 1, minWidth: 0, height: 48, fontSize: 14, fontWeight: 700, color: t.error, textAlign: "center" }}>Belum ada WA</div>
                 )}
-                <button onClick={() => { setLewat((n) => n + gs.length); maju(); }} aria-label="Lewati"
-                  style={{ flex: "none", width: 66, height: 60, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: "inherit", fontSize: 11.5, fontWeight: 600 }}>
-                  <ChevronRight size={20} />Lewati
+                <button onClick={() => { setLewat((n) => n + gs.length); maju(); }} aria-label="Lewati" title="Lewati" className="flex items-center justify-center"
+                  style={{ flex: "none", width: 48, height: 48, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: "pointer" }}>
+                  <ChevronRight size={22} />
                 </button>
               </div>
             </div>
@@ -325,7 +324,7 @@ export default function TagihSatuSatu({
           <div style={{ position: "absolute", inset: 0, zIndex: 5, background: t.bg, display: "flex", flexDirection: "column" }}>
             <div style={{ maxWidth: 460, width: "100%", margin: "0 auto", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
               <div className="flex items-center justify-between" style={{ padding: "20px 20px 8px", minHeight: 70 }}>
-                <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.02em" }}>{modeTambah ? "Gabung dengan siapa?" : "Siapa dulu?"}</div>
+                <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.02em" }}>{modeTambah ? "Tambah anak" : "Siapa dulu?"}</div>
                 <button onClick={() => { setDaftar(false); setModeTambah(false); }} aria-label="Tutup daftar" className="flex items-center gap-1"
                   style={{ height: 44, padding: "0 14px", borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text2, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
                   <X size={17} /> Tutup
@@ -382,9 +381,9 @@ export default function TagihSatuSatu({
   );
 }
 
-/** Titik pilih: terang (kuning) = ikut ditagih, gelap = tidak dipilih. */
+/** Titik pilih: abu tua penuh = ikut ditagih, pudar = tidak dipilih. */
 function Titik({ on }: { on: boolean }) {
-  return <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: "50%", flex: "none", boxSizing: "border-box", background: on ? t.primary : t.garisKelompok }} />;
+  return <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: "50%", flex: "none", boxSizing: "border-box", background: on ? t.text2 : t.borderStrong }} />;
 }
 
 /** Jahitan karcis: hiasan saja (putus-putus, warna garis biasa, coakan di tepi). */
