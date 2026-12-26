@@ -1211,18 +1211,14 @@ export default function Tagihan({
                   <span style={{ position: "absolute", top: 0, left: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
                   <span style={{ position: "absolute", top: 0, right: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
                 </div>
-                <div className="flex items-center justify-between" style={{ padding: "12px 12px 4px 20px", minHeight: 52 }}>
-                  {waDraft.siblings.length > 0 ? (
-                    /* Sama dengan tombol "Kembali" di kepala Pre-order: kapsul kuning pucat satu kata kerja. */
+                <div className="flex items-center" style={{ padding: waDraft.siblings.length > 0 ? "10px 14px 4px" : "14px 14px 0" }}>
+                  {waDraft.siblings.length > 0 && (
+                    /* Kapsul satu kata kerja: Gabung = kuning pucat, Pisah = netral (membatalkan, jangan bersaing dengan Kirim). */
                     <button onClick={toggleMergeWa} aria-pressed={!!waDraft.merged} aria-label={`${waDraft.merged ? "Pisahkan" : "Gabung dengan"} ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}`}
                       style={{ minWidth: 0, minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit" }}>
-                      <span style={{ display: "block", padding: "7px 14px", borderRadius: 12, background: t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: 1.3 }}>{waDraft.merged ? "Pisah" : "Gabung"} {waDraft.siblings.map((x) => toTitleCase(x.customer.nama).split(" ")[0]).join(", ")}</span>
+                      <span style={{ display: "block", padding: "7px 14px", borderRadius: 12, background: waDraft.merged ? t.divider : t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: 1.35 }}>{waDraft.merged ? "Pisah" : "Gabung"} {waDraft.siblings.map((x) => toTitleCase(x.customer.nama).split(" ")[0]).join(", ")}</span>
                     </button>
-                  ) : <span />}
-                  <button onClick={async () => { if (await salinTeks(waDraft.text)) setTersalin(true); else setToast("Gagal menyalin. Tekan lama pada teks lalu pilih Salin."); }} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
-                    className="flex items-center gap-1" style={{ minHeight: 44, padding: "0 8px", border: "none", background: "transparent", color: tersalin ? t.successText : t.text2, fontWeight: 600, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
-                    {tersalin ? <Check size={17} /> : <Copy size={17} />} {tersalin ? "Tersalin" : "Salin"}
-                  </button>
+                  )}
                 </div>
                 <div style={{ padding: "0 14px 14px" }}>
                   <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
@@ -1237,9 +1233,14 @@ export default function Tagihan({
               </div>
 
               <div className="flex items-stretch" style={{ gap: 12 }}>
-                <button onClick={sendWA} className="flex items-center justify-center gap-2"
-                  style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                  {panjangWA ? "Salin & buka WA" : "Kirim"}
+                <button onClick={async () => { if (await salinTeks(waDraft.text)) setTersalin(true); else setToast("Gagal menyalin. Tekan lama pada teks lalu pilih Salin."); }} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
+                  className="flex items-center justify-center gap-2" style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, border: "none", background: t.divider, color: tersalin ? t.successText : t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                  {tersalin ? <Check size={19} /> : <Copy size={19} />} {tersalin ? "Tersalin" : "Salin"}
+                </button>
+                <button onClick={sendWA} className="flex flex-col items-center justify-center"
+                  style={{ flex: 1.4, minWidth: 0, height: 56, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                  Kirim
+                  {panjangWA && <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.35 }}>lalu tempel di WA</span>}
                 </button>
               </div>
             </div>
