@@ -135,6 +135,11 @@ begin
 
   -- reopen_until (migration_7): "Buka Lagi" sementara mengabaikan tutup
   -- otomatis selama masih berlaku.
+  -- Hari layanan sudah LEWAT (saklar tertinggal menyala): tolak, jangan dicatat ke tanggal lama.
+  if wib_today > st.service_date then
+    raise exception 'Pre-order untuk tanggal ini sudah ditutup.' using errcode = 'P0001';
+  end if;
+
   if wib_today = st.service_date and wib_time >= st.auto_close_time
      and (st.reopen_until is null or now() >= st.reopen_until) then
     raise exception 'Pre-order untuk tanggal ini sudah ditutup otomatis (lewat jam %).', to_char(st.auto_close_time, 'HH24:MI') using errcode = 'P0001';

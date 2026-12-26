@@ -60,7 +60,8 @@ export function hhmm(time: string) {
   return time.slice(0, 5);
 }
 
-/** true jika sekarang (WIB) sudah lewat jam autoCloseTime pada hari serviceDate.
+/** true jika sekarang (WIB) sudah lewat jam autoCloseTime pada hari serviceDate, ATAU hari itu sudah lewat
+ * (saklar yang tertinggal menyala tidak boleh menerima pesanan untuk tanggal lampau).
  * Dipakai klien untuk menampilkan status "Tutup Otomatis" tanpa harus submit. */
 export function autoClosedNow(serviceDate: string, autoCloseTime: string): boolean {
   const now = new Date();
@@ -68,7 +69,8 @@ export function autoClosedNow(serviceDate: string, autoCloseTime: string): boole
   const wibTime = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
   }).format(now);
-  return wibDate === serviceDate && wibTime >= autoCloseTime;
+  if (!serviceDate) return false;
+  return wibDate > serviceDate || (wibDate === serviceDate && wibTime >= autoCloseTime);
 }
 
 /** cth. "Senin, 13 Juli 2026 • 06:39" — dipakai di pesan WA tagihan. */

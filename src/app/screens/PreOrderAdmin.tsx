@@ -242,6 +242,11 @@ export default function PreOrderAdmin({
 
   /** Sesi = HARI INI dan jam tutup sudah lewat (tanpa "buka lagi"): membuka saklar tidak ada gunanya — langsung kembali "tutup otomatis". */
   const sesiLewatJam = autoClosedNow(serviceDate, autoCloseTime) && !reopenNow;
+  /** Hari sesi sudah LEWAT: tidak ada "buka lagi", hanya pindah ke hari lain. */
+  const sesiLalu = serviceDate < wibTodayISO();
+  /** Hari ini masih bisa dibuka: hari sekolah dan belum lewat jam tutup. */
+  const hariIniBisa = ![0, 6].includes(new Date(wibTodayISO() + "T00:00:00").getDay()) && !autoClosedNow(wibTodayISO(), autoCloseTime);
+  const bukaTanggal = (d: string) => { if (!open) onToggleOpen(); onServiceDateChange(d); setPendingDate(null); setSheet(null); };
   const onSaklar = () => { if (sesiLewatJam) setSheet("sesiTutup"); else if (!open) setSheet("yakinBuka"); else onToggleOpen(); };
   const reopenFor = (minutes: number) =>
     onReopenUntilChange(new Date(Date.now() + minutes * 60_000).toISOString());
@@ -402,7 +407,7 @@ export default function PreOrderAdmin({
               {/* Hari di atas tanggal. Tulisan status HANYA saat tutup; saat dibuka cukup saklar hijau (pemilik 26 Des). */}
               <span style={{ display: "block", fontSize: 15, fontWeight: 600, lineHeight: 1.35, whiteSpace: "nowrap" }}>
                 {tglKepala(viewDate).split(", ")[0]}
-                {lihatSesi && (isAutoClosed || !open) && <span style={{ color: t.error }}> · {sesiLewatJam ? `tutup jam ${hhmm(autoCloseTime)}` : "ditutup"}</span>}
+                {lihatSesi && (isAutoClosed || !open) && <span style={{ color: t.error }}> · {sesiLalu ? "sudah lewat" : sesiLewatJam ? `tutup jam ${hhmm(autoCloseTime)}` : "ditutup"}</span>}
               </span>
               <span className="flex items-center" style={{ gap: 5, fontSize: 23, fontWeight: 800, letterSpacing: "-.025em", lineHeight: 1.2, whiteSpace: "nowrap" }}>{tglPanjang(viewDate)} <ChevronDown size={20} strokeWidth={2.4} style={{ flex: "none" }} /></span>
             </button>
@@ -597,7 +602,23 @@ export default function PreOrderAdmin({
           )}
         </Sheet>
       )}
-      {sheet === "sesiTutup" && (
+      {sheet === "sesiTutup" && sesiLalu && (
+        <Sheet title={`${tglPanjang(serviceDate)} sudah lewat`} onClose={() => setSheet(null)}>
+          <div className="flex flex-col gap-2">
+            {[...(hariIniBisa ? [wibTodayISO()] : []), nextSchoolDayISO()].map((d, i) => (
+              <button key={d} onClick={() => bukaTanggal(d)}
+                style={{ width: "100%", height: 56, borderRadius: 14, border: i ? `1.5px solid ${t.primaryLine}` : "none", background: i ? t.primaryLight : t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                Buka {d === wibTodayISO() ? "hari ini" : tglKepala(d)}
+              </button>
+            ))}
+            <button onClick={() => { setKalOffset(0); setSheet("gantiTanggal"); }}
+              style={{ width: "100%", height: 56, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+              Tanggal lain
+            </button>
+          </div>
+        </Sheet>
+      )}
+      {sheet === "sesiTutup" && !sesiLalu && (
         <Sheet title={`Sudah tutup jam ${hhmm(autoCloseTime)}`} onClose={() => setSheet(null)}>
           <div className="flex gap-2">
             <button onClick={() => { if (!open) onToggleOpen(); reopenFor(30); setSheet(null); }}
