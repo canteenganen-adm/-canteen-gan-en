@@ -1202,11 +1202,9 @@ export default function Tagihan({
               <button onClick={() => setWaDraft(null)} aria-label="Tutup" style={{ position: "absolute", top: 10, right: 16, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={22} /></button>
 
               <div style={{ background: t.bg, borderRadius: 20, overflow: "hidden", marginTop: 18 }}>
-                <div style={{ background: t.divider, padding: "20px 20px 14px", textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: t.text2 }}>Tagih via WhatsApp</div>
-                  <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.5px", color: t.text, lineHeight: 1.2 }}>{waDraft.merged ? [c.nama, ...waDraft.siblings.map((x) => x.customer.nama)].join(" + ") : c.nama}</div>
-                  {!waDraft.merged && <div style={{ fontFamily: MONO, fontSize: 13.5, color: t.text2 }}>{c.kelas || c.tingkat || ""}</div>}
-                  <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.5px", color: t.text, marginTop: 4 }}>{rupiah(gabung)}</div>
+                <div style={{ background: t.divider, padding: "18px 20px 12px", textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: t.text, lineHeight: 1.3 }}>{waDraft.merged ? [c.nama, ...waDraft.siblings.map((x) => x.customer.nama)].map((n) => toTitleCase(n).trim().split(" ")[0]).join(" + ") : c.nama}{!waDraft.merged && <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 400, color: t.text2 }}> {c.kelas || c.tingkat || ""}</span>}</div>
+                  <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.5px", color: t.text }}>{rupiah(gabung)}</div>
                 </div>
                 <div style={{ position: "relative", height: 10, background: t.divider }}>
                   <div style={{ position: "absolute", left: 14, right: 14, top: 9, borderTop: `2px dashed ${t.border}` }} />
@@ -1214,24 +1212,21 @@ export default function Tagihan({
                   <span style={{ position: "absolute", top: 0, right: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
                 </div>
                 <div className="flex items-center justify-between" style={{ padding: "12px 12px 4px 20px", minHeight: 52 }}>
-                  <span style={{ fontSize: 13.5, color: t.text2, fontWeight: 500 }}>Periksa dan ubah pesan sebelum dikirim.</span>
+                  {waDraft.siblings.length > 0 ? (
+                    <button onClick={toggleMergeWa} className="flex items-center" role="checkbox" aria-checked={!!waDraft.merged} aria-label={`Gabung dengan ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}`}
+                      style={{ gap: 10, minWidth: 0, minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
+                      <span style={{ width: 24, height: 24, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", border: `2px solid ${waDraft.merged ? t.success : t.borderStrong}`, background: waDraft.merged ? t.successBg : "transparent", color: t.successText }}>
+                        {waDraft.merged && <Check size={14} strokeWidth={3} />}
+                      </span>
+                      <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>Gabung {waDraft.siblings.map((x) => toTitleCase(x.customer.nama).split(" ")[0]).join(", ")}</span>
+                    </button>
+                  ) : <span />}
                   <button onClick={async () => { if (await salinTeks(waDraft.text)) setTersalin(true); else setToast("Gagal menyalin. Tekan lama pada teks lalu pilih Salin."); }} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
                     className="flex items-center gap-1" style={{ minHeight: 44, padding: "0 8px", border: "none", background: "transparent", color: tersalin ? t.successText : t.text2, fontWeight: 600, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
                     {tersalin ? <Check size={17} /> : <Copy size={17} />} {tersalin ? "Tersalin" : "Salin"}
                   </button>
                 </div>
                 <div style={{ padding: "0 14px 14px" }}>
-                  {waDraft.siblings.length > 0 && (
-                    <button onClick={toggleMergeWa} className="flex items-center" role="checkbox" aria-checked={!!waDraft.merged}
-                      style={{ gap: 10, width: "100%", minHeight: 44, marginBottom: 6, padding: "0 6px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
-                      <span style={{ width: 24, height: 24, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", border: `2px solid ${waDraft.merged ? t.success : t.borderStrong}`, background: waDraft.merged ? t.successBg : "transparent", color: t.successText }}>
-                        {waDraft.merged && <Check size={14} strokeWidth={3} />}
-                      </span>
-                      <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 600, lineHeight: 1.3 }}>
-                        {waDraft.merged ? `Digabung dengan ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}` : `Gabung dengan ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")} (satu nomor WA)`}
-                      </span>
-                    </button>
-                  )}
                   <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
                     <textarea value={waDraft.text} onChange={(e) => setWaDraft({ ...waDraft, text: e.target.value })} rows={10} aria-label="Isi pesan"
                       style={{ width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "vertical", lineHeight: 1.5, boxSizing: "border-box" }} />
@@ -1244,13 +1239,9 @@ export default function Tagihan({
               </div>
 
               <div className="flex items-stretch" style={{ gap: 12 }}>
-                <button onClick={() => setWaDraft(null)}
-                  style={{ flex: "none", width: 96, height: 56, borderRadius: 18, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
-                  Batal
-                </button>
                 <button onClick={sendWA} className="flex items-center justify-center gap-2"
                   style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                  {panjangWA ? <Copy size={20} /> : <MessageCircle size={20} />} {panjangWA ? "Salin & buka chat" : "Kirim WA"}
+                  {panjangWA ? "Salin & buka WA" : "Kirim"}
                 </button>
               </div>
             </div>

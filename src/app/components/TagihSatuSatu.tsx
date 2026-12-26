@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, MessageCircle, Search, Copy, GripVertical } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, Copy, GripVertical } from "lucide-react";
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import IkonDitagih from "./IkonDitagih";
 import { t, STRUK_MONO } from "../../lib/theme";
@@ -49,7 +49,6 @@ export default function TagihSatuSatu({
   useEffect(() => { if (!toastSalin) return; const id = setTimeout(() => setToastSalin(false), 2600); return () => clearTimeout(id); }, [toastSalin]);
   const [lewat, setLewat] = useState(0);
   const [teks, setTeks] = useState<string | null>(null);
-  const [lihat, setLihat] = useState(true);
   const [tersalin, setTersalin] = useState(false);
   useEffect(() => { if (!tersalin) return; const id = setTimeout(() => setTersalin(false), 1800); return () => clearTimeout(id); }, [tersalin]);
   /** Daftar nama: pilih siapa yang ditagih lebih dulu (cari nama, ketuk untuk loncat ke anak itu). */
@@ -169,7 +168,7 @@ export default function TagihSatuSatu({
           </button>
           <div style={{ flex: 1, minWidth: 0, height: 44, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", textAlign: "center", padding: "2px 0" }}>
             <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.1 }}>{judul}</div>
-            {total > 0 && <div style={{ fontSize: 13, color: t.text2, fontWeight: 500, lineHeight: 1 }}>{terkirim} dari {total} terkirim</div>}
+            {total > 0 && <div style={{ fontSize: 13, color: t.text2, fontWeight: 500, lineHeight: 1 }}>{terkirim}/{total}</div>}
           </div>
           <button onClick={() => { setCariNama(""); setDaftar(true); }} aria-label="Cari anak" title="Cari anak" className="flex items-center justify-center"
             style={{ flex: "none", width: 44, height: 44, borderRadius: 12, border: "none", background: t.divider, color: t.text, cursor: "pointer" }}>
@@ -197,7 +196,8 @@ export default function TagihSatuSatu({
                             <span style={{ fontSize: 18, fontWeight: 700 }}>{g.customer.nama}</span>{" "}
                             <span style={{ fontSize: 14, color: t.text2, fontFamily: STRUK_MONO }}>{g.customer.kelas || g.customer.tingkat || "-"}</span>
                           </div>
-                          <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.02em", marginTop: 2 }}>{rupiah(g.total)}</div>
+                          {/* Satu jumlah saja yang besar: sendiri = jumlah anak; bersaudara = Total di bawah. */}
+                          <div style={gs.length > 1 ? { fontSize: 16, fontWeight: 500, color: t.text2, marginTop: 1 } : { fontSize: 26, fontWeight: 800, letterSpacing: "-.02em", marginTop: 2 }}>{rupiah(g.total)}</div>
                         </div>
                         {gs.length > 1 && (
                           <button onClick={() => setTidak((a) => { const n = new Set(a); if (n.has(gi)) n.delete(gi); else n.add(gi); return n; })} role="checkbox" aria-checked={on} aria-label={`Tagih ${g.customer.nama}`}
@@ -214,13 +214,13 @@ export default function TagihSatuSatu({
                 <Jahitan />
                 {(() => {
                   const dasar = gsAktif.reduce((n, g) => n + g.total, 0);
-                  const tgl = (() => { const dd = [...new Set(gsAktif.flatMap((g) => g.txs.map(opDate)))].sort(); return dd.slice(0, 6).map(tglPendek).join(", ") + (dd.length > 6 ? ` +${dd.length - 6}` : ""); })();
+                  const tgl = (() => { const dd = [...new Set(gsAktif.flatMap((g) => g.txs.map(opDate)))].sort(); return dd.length > 3 ? `${dd.length} hari` : dd.map(tglPendek).join(", "); })();
                   const adaTung = tunggakan.length > 0;
                   return (
                     <>
                       <div className="flex items-baseline justify-between" style={{ padding: adaTung ? "14px 16px 6px" : "14px 16px", gap: 10 }}>
-                        <span style={{ fontSize: 13.5, color: t.text2 }}>{tgl}</span>
-                        <span style={{ fontSize: adaTung ? 14.5 : 16, fontWeight: adaTung ? 600 : 800, flex: "none", color: adaTung ? t.text2 : t.text }}>{rupiah(dasar)}</span>
+                        <span style={{ fontSize: 14.5, color: t.text2 }}>{tgl}</span>
+                        {(adaTung || gs.length > 1) && <span style={{ fontSize: adaTung ? 14.5 : 24, fontWeight: adaTung ? 600 : 800, letterSpacing: "-.02em", flex: "none", color: adaTung ? t.text2 : t.text }}>{rupiah(dasar)}</span>}
                       </div>
                       {adaTung && (
                         <>
@@ -229,7 +229,7 @@ export default function TagihSatuSatu({
                             <span style={{ width: 26, height: 26, borderRadius: 8, flex: "none", display: "grid", placeItems: "center", background: sertakan ? "#2F2A24" : t.divider, color: "#FAF6EE" }}>
                               {sertakan && <Check size={16} strokeWidth={3} />}
                             </span>
-                            <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.3 }}>Sertakan tagihan sebelumnya</span>
+                            <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.3 }}>Tagihan sebelumnya</span>
                             <span style={{ flex: "none", fontSize: 14.5, fontWeight: 600 }}>{rupiah(totalTunggakan)}</span>
                           </button>
                           <div aria-hidden="true" style={{ borderTop: `2px dashed ${t.border}`, margin: "6px 16px 0" }} />
@@ -249,7 +249,7 @@ export default function TagihSatuSatu({
                     <span style={{ flex: 1, minWidth: 0 }}>{tglPendek(opDate(x))} itu {namaHari(opDate(x))}. Benar?</span>
                     <button onClick={() => onUbahTanggal(x)} className="flex items-center gap-1"
                       style={{ flex: "none", height: 44, padding: "0 12px", borderRadius: 10, border: "none", background: t.surface, color: t.warnText, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
-                      <Calendar size={15} /> Ubah tanggal
+                      <Calendar size={15} /> Ubah
                     </button>
                   </div>
                 ))}
@@ -266,32 +266,25 @@ export default function TagihSatuSatu({
                   </div>
                 )}
               </div>
-              <button onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }}
-                style={{ minHeight: 44, margin: "2px 0 0", padding: "0 6px", border: "none", background: "transparent", color: t.text2, fontFamily: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>
-                + Tambah saudara
-              </button>
-
-              {/* Pratinjau pesan: baris tombol + gelembung (bisa diubah; teks = yang dikirim) */}
-              <div className="flex items-center justify-between" style={{ marginTop: 8 }}>
-                <button onClick={() => setLihat((v) => !v)} aria-expanded={lihat} className="flex items-center gap-1"
-                  style={{ background: "transparent", border: "none", color: t.text2, fontWeight: 600, fontSize: 14.5, minHeight: 44, padding: "0 4px", cursor: "pointer", fontFamily: "inherit" }}>
-                  Pratinjau pesan {lihat ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+              {/* Satu baris: tambah saudara · salin. Gelembung di bawahnya selalu tampil (= yang dikirim, bisa diubah). */}
+              <div className="flex items-center justify-between" style={{ marginTop: 6 }}>
+                <button onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} aria-label="Tambah saudara"
+                  style={{ minHeight: 44, padding: "0 4px", border: "none", background: "transparent", color: t.text2, fontFamily: "inherit", fontSize: 14.5, fontWeight: 600, cursor: "pointer" }}>
+                  + Saudara
                 </button>
                 <button onClick={async () => { if (await salinTeks(pesan)) setTersalin(true); }} aria-label={tersalin ? "Tersalin" : "Salin pesan"} className="flex items-center gap-1"
                   style={{ minHeight: 44, padding: "0 8px", border: "none", background: "transparent", color: tersalin ? t.successText : t.text2, fontWeight: 600, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
                   {tersalin ? <Check size={17} /> : <Copy size={17} />} {tersalin ? "Tersalin" : "Salin"}
                 </button>
               </div>
-              {lihat && (
-                <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
-                  <textarea value={pesan} onChange={(e) => setTeks(e.target.value)} rows={10} aria-label="Isi pesan"
-                    style={{ width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "vertical", lineHeight: 1.5, boxSizing: "border-box" }} />
-                  <div className="flex items-center justify-end" style={{ gap: 4, fontSize: 11.5, color: t.text2 }}>
-                    {new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":")}
-                    <span style={{ color: t.ditagih, display: "grid", placeItems: "center" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>
-                  </div>
+              <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
+                <textarea value={pesan} onChange={(e) => setTeks(e.target.value)} rows={10} aria-label="Isi pesan"
+                  style={{ width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "vertical", lineHeight: 1.5, boxSizing: "border-box" }} />
+                <div className="flex items-center justify-end" style={{ gap: 4, fontSize: 11.5, color: t.text2 }}>
+                  {new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":")}
+                  <span style={{ color: t.ditagih, display: "grid", placeItems: "center" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>
                 </div>
-              )}
+              </div>
             </div>
 
             {toastSalin && (
@@ -310,10 +303,10 @@ export default function TagihSatuSatu({
                 {wa ? (
                   <button onClick={kirim} disabled={!gsAktif.length} className="flex items-center justify-center gap-2"
                     style={{ flex: 1, minWidth: 0, height: 60, borderRadius: 14, border: "none", opacity: gsAktif.length ? 1 : 0.45, background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                    {panjang ? <Copy size={20} /> : <MessageCircle size={20} />} {panjang ? "Salin & buka chat" : sudahSemua ? "Kirim ulang WA" : i === total - 1 ? "Kirim & Selesai" : "Kirim WA"}
+                    {panjang ? "Salin & buka WA" : sudahSemua ? "Kirim ulang" : "Kirim"}
                   </button>
                 ) : (
-                  <div className="flex items-center justify-center" style={{ flex: 1, minWidth: 0, height: 60, fontSize: 14, fontWeight: 700, color: t.error, textAlign: "center" }}>Nomor WA belum ada</div>
+                  <div className="flex items-center justify-center" style={{ flex: 1, minWidth: 0, height: 60, fontSize: 14, fontWeight: 700, color: t.error, textAlign: "center" }}>Belum ada WA</div>
                 )}
                 <button onClick={() => { setLewat((n) => n + gs.length); maju(); }} aria-label="Lewati"
                   style={{ flex: "none", width: 72, height: 60, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: "inherit", fontSize: 11.5, fontWeight: 600 }}>

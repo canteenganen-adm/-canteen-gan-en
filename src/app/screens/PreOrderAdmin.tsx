@@ -591,7 +591,7 @@ export default function PreOrderAdmin({
         );
       })()}
       {sheet === "yakinBuka" && (
-        <Sheet polos title={<>Yakin buka PO untuk<br />{tglKepala(serviceDate).split(",")[0]}, {tglPanjang(serviceDate)}?</>} onClose={() => setSheet(null)}>
+        <Sheet polos title={`${tglKepala(serviceDate).split(",")[0]}, ${tglPanjang(serviceDate)}`} onClose={() => setSheet(null)}>
           <div className="flex flex-col gap-2">
             <button onClick={() => { onToggleOpen(); setSheet(null); }}
               style={{ width: "100%", height: 56, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
