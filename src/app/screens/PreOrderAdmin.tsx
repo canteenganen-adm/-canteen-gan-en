@@ -531,7 +531,7 @@ export default function PreOrderAdmin({
               {!autoClosedNow(pendingDate, autoCloseTime) && (
                 <button onClick={() => confirmPendingDate(true)}
                   style={{ width: "100%", height: 56, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
-                  Pindah dan buka
+                  Pindah dan buka PO
                 </button>
               )}
               <button onClick={() => confirmPendingDate(false)}
@@ -551,9 +551,11 @@ export default function PreOrderAdmin({
                   <span style={{ display: "block", fontSize: 13, fontWeight: 500, color: t.text2, lineHeight: 1.3 }}>{diperpanjang ? "Buka sampai" : "Jam tutup"}</span>
                   <span style={{ display: "block", fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)}</span>
                 </button>
-                <button onClick={() => setPendingDate(hariBerikut)}
-                  style={{ flex: 1, minWidth: 0, height: 54, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
-                  Pindah ke {tglKepala(hariBerikut)}
+                {/* Langsung pindah + buka. Hanya bertanya dulu bila sesi sekarang MASIH menerima pesanan (pindah = menutupnya). */}
+                <button onClick={() => { if (open && !isAutoClosed) setPendingDate(hariBerikut); else bukaTanggal(hariBerikut); }}
+                  style={{ flex: 1, minWidth: 0, height: 54, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", textAlign: "center" }}>
+                  <span style={{ display: "block", fontSize: 13, fontWeight: 500, lineHeight: 1.3 }}>{tglKepala(hariBerikut)}</span>
+                  <span style={{ display: "block", fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>Pindah dan buka PO</span>
                 </button>
               </div>
             </>
