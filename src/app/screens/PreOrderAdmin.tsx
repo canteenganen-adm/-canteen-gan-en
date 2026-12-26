@@ -5,7 +5,6 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
-import JamHitung from "../components/JamHitung";
 import LembarCetakPO from "../components/LembarCetakPO";
 import { t, STRUK_MONO, STRUK_ZIGZAG } from "../../lib/theme";
 import { rupiah, itemsText, serviceDateLabel, nextSchoolDayISO, hhmm, autoClosedNow, wibTimeHHMM, wibTodayISO, reopenActiveNow, wibClock, toTitleCase } from "../../lib/format";
@@ -223,15 +222,6 @@ export default function PreOrderAdmin({
     void nowTick;
     return reopenActiveNow(reopenUntil);
   }, [reopenUntil, nowTick]);
-
-  // Sisa waktu ke jam tutup (dasar 24 jam) untuk cincin timer
-  const fracSisa = useMemo(() => {
-    void nowTick;
-    const tutup = reopenNow && reopenUntil ? new Date(reopenUntil).getTime()
-      : new Date(`${serviceDate}T${autoCloseTime.length === 5 ? autoCloseTime + ":00" : autoCloseTime}+07:00`).getTime();
-    if (isNaN(tutup)) return 1;
-    return Math.max(0, Math.min(1, (tutup - Date.now()) / 86400000));
-  }, [serviceDate, autoCloseTime, reopenUntil, reopenNow, nowTick]);
 
   // true jika sesi dibuka tapi jam WIB sudah lewat auto_close_time pada hari
   // serviceDate — dan tidak sedang "Buka Lagi"
@@ -532,7 +522,7 @@ export default function PreOrderAdmin({
 
       {/* Sheets */}
       {sheet === "gantiTanggal" && (
-        <Sheet polos title={pendingDate ? `Pindah ke ${tglKepala(pendingDate).split(",")[0]}, ${tglPanjang(pendingDate)}?` : <JudulBulan viewDate={viewDate} offset={kalOffset} onOffset={setKalOffset} />} onClose={() => { setSheet(null); setPendingDate(null); }}>
+        <Sheet polos title={pendingDate ? `Pindah ke ${tglKepala(pendingDate).split(",")[0]}, ${tglPanjang(pendingDate)}?` : null} onClose={() => { setSheet(null); setPendingDate(null); }}>
           {pendingDate ? (
             /* Konfirmasi wajib, dua pilihan eksplisit, TANPA penjelasan (pemilik 26 Des: tulisan sesedikit mungkin). X = batal. */
             <div className="flex flex-col gap-2">
@@ -550,20 +540,19 @@ export default function PreOrderAdmin({
           ) : (
             <>
               {/* Kalender bulan: ketuk tanggal = LIHAT pesanan hari itu (hanya melihat). Warna = banyaknya pesanan. */}
-              <KalenderPO viewDate={viewDate} offset={kalOffset} jumlah={jumlahPerHari}
+              <KalenderPO viewDate={viewDate} offset={kalOffset} onOffset={setKalOffset} jumlah={jumlahPerHari}
                 onPilih={(d) => { setViewDate(d); setSheet(null); }} />
-              <button onClick={() => { setJamAtur(diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)); setSheet(diperpanjang ? "sesiTutup" : "jamTutup"); }} aria-label={`${diperpanjang ? "Buka sampai " + wibClock(reopenUntil!) : "Jam tutup " + hhmm(autoCloseTime)}, ketuk untuk mengubah`} className="flex items-center"
-                style={{ width: "100%", minHeight: 56, gap: 10, marginTop: 14, padding: "0 2px", border: "none", borderTop: `1px solid ${t.divider}`, background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text, textAlign: "left" }}>
-                <JamHitung size={18} beku={!open || isAutoClosed} warn={false} frac={fracSisa} />
-                <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{diperpanjang ? "Buka sampai" : "Jam tutup"}</span>
-                <span style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)}</span>
-                <ChevronRight size={18} color={t.text2} />
-              </button>
-              {/* Tanggal lain: ketuk di kalender, lalu saklar di kepala. */}
-              <button onClick={() => setPendingDate(nextSchoolDayISO())}
-                style={{ width: "100%", height: 56, marginTop: 16, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
-                Pindah ke {tglKepala(nextSchoolDayISO())}
-              </button>
+              {/* Dua tombol sama tinggi, sejajar tepi kalender. Tanggal lain: ketuk di kalender, lalu saklar di kepala. */}
+              <div className="flex" style={{ gap: 8, marginTop: 16 }}>
+                <button onClick={() => { setJamAtur(diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)); setSheet(diperpanjang ? "sesiTutup" : "jamTutup"); }} aria-label={`${diperpanjang ? "Buka sampai " + wibClock(reopenUntil!) : "Jam tutup " + hhmm(autoCloseTime)}, ketuk untuk mengubah`}
+                  style={{ flex: "0 0 auto", height: 54, padding: "0 18px", borderRadius: 16, border: "none", background: t.bg, color: t.text, fontWeight: 600, fontSize: 16, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+                  {diperpanjang ? `Sampai ${wibClock(reopenUntil!)}` : `Tutup ${hhmm(autoCloseTime)}`}
+                </button>
+                <button onClick={() => setPendingDate(nextSchoolDayISO())}
+                  style={{ flex: 1, minWidth: 0, height: 54, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+                  Pindah ke {tglKepala(nextSchoolDayISO())}
+                </button>
+              </div>
             </>
           )}
         </Sheet>
@@ -826,36 +815,24 @@ function Sheet({ title, children, onClose, polos }: { title: React.ReactNode; ch
     <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end", pointerEvents: ready ? "auto" : "none" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
       <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
-        <div style={{ position: "sticky", top: 0, background: t.surface, zIndex: 1, padding: polos ? "16px 20px 6px" : "16px 20px 12px", borderBottom: polos ? "none" : `1px solid ${t.divider}` }} className="flex items-center justify-between">
+        {title && <div style={{ position: "sticky", top: 0, background: t.surface, zIndex: 1, padding: polos ? "16px 20px 6px" : "16px 20px 12px", borderBottom: polos ? "none" : `1px solid ${t.divider}` }} className="flex items-center justify-between">
           <div style={{ fontSize: 18, fontWeight: 800 }}>{title}</div>
           <button onClick={onClose} aria-label="Tutup"
             style={polos
               ? { border: "none", background: "transparent", cursor: "pointer", color: t.text2, width: 44, height: 44, margin: "-4px -11px -4px 0", display: "grid", placeItems: "center" }
               : { border: `1.5px solid ${t.border}`, background: t.surface, cursor: "pointer", color: t.text, width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", boxShadow: "0 2px 6px rgba(47,42,36,.1)" }}><X size={18} /></button>
-        </div>
-        <div style={{ padding: 20 }}>{children}</div>
+        </div>}
+        <div style={{ padding: title ? 20 : "14px 16px 20px" }}>{children}</div>
       </div>
     </div>
   );
 }
 
 const BULAN_PANJANG_PO = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-/** Judul lembar kalender = bulannya, diapit panah (tanpa kata "Tanggal"). */
-function JudulBulan({ viewDate, offset, onOffset }: { viewDate: string; offset: number; onOffset: (n: number) => void }) {
-  const [vy, vm] = viewDate.split("-").map(Number);
-  const tot = vy * 12 + (vm - 1) + offset;
-  const nav: React.CSSProperties = { width: 40, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 };
-  return (
-    <span className="flex items-center" style={{ margin: "-8px 0 -8px -11px" }}>
-      <button onClick={() => onOffset(offset - 1)} aria-label="Bulan sebelumnya" style={nav}><ChevronLeft size={21} /></button>
-      <span>{BULAN_PANJANG_PO[tot % 12]} {Math.floor(tot / 12)}</span>
-      <button onClick={() => onOffset(offset + 1)} aria-label="Bulan berikutnya" style={nav}><ChevronRight size={21} /></button>
-    </span>
-  );
-}
-/** Kalender bulan untuk melihat pesanan hari lain: tanggal berwarna kuning = ada pesanan (makin pekat makin banyak). */
-function KalenderPO({ viewDate, offset, jumlah, onPilih }: {
-  viewDate: string; offset: number; jumlah: Map<string, number>; onPilih: (d: string) => void;
+/** Kalender bulan untuk melihat pesanan hari lain. Rapi = satu kisi 7 kolom: panah bulan di kolom pertama dan terakhir, bulan di tengah,
+ * jumlah pesanan ditulis di bawah tanggalnya. Terpilih = ubin kuning tanpa bingkai; hari ini = bingkai tipis. */
+function KalenderPO({ viewDate, offset, onOffset, jumlah, onPilih }: {
+  viewDate: string; offset: number; onOffset: (n: number) => void; jumlah: Map<string, number>; onPilih: (d: string) => void;
 }) {
   const [vy, vm] = viewDate.split("-").map(Number);
   const tot = vy * 12 + (vm - 1) + offset;
@@ -863,21 +840,27 @@ function KalenderPO({ viewDate, offset, jumlah, onPilih }: {
   const hari = new Date(y, m + 1, 0).getDate();
   const awal = (new Date(y, m, 1).getDay() + 6) % 7;
   const ymd = (d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-  const maks = Math.max(1, ...Array.from({ length: hari }, (_, i) => jumlah.get(ymd(i + 1)) ?? 0));
+  const hariIni = wibTodayISO();
+  const panah: React.CSSProperties = { height: 44, border: "none", background: "transparent", color: t.text, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 };
   return (
     <div>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 5, textAlign: "center" }}>
-        {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((h) => <div key={h} style={{ fontSize: 12, fontWeight: 600, color: t.text2, paddingBottom: 2 }}>{h}</div>)}
+      <div className="grid" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: 2, textAlign: "center", alignItems: "center" }}>
+        <button onClick={() => onOffset(offset - 1)} aria-label="Bulan sebelumnya" style={panah}><ChevronLeft size={23} /></button>
+        <div style={{ gridColumn: "span 5", fontSize: 18, fontWeight: 700, letterSpacing: "-.01em" }}>{BULAN_PANJANG_PO[m]} {y}</div>
+        <button onClick={() => onOffset(offset + 1)} aria-label="Bulan berikutnya" style={panah}><ChevronRight size={23} /></button>
+        {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((h, i) => <div key={h} style={{ fontSize: 13, fontWeight: 600, color: i > 4 ? t.textDis : t.text2, padding: "6px 0 4px" }}>{h}</div>)}
         {Array.from({ length: awal }, (_, i) => <div key={"k" + i} />)}
         {Array.from({ length: hari }, (_, i) => {
           const d = ymd(i + 1);
           const n = jumlah.get(d) ?? 0;
           const on = d === viewDate;
+          const libur = (awal + i) % 7 > 4;
           return (
-            <button key={d} onClick={() => onPilih(d)} aria-label={`${i + 1} ${BULAN_PANJANG_PO[m]}${n ? `, ${n} pesanan` : ""}`}
-              style={{ height: 46, borderRadius: 10, border: on ? `2.5px solid ${t.text}` : "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 15, fontWeight: 600,
-                background: n ? `rgba(255,230,109,${(0.3 + 0.7 * Math.sqrt(n / maks)).toFixed(2)})` : "transparent", color: n || on ? t.text : [0, 6].includes(new Date(d + "T00:00:00").getDay()) ? t.textDis : t.text2 }}>
-              {i + 1}
+            <button key={d} onClick={() => onPilih(d)} aria-pressed={on} aria-label={`${i + 1} ${BULAN_PANJANG_PO[m]}${n ? `, ${n} pesanan` : ""}`}
+              style={{ height: 46, margin: "0 2px", borderRadius: 14, border: "none", boxShadow: d === hariIni && !on ? `inset 0 0 0 1.5px ${t.borderStrong}` : "none", padding: 0, cursor: "pointer", fontFamily: "inherit", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: on ? t.primary : "transparent" }}>
+              <span style={{ fontSize: 17, fontWeight: on ? 800 : 600, lineHeight: 1.2, color: libur && !on && !n ? t.textDis : t.text }}>{i + 1}</span>
+              {/* Tempat angka selalu ada supaya semua tanggal segaris. */}
+              <span style={{ height: 14, fontSize: 12, fontWeight: 500, lineHeight: "14px", color: on ? t.text : t.text2 }}>{n || ""}</span>
             </button>
           );
         })}
