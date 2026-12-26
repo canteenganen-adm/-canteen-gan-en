@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar, CookingPot, Printer,
   Box, Check, X, Search, Power, AlertCircle,
-  ChevronDown, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
+  ChevronDown, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown, Minus, Plus,
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
 import JamHitung from "../components/JamHitung";
@@ -211,7 +211,8 @@ export default function PreOrderAdmin({
   const [showLateOnly, setShowLateOnly] = useState(false);
   const [packedFilter, setPackedFilter] = useState<"semua" | "sudah" | "belum">("semua");
   const gantiTanggalRef = useRef<HTMLInputElement>(null);
-  const jamTutupRef = useRef<HTMLInputElement>(null);
+  /** Jam yang sedang diatur di lembar "Buka lagi sampai" / "Jam tutup"; baru berlaku saat tombolnya ditekan. */
+  const [jamAtur, setJamAtur] = useState("08:00");
 
   useEffect(() => {
     const id = setInterval(() => setNowTick((n) => n + 1), 30_000);
@@ -247,9 +248,15 @@ export default function PreOrderAdmin({
   /** Hari ini masih bisa dibuka: hari sekolah dan belum lewat jam tutup. */
   const hariIniBisa = ![0, 6].includes(new Date(wibTodayISO() + "T00:00:00").getDay()) && !autoClosedNow(wibTodayISO(), autoCloseTime);
   const bukaTanggal = (d: string) => { if (!open) onToggleOpen(); onServiceDateChange(d); setPendingDate(null); setSheet(null); };
-  const onSaklar = () => { if (sesiLewatJam) setSheet("sesiTutup"); else if (!open) setSheet("yakinBuka"); else onToggleOpen(); };
-  const reopenFor = (minutes: number) =>
-    onReopenUntilChange(new Date(Date.now() + minutes * 60_000).toISOString());
+  const onSaklar = () => { if (sesiLewatJam) { setJamAtur(jamDariSekarang(30)); setSheet("sesiTutup"); } else if (!open) setSheet("yakinBuka"); else onToggleOpen(); };
+  /** Buka sementara sampai jam ini (WIB, hari ini). Jam tutup biasa tidak berubah. */
+  const bukaSampai = (jam: string) => {
+    if (!open) onToggleOpen();
+    onReopenUntilChange(new Date(`${wibTodayISO()}T${jam}:00+07:00`).toISOString());
+    setSheet(null);
+  };
+  /** Sedang dibuka lagi melewati jam tutup biasa. */
+  const diperpanjang = open && reopenNow && !!reopenUntil && autoClosedNow(serviceDate, autoCloseTime);
 
   // Jam WIB sekarang (HH:MM) — di-refresh tiap 30 detik oleh nowTick
   const currentWIBTime = useMemo(() => {
@@ -407,6 +414,7 @@ export default function PreOrderAdmin({
               {/* Hari di atas tanggal. Tulisan status HANYA saat tutup; saat dibuka cukup saklar hijau (pemilik 26 Des). */}
               <span style={{ display: "block", fontSize: 15, fontWeight: 600, lineHeight: 1.35, whiteSpace: "nowrap" }}>
                 {tglKepala(viewDate).split(", ")[0]}
+                {lihatSesi && diperpanjang && <span> · sampai {wibClock(reopenUntil!)}</span>}
                 {lihatSesi && (isAutoClosed || !open) && <span style={{ color: t.error }}> · {sesiLalu ? "sudah lewat" : sesiLewatJam ? `tutup jam ${hhmm(autoCloseTime)}` : "ditutup"}</span>}
               </span>
               <span className="flex items-center" style={{ gap: 5, fontSize: 23, fontWeight: 800, letterSpacing: "-.025em", lineHeight: 1.2, whiteSpace: "nowrap" }}>{tglPanjang(viewDate)} <ChevronDown size={20} strokeWidth={2.4} style={{ flex: "none" }} /></span>
@@ -564,11 +572,11 @@ export default function PreOrderAdmin({
               {/* Kalender bulan: ketuk tanggal = LIHAT pesanan hari itu (hanya melihat). Warna = banyaknya pesanan. */}
               <KalenderPO viewDate={viewDate} offset={kalOffset} onOffset={setKalOffset} jumlah={jumlahPerHari}
                 onPilih={(d) => { setViewDate(d); setSheet(null); }} />
-              <button onClick={() => setSheet("jamTutup")} aria-label={`Jam tutup ${hhmm(autoCloseTime)}, ketuk untuk mengubah`} className="flex items-center"
+              <button onClick={() => { setJamAtur(diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)); setSheet(diperpanjang ? "sesiTutup" : "jamTutup"); }} aria-label={`${diperpanjang ? "Buka sampai " + wibClock(reopenUntil!) : "Jam tutup " + hhmm(autoCloseTime)}, ketuk untuk mengubah`} className="flex items-center"
                 style={{ width: "100%", minHeight: 56, gap: 10, marginTop: 14, padding: "0 2px", border: "none", borderTop: `1px solid ${t.divider}`, borderBottom: `1px solid ${t.divider}`, background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text, textAlign: "left" }}>
                 <JamHitung size={18} beku={!open || isAutoClosed} warn={false} frac={fracSisa} />
-                <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>Jam tutup</span>
-                <span style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{hhmm(autoCloseTime)}</span>
+                <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{diperpanjang ? "Buka sampai" : "Jam tutup"}</span>
+                <span style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)}</span>
                 <ChevronRight size={18} color={t.text2} />
               </button>
               <div style={{ height: 14 }} />
@@ -619,21 +627,29 @@ export default function PreOrderAdmin({
         </Sheet>
       )}
       {sheet === "sesiTutup" && !sesiLalu && (
-        <Sheet title={`Sudah tutup jam ${hhmm(autoCloseTime)}`} onClose={() => setSheet(null)}>
-          <div className="flex gap-2">
-            <button onClick={() => { if (!open) onToggleOpen(); reopenFor(30); setSheet(null); }}
-              style={{ flex: 1, height: 56, borderRadius: 14, border: `1.5px solid ${t.primaryLine}`, background: t.primaryLight, color: t.amberText, fontWeight: 800, fontSize: 16, fontFamily: "inherit", cursor: "pointer" }}>
-              Buka 30 menit
-            </button>
-            <button onClick={() => { if (!open) onToggleOpen(); reopenFor(60); setSheet(null); }}
-              style={{ flex: 1, height: 56, borderRadius: 14, border: `1.5px solid ${t.primaryLine}`, background: t.primaryLight, color: t.amberText, fontWeight: 800, fontSize: 16, fontFamily: "inherit", cursor: "pointer" }}>
-              Buka 1 jam
-            </button>
+        <Sheet title={`${tglKepala(serviceDate).split(",")[0]}, ${tglPanjang(serviceDate)}`} onClose={() => setSheet(null)}>
+          <AturJam label={diperpanjang ? "Buka sampai" : "Buka lagi sampai"} jam={jamAtur} onUbah={setJamAtur} min={jamDariSekarang(1)} />
+          <div className="flex justify-center" style={{ gap: 8, marginTop: 14 }}>
+            {([[30, "30 menit"], [60, "1 jam"]] as const).map(([m, l]) => {
+              const on = jamAtur === jamDariSekarang(m);
+              return (
+                <button key={m} onClick={() => setJamAtur(jamDariSekarang(m))} aria-pressed={on}
+                  style={{ height: 44, padding: "0 20px", borderRadius: 14, border: "none", background: on ? t.primaryLight : t.bg, color: on ? t.text : t.text2, fontWeight: on ? 700 : 600, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
+                  {l}
+                </button>
+              );
+            })}
           </div>
-          <button onClick={() => { setPendingDate(nextSchoolDayISO()); setSheet("gantiTanggal"); }}
-            style={{ width: "100%", height: 56, marginTop: 8, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-            Pindah ke {tglKepala(nextSchoolDayISO())}
+          <button onClick={() => bukaSampai(jamAtur)}
+            style={{ width: "100%", height: 56, marginTop: 20, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+            Buka sampai {jamAtur}
           </button>
+          {!diperpanjang && (
+            <button onClick={() => { setPendingDate(nextSchoolDayISO()); setSheet("gantiTanggal"); }}
+              style={{ width: "100%", height: 48, marginTop: 6, border: "none", background: "transparent", color: t.text2, fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
+              Pindah ke {tglKepala(nextSchoolDayISO())}
+            </button>
+          )}
         </Sheet>
       )}
       {sheet === "yakinBuka" && (
@@ -645,51 +661,12 @@ export default function PreOrderAdmin({
         </Sheet>
       )}
       {sheet === "jamTutup" && (
-        <Sheet title="Jam Tutup Otomatis" onClose={() => setSheet(null)}>
-          <div style={{ fontSize: 13, color: t.text2, marginBottom: 14 }}>Pre-order otomatis ditutup pada jam ini di hari layanan. Ditegakkan di server — bukan cuma tampilan.</div>
-          <div style={{ position: "relative", height: 84, borderRadius: 16, border: `1.5px solid ${t.border}`, background: t.surfaceSoft, cursor: "pointer", display: "grid", placeItems: "center" }}>
-            <span style={{ fontSize: 34, fontWeight: 800, color: t.amberText, fontVariantNumeric: "tabular-nums" }}>{hhmm(autoCloseTime)}</span>
-            <input
-              ref={jamTutupRef}
-              type="time"
-              value={hhmm(autoCloseTime)}
-              onChange={(e) => e.target.value && onAutoCloseTimeChange(e.target.value + ":00")}
-              onClick={() => { try { jamTutupRef.current?.showPicker?.(); } catch { /* native fallback */ } }}
-              aria-label="Jam Tutup Otomatis"
-              style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }}
-            />
-          </div>
-
-          {/* Buka Lagi — hanya saat sesi sudah Tutup Otomatis. Jam standar di
-              atas tidak berubah; pembukaan sementara berakhir sendiri. */}
-          {isAutoClosed && (
-            <div style={{ marginTop: 18, paddingTop: 16, borderTop: `1px solid ${t.divider}` }}>
-              <div style={{ fontSize: 13, color: t.text2, marginBottom: 10 }}>
-                Ada yang masih mau pesan? Buka lagi sementara:
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => { reopenFor(30); setSheet(null); }}
-                  style={{ flex: 1, height: 48, borderRadius: 12, border: `1.5px solid ${t.primaryLine}`, background: t.primaryLight, color: t.amberText, fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
-                  +30 menit
-                </button>
-                <button onClick={() => { reopenFor(60); setSheet(null); }}
-                  style={{ flex: 1, height: 48, borderRadius: 12, border: `1.5px solid ${t.primaryLine}`, background: t.primaryLight, color: t.amberText, fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
-                  +1 jam
-                </button>
-              </div>
-            </div>
-          )}
-          {open && reopenNow && reopenUntil && autoClosedNow(serviceDate, autoCloseTime) && (
-            <div className="flex items-center justify-between" style={{ marginTop: 18, paddingTop: 16, borderTop: `1px solid ${t.divider}` }}>
-              <span style={{ fontSize: 13.5, fontWeight: 700, color: t.successText }}>
-                Dibuka lagi sampai {wibClock(reopenUntil)}
-              </span>
-              <button onClick={() => { onReopenUntilChange(null); setSheet(null); }}
-                style={{ height: 40, padding: "0 14px", borderRadius: 10, border: `1.5px solid ${t.border}`, background: t.surface, color: t.error, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
-                Tutup Sekarang
-              </button>
-            </div>
-          )}
+        <Sheet title="Jam tutup" onClose={() => setSheet(null)}>
+          <AturJam label="Tutup sendiri setiap hari jam" jam={jamAtur} onUbah={setJamAtur} />
+          <button onClick={() => { onAutoCloseTimeChange(jamAtur + ":00"); setSheet(null); }}
+            style={{ width: "100%", height: 56, marginTop: 22, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+            Simpan
+          </button>
         </Sheet>
       )}
       {sheet === "bagikan" && (
@@ -847,6 +824,34 @@ function MergedOrderCard({ g, alt, onTap, isLate, packedLate, lateTime }: { g: M
     </div>
   );
 }
+const keMenit = (jam: string) => { const [h, m] = jam.split(":").map(Number); return h * 60 + m; };
+const keJam = (menit: number) => { const x = Math.max(0, Math.min(23 * 60 + 59, menit)); return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+/** Jam WIB sekarang + n menit, dibulatkan ke atas ke kelipatan 5; tidak melewati tengah malam. */
+const jamDariSekarang = (n: number) => keJam(Math.ceil((keMenit(wibTimeHHMM()) + n) / 5) * 5);
+
+/** Pengatur jam: jam besar (ketuk = pilih sendiri) diapit − dan + 15 menit. */
+function AturJam({ label, jam, onUbah, min }: { label: string; jam: string; onUbah: (jam: string) => void; min?: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const pakai = (menit: number) => onUbah(keJam(min ? Math.max(keMenit(min), menit) : menit));
+  const bulat: React.CSSProperties = { width: 52, height: 52, borderRadius: 18, border: "none", background: t.bg, color: t.text, display: "grid", placeItems: "center", cursor: "pointer", flex: "none" };
+  return (
+    <div>
+      <div style={{ textAlign: "center", fontSize: 15, fontWeight: 500, color: t.text2 }}>{label}</div>
+      <div className="flex items-center justify-center" style={{ gap: 18, marginTop: 6 }}>
+        <button onClick={() => pakai(keMenit(jam) - 15)} aria-label="Kurangi 15 menit" style={bulat}><Minus size={22} strokeWidth={2.4} /></button>
+        <div style={{ position: "relative", minWidth: 150, textAlign: "center" }}>
+          <span style={{ fontSize: 52, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.2, color: t.text }}>{jam}</span>
+          {/* Pola wajib: input menutupi jam dan menerima ketukan langsung. */}
+          <input ref={ref} type="time" value={jam} onChange={(e) => { if (e.target.value) pakai(keMenit(e.target.value)); }}
+            onClick={() => { try { ref.current?.showPicker?.(); } catch { /* bawaan HP */ } }} aria-label="Atur jam sendiri"
+            style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }} />
+        </div>
+        <button onClick={() => pakai(keMenit(jam) + 15)} aria-label="Tambah 15 menit" style={bulat}><Plus size={22} strokeWidth={2.4} /></button>
+      </div>
+    </div>
+  );
+}
+
 function Sheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   // Pelindung ghost-tap di HP: ketukan yang membuka sheet tidak boleh ikut
   // menekan tombol yang muncul di posisi jari (mis. "Hari Sekolah Berikutnya").
