@@ -2,10 +2,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CookingPot, Printer,
   Box, Check, X, Search, Power, AlertCircle,
-  ChevronDown, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
+  ChevronDown, ChevronLeft, ChevronRight, Share2, Smile, Frown,
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
 import LembarCetakPO from "../components/LembarCetakPO";
+import IkonDitagih from "../components/IkonDitagih";
+import { salinTeks } from "../../lib/salin";
 import { t, STRUK_MONO, STRUK_ZIGZAG } from "../../lib/theme";
 import { rupiah, itemsText, serviceDateLabel, nextSchoolDayISO, hhmm, autoClosedNow, wibTimeHHMM, wibTodayISO, reopenActiveNow, wibClock, toTitleCase } from "../../lib/format";
 import { tingkatColor } from "../../lib/constants";
@@ -191,21 +193,10 @@ export default function PreOrderAdmin({
     const buyers = Array.from(map.values()).sort((a, b) => a.nama.localeCompare(b.nama, "id"));
     setMenuDetail({ name: itemKey, buyers, total: buyers.reduce((s, b) => s + b.qty, 0) });
   };
-  const [linkCopied, setLinkCopied] = useState(false);
+  const [tersalin, setTersalin] = useState(false);
+  /** Isi pesan Bagikan yang sudah diubah tangan (null = memakai pesan bawaan). */
+  const [teksBagikan, setTeksBagikan] = useState<string | null>(null);
   const poLink = `${window.location.origin}/pesan`;
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(poLink).catch(() => {});
-    setLinkCopied(true);
-    setTimeout(() => setLinkCopied(false), 2000);
-  };
-  const handleShareLinkWA = () => {
-    const text = encodeURIComponent(
-      open
-        ? `Halo Papa/Mama,\n\nPre-order Kantin Gan En untuk ${serviceDateLabel(serviceDate)} telah dibuka.\n\nSilakan melakukan pemesanan melalui tautan berikut:\n${poLink}\n\nGan En`
-        : "Pre-order untuk tanggal ini sudah ditutup."
-    );
-    window.open(`https://wa.me/?text=${text}`, "_blank");
-  };
   const [nowTick, setNowTick] = useState(0);
   const [showLateOnly, setShowLateOnly] = useState(false);
   const [packedFilter, setPackedFilter] = useState<"semua" | "sudah" | "belum">("semua");
@@ -607,24 +598,35 @@ export default function PreOrderAdmin({
           </button>
         </Sheet>
       )}
-      {sheet === "bagikan" && (
-        <Sheet title="Bagikan Link Pemesanan" onClose={() => setSheet(null)}>
-          <div style={{ fontSize: 14, color: t.text2, marginBottom: 12 }}>
-            Link untuk {serviceDateLabel(serviceDate)}.
-          </div>
-          <div style={{ background: t.surfaceSoft, border: `1px solid ${t.border}`, borderRadius: 10, padding: "12px 14px", fontSize: 14, color: t.text2, wordBreak: "break-all", marginBottom: 14 }}>{poLink}</div>
-          <div className="flex gap-2">
-            <button onClick={handleCopyLink} className="flex items-center justify-center gap-2"
-              style={{ flex: 1, height: 52, borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
-              {linkCopied ? <Check size={18} /> : <Copy size={18} />} {linkCopied ? "Tersalin!" : "Salin Link"}
-            </button>
-            <button onClick={handleShareLinkWA} className="flex items-center justify-center gap-2"
-              style={{ flex: 1, height: 52, borderRadius: 12, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
-              <Share2 size={18} /> WhatsApp
-            </button>
-          </div>
-        </Sheet>
-      )}
+      {sheet === "bagikan" && (() => {
+        /* Gelembung pratinjau SAMA dengan Tagih satu per satu (pemilik 26 Des): yang terlihat = yang dikirim, bisa diubah. */
+        const hari = `${tglKepala(serviceDate).split(",")[0]}, ${tglPanjang(serviceDate)}`;
+        const pesan = teksBagikan ?? (open && !isAutoClosed
+          ? `Halo Papa/Mama,\n\nPre-order Canteen Gan En untuk ${hari} telah dibuka.\n\nSilakan melakukan pemesanan melalui tautan berikut:\n${poLink}\n\nTerima kasih.`
+          : `Halo Papa/Mama,\n\nPre-order Canteen Gan En untuk ${hari} sudah ditutup.\n\nTerima kasih.`);
+        const tutup = () => { setSheet(null); setTeksBagikan(null); setTersalin(false); };
+        return (
+          <Sheet polos title="Bagikan" onClose={tutup}>
+            <div style={{ background: t.successBg, borderRadius: "16px 4px 16px 16px", padding: "12px 14px 8px", marginTop: -8 }}>
+              <textarea value={pesan} onChange={(e) => setTeksBagikan(e.target.value)} aria-label="Isi pesan" rows={open && !isAutoClosed ? 11 : 6}
+                style={{ display: "block", width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "none", lineHeight: 1.5, boxSizing: "border-box" }} />
+              <div className="flex items-center justify-end" style={{ gap: 4, fontSize: 12, color: t.text2 }}>
+                {currentWIBTime}<span style={{ color: t.ditagih, display: "grid", placeItems: "center" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>
+              </div>
+            </div>
+            <div className="flex" style={{ gap: 8, marginTop: 14 }}>
+              <button onClick={async () => { if (await salinTeks(pesan)) { setTersalin(true); setTimeout(() => setTersalin(false), 1800); } }}
+                style={{ flex: "0 0 auto", minWidth: 110, height: 54, borderRadius: 16, border: "none", background: t.bg, color: tersalin ? t.successText : t.text, fontWeight: 600, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                {tersalin ? "Tersalin" : "Salin"}
+              </button>
+              <button onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, "_blank")}
+                style={{ flex: 1, height: 54, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+                Kirim WhatsApp
+              </button>
+            </div>
+          </Sheet>
+        );
+      })()}
       {sheet === "rekap" && (
         <Sheet title="Rekap Masak" onClose={() => setSheet(null)}>
           <div style={{ fontSize: 13, color: t.text2, marginBottom: 6 }}>{serviceDateLabel(viewDate)} · semua pesanan</div>
