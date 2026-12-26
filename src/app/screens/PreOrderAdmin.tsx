@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar, CookingPot, Printer,
   Box, Check, X, Search, Power, AlertCircle,
-  ChevronDown, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown, Minus, Plus,
+  ChevronDown, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
 import JamHitung from "../components/JamHitung";
@@ -626,32 +626,18 @@ export default function PreOrderAdmin({
           </div>
         </Sheet>
       )}
-      {sheet === "sesiTutup" && !sesiLalu && (
-        <Sheet title={`${tglKepala(serviceDate).split(",")[0]}, ${tglPanjang(serviceDate)}`} onClose={() => setSheet(null)}>
-          <AturJam label={diperpanjang ? "Buka sampai" : "Buka lagi sampai"} jam={jamAtur} onUbah={setJamAtur} min={jamDariSekarang(1)} />
-          <div className="flex justify-center" style={{ gap: 8, marginTop: 14 }}>
-            {([[30, "30 menit"], [60, "1 jam"]] as const).map(([m, l]) => {
-              const on = jamAtur === jamDariSekarang(m);
-              return (
-                <button key={m} onClick={() => setJamAtur(jamDariSekarang(m))} aria-pressed={on}
-                  style={{ height: 44, padding: "0 20px", borderRadius: 14, border: "none", background: on ? t.primaryLight : t.bg, color: on ? t.text : t.text2, fontWeight: on ? 700 : 600, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
-                  {l}
-                </button>
-              );
-            })}
-          </div>
-          <button onClick={() => bukaSampai(jamAtur)}
-            style={{ width: "100%", height: 56, marginTop: 20, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
-            Buka sampai {jamAtur}
+      {sheet === "sesiTutup" && !sesiLalu && (() => {
+        const lewat = jamAtur <= currentWIBTime;
+        return (
+        <Sheet polos title={`${diperpanjang ? "Buka sampai" : "Buka lagi"}, ${tglKepala(serviceDate).replace(",", "")}`} onClose={() => setSheet(null)}>
+          <RodaJam jam={jamAtur} onUbah={setJamAtur} />
+          <button onClick={() => { if (!lewat) bukaSampai(jamAtur); }} aria-disabled={lewat}
+            style={{ width: "100%", height: 56, marginTop: 18, borderRadius: 16, border: "none", background: lewat ? t.bg : t.primary, color: lewat ? t.text2 : t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+            {lewat ? "Jam sudah lewat" : "Buka"}
           </button>
-          {!diperpanjang && (
-            <button onClick={() => { setPendingDate(nextSchoolDayISO()); setSheet("gantiTanggal"); }}
-              style={{ width: "100%", height: 48, marginTop: 6, border: "none", background: "transparent", color: t.text2, fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
-              Pindah ke {tglKepala(nextSchoolDayISO())}
-            </button>
-          )}
         </Sheet>
-      )}
+        );
+      })()}
       {sheet === "yakinBuka" && (
         <Sheet title="Buka Pre-order?" onClose={() => setSheet(null)}>
           <button onClick={() => { onToggleOpen(); setSheet(null); }}
@@ -661,10 +647,10 @@ export default function PreOrderAdmin({
         </Sheet>
       )}
       {sheet === "jamTutup" && (
-        <Sheet title="Jam tutup" onClose={() => setSheet(null)}>
-          <AturJam label="Tutup sendiri setiap hari jam" jam={jamAtur} onUbah={setJamAtur} />
+        <Sheet polos title="Jam tutup setiap hari" onClose={() => setSheet(null)}>
+          <RodaJam jam={jamAtur} onUbah={setJamAtur} />
           <button onClick={() => { onAutoCloseTimeChange(jamAtur + ":00"); setSheet(null); }}
-            style={{ width: "100%", height: 56, marginTop: 22, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+            style={{ width: "100%", height: 56, marginTop: 18, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
             Simpan
           </button>
         </Sheet>
@@ -825,34 +811,52 @@ function MergedOrderCard({ g, alt, onTap, isLate, packedLate, lateTime }: { g: M
   );
 }
 const keMenit = (jam: string) => { const [h, m] = jam.split(":").map(Number); return h * 60 + m; };
-const keJam = (menit: number) => { const x = Math.max(0, Math.min(23 * 60 + 59, menit)); return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+const keJam = (menit: number) => { const x = Math.max(0, Math.min(23 * 60 + 55, menit)); return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
 /** Jam WIB sekarang + n menit, dibulatkan ke atas ke kelipatan 5; tidak melewati tengah malam. */
 const jamDariSekarang = (n: number) => keJam(Math.ceil((keMenit(wibTimeHHMM()) + n) / 5) * 5);
 
-/** Pengatur jam: jam besar (ketuk = pilih sendiri) diapit − dan + 15 menit. */
-function AturJam({ label, jam, onUbah, min }: { label: string; jam: string; onUbah: (jam: string) => void; min?: string }) {
-  const ref = useRef<HTMLInputElement>(null);
-  const pakai = (menit: number) => onUbah(keJam(min ? Math.max(keMenit(min), menit) : menit));
-  const bulat: React.CSSProperties = { width: 52, height: 52, borderRadius: 18, border: "none", background: t.bg, color: t.text, display: "grid", placeItems: "center", cursor: "pointer", flex: "none" };
+const TINGGI_RODA = 46;
+/** Satu roda angka gaya alarm HP: digeser dan berhenti sendiri di angka; angka lain boleh diketuk. */
+function Roda({ pilihan, nilai, onUbah, label }: { pilihan: string[]; nilai: string; onUbah: (v: string) => void; label: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Posisi awal saja; setelah itu roda yang menentukan nilainya.
+  useLayoutEffect(() => { if (ref.current) ref.current.scrollTop = Math.max(0, pilihan.indexOf(nilai)) * TINGGI_RODA; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div>
-      <div style={{ textAlign: "center", fontSize: 15, fontWeight: 500, color: t.text2 }}>{label}</div>
-      <div className="flex items-center justify-center" style={{ gap: 18, marginTop: 6 }}>
-        <button onClick={() => pakai(keMenit(jam) - 15)} aria-label="Kurangi 15 menit" style={bulat}><Minus size={22} strokeWidth={2.4} /></button>
-        <div style={{ position: "relative", minWidth: 150, textAlign: "center" }}>
-          <span style={{ fontSize: 52, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.2, color: t.text }}>{jam}</span>
-          {/* Pola wajib: input menutupi jam dan menerima ketukan langsung. */}
-          <input ref={ref} type="time" value={jam} onChange={(e) => { if (e.target.value) pakai(keMenit(e.target.value)); }}
-            onClick={() => { try { ref.current?.showPicker?.(); } catch { /* bawaan HP */ } }} aria-label="Atur jam sendiri"
-            style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }} />
-        </div>
-        <button onClick={() => pakai(keMenit(jam) + 15)} aria-label="Tambah 15 menit" style={bulat}><Plus size={22} strokeWidth={2.4} /></button>
+    <div ref={ref} role="listbox" aria-label={label} className="roda-jam"
+      onScroll={(e) => { const v = pilihan[Math.max(0, Math.min(pilihan.length - 1, Math.round(e.currentTarget.scrollTop / TINGGI_RODA)))]; if (v !== nilai) onUbah(v); }}
+      style={{ position: "relative", width: 78, height: TINGGI_RODA * 3, overflowY: "auto", overscrollBehavior: "contain", scrollSnapType: "y mandatory", scrollbarWidth: "none" }}>
+      <div style={{ height: TINGGI_RODA }} />
+      {pilihan.map((p, i) => {
+        const on = p === nilai;
+        return (
+          <div key={p} role="option" aria-selected={on} onClick={() => ref.current?.scrollTo({ top: i * TINGGI_RODA, behavior: "smooth" })}
+            style={{ height: TINGGI_RODA, scrollSnapAlign: "center", display: "grid", placeItems: "center", cursor: "pointer", fontSize: on ? 29 : 21, fontWeight: on ? 700 : 500, letterSpacing: "-.02em", color: on ? t.text : t.textDis }}>{p}</div>
+        );
+      })}
+      <div style={{ height: TINGGI_RODA }} />
+    </div>
+  );
+}
+const JAM_RODA = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+const MENIT_RODA = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
+/** Dua roda: JAM dan MENIT (kelipatan 5) digeser sendiri-sendiri (pilihan pemilik 26 Des). */
+function RodaJam({ jam, onUbah }: { jam: string; onUbah: (jam: string) => void }) {
+  const [h, m] = jam.split(":");
+  const m5 = String(Math.floor(Number(m) / 5) * 5).padStart(2, "0");
+  return (
+    <div style={{ position: "relative" }}>
+      <style>{".roda-jam::-webkit-scrollbar{display:none}"}</style>
+      <div style={{ position: "absolute", left: 0, right: 0, top: TINGGI_RODA, height: TINGGI_RODA, borderRadius: 14, background: t.bg }} />
+      <div className="flex items-center justify-center" style={{ position: "relative" }}>
+        <Roda label="Jam" pilihan={JAM_RODA} nilai={h} onUbah={(v) => onUbah(`${v}:${m5}`)} />
+        <span style={{ fontSize: 27, fontWeight: 700, color: t.text, paddingBottom: 3 }}>:</span>
+        <Roda label="Menit" pilihan={MENIT_RODA} nilai={m5} onUbah={(v) => onUbah(`${h}:${v}`)} />
       </div>
     </div>
   );
 }
 
-function Sheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+function Sheet({ title, children, onClose, polos }: { title: string; children: React.ReactNode; onClose: () => void; /** Tanpa garis kepala dan tanpa lingkaran di tombol X. */ polos?: boolean }) {
   // Pelindung ghost-tap di HP: ketukan yang membuka sheet tidak boleh ikut
   // menekan tombol yang muncul di posisi jari (mis. "Hari Sekolah Berikutnya").
   const [ready, setReady] = useState(false);
@@ -864,10 +868,12 @@ function Sheet({ title, children, onClose }: { title: string; children: React.Re
     <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end", pointerEvents: ready ? "auto" : "none" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
       <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
-        <div style={{ position: "sticky", top: 0, background: t.surface, padding: "16px 20px 12px", borderBottom: `1px solid ${t.divider}` }} className="flex items-center justify-between">
+        <div style={{ position: "sticky", top: 0, background: t.surface, zIndex: 1, padding: polos ? "16px 20px 6px" : "16px 20px 12px", borderBottom: polos ? "none" : `1px solid ${t.divider}` }} className="flex items-center justify-between">
           <div style={{ fontSize: 18, fontWeight: 800 }}>{title}</div>
           <button onClick={onClose} aria-label="Tutup"
-            style={{ border: `1.5px solid ${t.border}`, background: t.surface, cursor: "pointer", color: t.text, width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", boxShadow: "0 2px 6px rgba(47,42,36,.1)" }}><X size={18} /></button>
+            style={polos
+              ? { border: "none", background: "transparent", cursor: "pointer", color: t.text2, width: 44, height: 44, margin: "-4px -11px -4px 0", display: "grid", placeItems: "center" }
+              : { border: `1.5px solid ${t.border}`, background: t.surface, cursor: "pointer", color: t.text, width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", boxShadow: "0 2px 6px rgba(47,42,36,.1)" }}><X size={18} /></button>
         </div>
         <div style={{ padding: 20 }}>{children}</div>
       </div>
