@@ -3,6 +3,10 @@
 export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
+  { tgl: "2026-12-26", butir: [
+    "Pre-order: tampilan baru dengan kepala kuning, angka Pesanan/Sudah/Belum lebih besar, dan kelas anak di kanan.",
+    "Pre-order: kalau sudah tutup, tertulis jam tutupnya, dan saklar bertanya dulu sebelum membuka lagi.",
+  ] },
   { tgl: "2026-12-24", butir: [
     "Kasir bisa dibuka tanpa sinyal; centang dikemas, Lunas, ditagih, dan batal disimpan di HP lalu terkirim sendiri saat tersambung.",
     "Pita koneksi sekarang satu baris tipis di atas layar.",
