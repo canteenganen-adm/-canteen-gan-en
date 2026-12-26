@@ -542,11 +542,9 @@ export default function PreOrderAdmin({
                   <span style={{ display: "block", fontSize: 13, fontWeight: 500, color: t.text2, lineHeight: 1.3 }}>{diperpanjang ? "Buka sampai" : "Jam tutup"}</span>
                   <span style={{ display: "block", fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)}</span>
                 </button>
-                {/* Langsung pindah + buka. Hanya bertanya dulu bila sesi sekarang MASIH menerima pesanan (pindah = menutupnya). */}
-                <button onClick={() => { if (open && !isAutoClosed) setPendingDate(hariBerikut); else bukaTanggal(hariBerikut); }}
-                  style={{ flex: 1, minWidth: 0, height: 54, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", textAlign: "center" }}>
-                  <span style={{ display: "block", fontSize: 13, fontWeight: 500, lineHeight: 1.3 }}>{tglKepala(hariBerikut)}</span>
-                  <span style={{ display: "block", fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>Pindah dan buka PO</span>
+                <button onClick={() => setPendingDate(hariBerikut)}
+                  style={{ flex: 1, minWidth: 0, height: 54, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+                  Pindah ke {tglKepala(hariBerikut)}
                 </button>
               </div>
             </>
@@ -554,16 +552,16 @@ export default function PreOrderAdmin({
         </Sheet>
       )}
       {sheet === "sesiTutup" && sesiLalu && (
-        <Sheet title={`${tglPanjang(serviceDate)} sudah lewat`} onClose={() => setSheet(null)}>
+        <Sheet polos title={`${tglPanjang(serviceDate)} sudah lewat`} onClose={() => setSheet(null)}>
           <div className="flex flex-col gap-2">
             {[...(hariIniBisa ? [wibTodayISO()] : []), nextSchoolDayISO()].map((d, i) => (
               <button key={d} onClick={() => bukaTanggal(d)}
-                style={{ width: "100%", height: 56, borderRadius: 14, border: i ? `1.5px solid ${t.primaryLine}` : "none", background: i ? t.primaryLight : t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                Buka {d === wibTodayISO() ? "hari ini" : tglKepala(d)}
+                style={{ width: "100%", height: 60, borderRadius: 16, border: "none", background: i ? t.primaryLight : t.primary, color: t.onPrimary, cursor: "pointer", fontFamily: "inherit" }}>
+                <DuaBaris atas={d === wibTodayISO() ? "Hari ini" : tglKepala(d)} bawah="Pindah dan buka PO" />
               </button>
             ))}
             <button onClick={() => { setKalOffset(0); setSheet("gantiTanggal"); }}
-              style={{ width: "100%", height: 56, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ width: "100%", height: 52, borderRadius: 16, border: "none", background: t.bg, color: t.text, fontWeight: 600, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
               Tanggal lain
             </button>
           </div>
@@ -578,6 +576,12 @@ export default function PreOrderAdmin({
             style={{ width: "100%", height: 56, marginTop: 18, borderRadius: 16, border: "none", background: lewat ? t.bg : t.primary, color: lewat ? t.text2 : t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
             {lewat ? "Jam sudah lewat" : "Buka"}
           </button>
+          {!diperpanjang && (
+            <button onClick={() => bukaTanggal(hariBerikut)}
+              style={{ width: "100%", height: 60, marginTop: 8, borderRadius: 16, border: "none", background: t.bg, color: t.text, cursor: "pointer", fontFamily: "inherit" }}>
+              <DuaBaris atas={tglKepala(hariBerikut)} bawah="Pindah dan buka PO" />
+            </button>
+          )}
         </Sheet>
         );
       })()}
@@ -808,6 +812,14 @@ function RodaJam({ jam, onUbah }: { jam: string; onUbah: (jam: string) => void }
       </div>
     </div>
   );
+}
+
+/** Isi tombol dua baris: harinya kecil di atas, tindakannya tebal di bawah. */
+function DuaBaris({ atas, bawah }: { atas: string; bawah: string }) {
+  return (<>
+    <span style={{ display: "block", fontSize: 13.5, fontWeight: 500, lineHeight: 1.3 }}>{atas}</span>
+    <span style={{ display: "block", fontSize: 17, fontWeight: 700, lineHeight: 1.3 }}>{bawah}</span>
+  </>);
 }
 
 function Sheet({ title, children, onClose, polos }: { title: React.ReactNode; children: React.ReactNode; onClose: () => void; /** Tanpa garis kepala dan tanpa lingkaran di tombol X. */ polos?: boolean }) {
