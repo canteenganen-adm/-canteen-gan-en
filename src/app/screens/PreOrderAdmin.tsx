@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar, CookingPot, Printer,
   Box, Check, X, Search, Power, AlertCircle,
-  ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
+  ChevronDown, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
 import JamHitung from "../components/JamHitung";
@@ -411,10 +411,10 @@ export default function PreOrderAdmin({
                 Gear Pengaturan TIDAK ada di halaman ini (tetap ada di tab lain) — mengurangi keramaian. */}
             {!lihatSesi ? (
               <div className="flex items-center" style={{ flex: "none", gap: 12 }}>
-              {/* Kembali SELALU di kanan atas saat melihat tanggal lain. */}
-              <button onClick={() => setViewDate(serviceDate)} aria-label={"Kembali ke " + serviceDateLabel(serviceDate)} className="flex items-center"
-                style={{ gap: 6, minHeight: 44, padding: 0, background: "transparent", border: "none", color: t.text, fontWeight: 600, fontSize: 15, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "inherit" }}>
-                <ArrowLeft size={18} strokeWidth={2.3} /> {serviceDate === wibTodayISO() ? "Hari ini" : tglKepala(serviceDate).replace(/^(\S{3})\S*,/, "$1,")}
+              {/* Kembali SELALU di kanan atas saat melihat tanggal lain. TANPA panah dan TANPA tanggal: menabrak panah tanggal di kiri (pemilik 26 Des). */}
+              <button onClick={() => setViewDate(serviceDate)} aria-label={"Kembali ke " + serviceDateLabel(serviceDate)}
+                style={{ minHeight: 44, padding: 0, background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
+                <span style={{ display: "block", padding: "7px 14px", borderRadius: 12, background: t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap" }}>{serviceDate === wibTodayISO() ? "Hari ini" : "Kembali"}</span>
               </button>
               {!tanggalLewat && (
               /* Saklar mati untuk tanggal lain: ketuk = konfirmasi pindah sesi ke tanggal ini (tidak langsung membuka). */

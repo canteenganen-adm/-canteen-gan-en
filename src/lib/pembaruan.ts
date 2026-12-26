@@ -6,7 +6,7 @@ export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-26", butir: [
     "Pre-order: tampilan baru dengan kepala kuning yang lebih ringkas, dan kolom cari selalu menempel di atas saat daftar digulir.",
     "Pre-order: kalau sudah tutup, tertulis jam tutupnya, dan saklar bertanya dulu sebelum membuka lagi.",
-    "Pre-order: tombol kembali sekarang menyebut tujuannya, misalnya Hari ini.",
+    "Pre-order: tombol kembali sekarang satu kata, Hari ini atau Kembali.",
   ] },
   { tgl: "2026-12-24", butir: [
     "Kasir bisa dibuka tanpa sinyal; centang dikemas, Lunas, ditagih, dan batal disimpan di HP lalu terkirim sendiri saat tersambung.",
