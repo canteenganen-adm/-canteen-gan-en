@@ -234,6 +234,8 @@ export default function PreOrderAdmin({
   const sesiLewatJam = autoClosedNow(serviceDate, autoCloseTime) && !reopenNow;
   /** Hari sesi sudah LEWAT: tidak ada "buka lagi", hanya pindah ke hari lain. */
   const sesiLalu = serviceDate < wibTodayISO();
+  /** Tujuan tombol "Pindah ke": hari sekolah sesudah hari ini, atau sesudah sesi bila sesinya sudah di depan. */
+  const hariBerikut = nextSchoolDayISO(sesiLalu ? undefined : new Date(serviceDate + "T00:00:00"));
   /** Hari ini masih bisa dibuka: hari sekolah dan belum lewat jam tutup. */
   const hariIniBisa = ![0, 6].includes(new Date(wibTodayISO() + "T00:00:00").getDay()) && !autoClosedNow(wibTodayISO(), autoCloseTime);
   const bukaTanggal = (d: string) => { if (!open) onToggleOpen(); onServiceDateChange(d); setPendingDate(null); setSheet(null); };
@@ -545,12 +547,13 @@ export default function PreOrderAdmin({
               {/* Dua tombol sama tinggi, sejajar tepi kalender. Tanggal lain: ketuk di kalender, lalu saklar di kepala. */}
               <div className="flex" style={{ gap: 8, marginTop: 16 }}>
                 <button onClick={() => { setJamAtur(diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)); setSheet(diperpanjang ? "sesiTutup" : "jamTutup"); }} aria-label={`${diperpanjang ? "Buka sampai " + wibClock(reopenUntil!) : "Jam tutup " + hhmm(autoCloseTime)}, ketuk untuk mengubah`}
-                  style={{ flex: "0 0 auto", height: 54, padding: "0 18px", borderRadius: 16, border: "none", background: t.bg, color: t.text, fontWeight: 600, fontSize: 16, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
-                  {diperpanjang ? `Sampai ${wibClock(reopenUntil!)}` : `Tutup ${hhmm(autoCloseTime)}`}
+                  style={{ flex: "0 0 auto", height: 54, padding: "0 20px", borderRadius: 16, border: "none", background: t.bg, color: t.text, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", textAlign: "center" }}>
+                  <span style={{ display: "block", fontSize: 13, fontWeight: 500, color: t.text2, lineHeight: 1.3 }}>{diperpanjang ? "Buka sampai" : "Jam tutup"}</span>
+                  <span style={{ display: "block", fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)}</span>
                 </button>
-                <button onClick={() => setPendingDate(nextSchoolDayISO())}
+                <button onClick={() => setPendingDate(hariBerikut)}
                   style={{ flex: 1, minWidth: 0, height: 54, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
-                  Pindah ke {tglKepala(nextSchoolDayISO())}
+                  Pindah ke {tglKepala(hariBerikut)}
                 </button>
               </div>
             </>
@@ -830,7 +833,7 @@ function Sheet({ title, children, onClose, polos }: { title: React.ReactNode; ch
 
 const BULAN_PANJANG_PO = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 /** Kalender bulan untuk melihat pesanan hari lain. Rapi = satu kisi 7 kolom: panah bulan di kolom pertama dan terakhir, bulan di tengah,
- * jumlah pesanan ditulis di bawah tanggalnya. Terpilih = ubin kuning tanpa bingkai; hari ini = bingkai tipis. */
+ * hari yang ada pesanannya = kuning pucat (tanpa angka). Terpilih = ubin kuning tanpa bingkai; hari ini = bingkai tipis. */
 function KalenderPO({ viewDate, offset, onOffset, jumlah, onPilih }: {
   viewDate: string; offset: number; onOffset: (n: number) => void; jumlah: Map<string, number>; onPilih: (d: string) => void;
 }) {
@@ -844,7 +847,7 @@ function KalenderPO({ viewDate, offset, onOffset, jumlah, onPilih }: {
   const panah: React.CSSProperties = { height: 44, border: "none", background: "transparent", color: t.text, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 };
   return (
     <div>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: 2, textAlign: "center", alignItems: "center" }}>
+      <div className="grid" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: 5, textAlign: "center", alignItems: "center" }}>
         <button onClick={() => onOffset(offset - 1)} aria-label="Bulan sebelumnya" style={panah}><ChevronLeft size={23} /></button>
         <div style={{ gridColumn: "span 5", fontSize: 18, fontWeight: 700, letterSpacing: "-.01em" }}>{BULAN_PANJANG_PO[m]} {y}</div>
         <button onClick={() => onOffset(offset + 1)} aria-label="Bulan berikutnya" style={panah}><ChevronRight size={23} /></button>
@@ -857,10 +860,8 @@ function KalenderPO({ viewDate, offset, onOffset, jumlah, onPilih }: {
           const libur = (awal + i) % 7 > 4;
           return (
             <button key={d} onClick={() => onPilih(d)} aria-pressed={on} aria-label={`${i + 1} ${BULAN_PANJANG_PO[m]}${n ? `, ${n} pesanan` : ""}`}
-              style={{ height: 46, margin: "0 2px", borderRadius: 14, border: "none", boxShadow: d === hariIni && !on ? `inset 0 0 0 1.5px ${t.borderStrong}` : "none", padding: 0, cursor: "pointer", fontFamily: "inherit", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: on ? t.primary : "transparent" }}>
-              <span style={{ fontSize: 17, fontWeight: on ? 800 : 600, lineHeight: 1.2, color: libur && !on && !n ? t.textDis : t.text }}>{i + 1}</span>
-              {/* Tempat angka selalu ada supaya semua tanggal segaris. */}
-              <span style={{ height: 14, fontSize: 12, fontWeight: 500, lineHeight: "14px", color: on ? t.text : t.text2 }}>{n || ""}</span>
+              style={{ height: 42, margin: "0 3px", borderRadius: 14, border: "none", boxShadow: d === hariIni && !on ? `inset 0 0 0 1.5px ${t.borderStrong}` : "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 17, fontWeight: on ? 800 : 600, color: libur && !on && !n ? t.textDis : t.text, background: on ? t.primary : n ? t.primaryLight : "transparent" }}>
+              {i + 1}
             </button>
           );
         })}
