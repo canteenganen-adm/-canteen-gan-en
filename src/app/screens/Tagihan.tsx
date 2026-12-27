@@ -1205,7 +1205,7 @@ export default function Tagihan({
                   {anak.map((g, n) => <BarisAnak key={n} nama={g.customer.nama} kelas={g.customer.kelas || g.customer.tingkat || "-"} total={anak.length > 1 ? g.total : undefined} />)}
                   <div className="flex items-baseline justify-between" style={{ padding: "2px 16px 12px", gap: 10 }}>
                     <span style={{ fontSize: 14.5, color: t.text2 }}>{hari.length > 3 ? `${hari.length} hari` : hari.map((d) => tglBulan(d)).join(", ")}</span>
-                    <span style={{ flex: "none", fontSize: 17, fontWeight: 700, color: t.text }}>{rupiah(gabung)}</span>
+                    <span style={{ flex: "none", fontSize: 20, fontWeight: 800, color: t.text }}>{rupiah(gabung)}</span>
                   </div>
                   </>}>
                   {waDraft.siblings.length > 0 && (() => {

@@ -21,16 +21,16 @@ export function KarcisTagihan({ warna, latar, kepala, children }: { warna: strin
   );
 }
 
-/** Nama · kelas = tulisan TERBESAR di karcis (pemilik 27 Des); jumlah kecil hanya bila tagihannya lebih dari satu anak. */
+/** Nama = tulisan terbesar, kelas kecil dan tebal di sampingnya (pemilik 27 Des); jumlah kecil hanya bila tagihannya lebih dari satu anak. */
 export function BarisAnak({ nama, kelas, total, titik, redup }: { nama: string; kelas: string; total?: number; titik?: ReactNode; redup?: boolean }) {
   return (
     <div className="flex items-center" style={{ padding: "0 16px", marginBottom: 12, gap: 8 }}>
       {titik}
       <div style={{ flex: 1, minWidth: 0, opacity: redup ? 0.5 : 1 }}>
         <div style={{ fontSize: 21, lineHeight: 1.3, letterSpacing: "-.01em" }}>
-          <span style={{ fontWeight: 700 }}>{nama}</span> <span style={{ fontWeight: 500, color: t.text2, whiteSpace: "nowrap" }}>· {kelas}</span>
+          <span style={{ fontWeight: 700 }}>{nama}</span> <span style={{ fontSize: 15.5, fontWeight: 600, letterSpacing: 0, color: t.text2, whiteSpace: "nowrap" }}>· {kelas}</span>
         </div>
-        {total !== undefined && <div style={{ fontSize: 15.5, fontWeight: 500, color: t.text2, lineHeight: 1.35 }}>{rupiah(total)}</div>}
+        {total !== undefined && <div style={{ fontSize: 16.5, fontWeight: 600, color: t.text, lineHeight: 1.35 }}>{rupiah(total)}</div>}
       </div>
     </div>
   );

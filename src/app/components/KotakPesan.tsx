@@ -4,7 +4,7 @@ import { t } from "../../lib/theme";
 import { BATAS_LINK_WA } from "../../lib/salin";
 
 /** Pesan tagihan: kepala (judul · hitungan huruf + cincin gaya X/Twitter) lalu gelembung yang bisa diedit.
- *  Hitungan di ATAS supaya selalu terlihat tanpa menggulir. Cincin: netral = aman, kuning = hampir penuh, merah = lewat batas: satu baris cara menempel di bawah judul (tanpa popup; pemilik 27 Des).
+ *  Hitungan di ATAS supaya selalu terlihat tanpa menggulir. Cincin: netral = aman, kuning = hampir penuh, merah = lewat batas: satu baris saran Salin di bawah judul (tanpa popup; pemilik 27 Des).
  *  Panah bulat di gelembung = masih ada tulisan di bawah; ketuk = ke paling bawah. isiSisa = gelembung mengisi sisa tinggi layar. */
 export default function KotakPesan({ teks, onUbah, isiSisa = false, gagal = false }: { teks: string; onUbah: (v: string) => void; isiSisa?: boolean; gagal?: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -37,7 +37,7 @@ export default function KotakPesan({ teks, onUbah, isiSisa = false, gagal = fals
           </svg>
         </div>
       </div>
-      {(lebih || gagal) && <div style={{ padding: "0 2px", marginBottom: 8, fontSize: 13.5, fontWeight: 500, lineHeight: 1.35, color: gagal ? t.error : t.text2 }}>{gagal ? "Gagal menyalin. Tekan Salin lagi." : "Di WA: tekan lama, pilih Tempel/Paste"}</div>}
+      {(lebih || gagal) && <div style={{ padding: "0 2px", marginBottom: 8, fontSize: 13.5, fontWeight: 500, lineHeight: 1.35, color: gagal ? t.error : t.text2 }}>{gagal ? "Gagal menyalin. Tekan Salin lagi." : "Pesan panjang: Salin, lalu kirim di WA"}</div>}
       <div style={{ position: "relative", background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px", ...(isiSisa ? { flex: 1, display: "flex" } : {}) }}>
         <textarea ref={ref} value={teks} onChange={(e) => onUbah(e.target.value)} onScroll={cek} rows={isiSisa ? 1 : 10} aria-label="Isi pesan"
           style={{ display: "block", width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "none", lineHeight: 1.5, boxSizing: "border-box" }} />
