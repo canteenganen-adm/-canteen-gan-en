@@ -37,7 +37,9 @@ export default function KotakPesan({ teks, onUbah, gagal = false }: { teks: stri
   const K = 2 * Math.PI * 7;
   return (
     <div style={{ flex: "1 0 auto", minHeight: 150, display: "flex", flexDirection: "column" }}>
-      <div style={{ flex: 1, position: "relative", display: "flex", padding: "12px 14px", background: t.successBg, borderRadius: "16px 4px 16px 16px" }}>
+      <div style={{ flex: 1, position: "relative", display: "flex", padding: "12px 14px", background: t.successBg, borderRadius: 16 }}>
+        {/* Buntut gelembung di kanan bawah, seperti pesan terkirim di WhatsApp iPhone. */}
+        <svg aria-hidden="true" data-buntut width={28} height={22} viewBox="0 0 28 22" style={{ position: "absolute", right: -10, bottom: -2, pointerEvents: "none" }}><path d="M18 0V7C18 12.5 20.8 17 27 19.7C21.5 21.2 16.6 20.2 13.6 17.6C10.5 19.4 6.5 20 2 20V0Z" fill={t.successBg} /></svg>
         <style>{".pesan-gulir{scrollbar-width:none}.pesan-gulir::-webkit-scrollbar{display:none}"}</style>
         <textarea ref={ref} className="pesan-gulir" value={teks} onChange={(e) => onUbah(e.target.value)} onScroll={cek} rows={1} aria-label="Isi pesan"
           style={{ display: "block", width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "none", lineHeight: 1.5, boxSizing: "border-box" }} />

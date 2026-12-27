@@ -33,7 +33,7 @@ export function KartuTagihan({ anak, hari, total, kapsul, pesan, polos, children
         </div>
       </div>
       {children}
-      <div style={{ flex: "1 0 auto", display: "flex", flexDirection: "column", padding: polos ? 0 : "0 12px 12px" }}>{pesan}</div>
+      <div style={{ flex: "1 0 auto", display: "flex", flexDirection: "column", padding: polos ? "0 10px 0 0" : "0 12px 12px" }}>{pesan}</div>
     </div>
   );
 }
