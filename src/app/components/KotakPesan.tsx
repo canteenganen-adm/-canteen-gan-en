@@ -4,11 +4,14 @@ import { BATAS_LINK_WA } from "../../lib/salin";
 
 /** Gelembung pesan gaya chat WA (bisa diedit), mengisi sisa tinggi wadah; hanya isinya yang bergulir.
  *  Baris di bawah gelembung DIAM: hitungan huruf + cincin (netral = aman, kuning = hampir penuh, merah = lewat batas + saran salin).
- *  Batang gulir digambar SENDIRI dan selalu tampil: bawaan iPhone putih dan menghilang (pemilik: "not visible"). Panah bulat ditolak. */
+ *  Batang gulir digambar SENDIRI dan selalu tampil: bisa DIGERET; bawaan iPhone putih dan menghilang (pemilik: "not visible"). Panah bulat ditolak. */
 export default function KotakPesan({ teks, onUbah, gagal = false }: { teks: string; onUbah: (v: string) => void; gagal?: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   /** Batang gulir: letak dan tinggi dalam persen; null = semua tulisan muat. */
   const [batang, setBatang] = useState<{ atas: number; tinggi: number } | null>(null);
+  const geret = useRef<{ y: number; awal: number; kali: number } | null>(null);
+  const [digeret, setDigeret] = useState(false);
+  const lepas = () => { geret.current = null; setDigeret(false); };
   const cek = () => {
     const e = ref.current;
     if (!e) return;
@@ -39,8 +42,22 @@ export default function KotakPesan({ teks, onUbah, gagal = false }: { teks: stri
         <textarea ref={ref} className="pesan-gulir" value={teks} onChange={(e) => onUbah(e.target.value)} onScroll={cek} rows={1} aria-label="Isi pesan"
           style={{ display: "block", width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "none", lineHeight: 1.5, boxSizing: "border-box" }} />
         {batang && (
-          <div aria-hidden="true" data-batang style={{ position: "absolute", right: 5, top: 14, bottom: 14, width: 4, pointerEvents: "none" }}>
-            <div style={{ position: "absolute", left: 0, width: 4, borderRadius: 2, background: "#8A8579", top: `${batang.atas}%`, height: `${batang.tinggi}%` }} />
+          <div aria-hidden="true" data-batang style={{ position: "absolute", right: 0, top: 14, bottom: 14, width: 26, pointerEvents: "none" }}>
+            {/* Daerah geret 26 px (lebih lebar dari batangnya); di luar batang, sentuhan tetap ke tulisan. */}
+            <div style={{ position: "absolute", right: 0, width: 26, top: `${batang.atas}%`, height: `${batang.tinggi}%`, pointerEvents: "auto", touchAction: "none", cursor: "grab" }}
+              onPointerDown={(ev) => {
+                const e = ref.current, jalur = ev.currentTarget.parentElement;
+                if (!e || !jalur) return;
+                ev.preventDefault();
+                ev.currentTarget.setPointerCapture(ev.pointerId);
+                const ruang = jalur.clientHeight - ev.currentTarget.clientHeight;
+                geret.current = { y: ev.clientY, awal: e.scrollTop, kali: ruang > 0 ? (e.scrollHeight - e.clientHeight) / ruang : 0 };
+                setDigeret(true);
+              }}
+              onPointerMove={(ev) => { const g = geret.current; if (g && ref.current) ref.current.scrollTop = g.awal + (ev.clientY - g.y) * g.kali; }}
+              onPointerUp={lepas} onPointerCancel={lepas}>
+              <div style={{ position: "absolute", right: digeret ? 4 : 5, top: 0, bottom: 0, width: digeret ? 6 : 4, borderRadius: 3, background: "#8A8579" }} />
+            </div>
           </div>
         )}
       </div>

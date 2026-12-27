@@ -26,7 +26,7 @@ export function KartuTagihan({ anak, hari, total, kapsul, pesan, polos, children
             {anak.length > 1 && <span style={{ flex: "none", fontSize: 15.5, fontWeight: 600, color: t.text }}>{rupiah(a.total)}</span>}
           </div>
         ))}
-        <div style={{ marginTop: 4, fontSize: 14.5, fontWeight: 500, lineHeight: 1.35, color: t.text2 }}>{tulisHari(hari)}</div>
+        <div style={{ marginTop: 4, fontSize: 13, fontWeight: 500, lineHeight: 1.35, color: t.text2 }}>{tulisHari(hari)}</div>
         <div className="flex items-center justify-between" style={{ gap: 10, marginTop: 10, minHeight: 32 }}>
           <div className="flex items-center flex-wrap" style={{ flex: 1, minWidth: 0, columnGap: 8, rowGap: 8 }}>{kapsul}</div>
           <span style={{ flex: "none", fontSize: 24, fontWeight: 800, lineHeight: 1.35, letterSpacing: "-.02em", color: t.text }}>{rupiah(total)}</span>

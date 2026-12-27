@@ -6,7 +6,7 @@ export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-27", butir: [
     "Tagih: tampilannya sekarang seperti chat WA: nama lengkap, kelas, tanggal pesanan, dan jumlah di atas, pesan di bawahnya, sama untuk satu anak maupun banyak anak. Yang digulir hanya isi pesannya. Kalau pesannya panjang, muncul saran untuk salin ke WA.",
     "Tagih: menggabung dan memisah anak sekarang dengan tombol + dan −, misalnya + Alice atau − Alice. Kalau Alice dipisah, halamannya langsung muncul sesudah saudaranya.",
-    "Tagih: panjang pesan selalu terlihat di bawah pesan, tanpa perlu digulir.",
+    "Tagih: panjang pesan selalu terlihat di bawah pesan, dan batang abu di kanan pesan bisa digeret untuk menggulir.",
     "Tagih: tombolnya sekarang Salin dan Buka WA, dan ada hitungan huruf dengan cincin: kuning hampir penuh, merah terlalu panjang.",
     "Menu: ikon jual sekarang kotak, dan panci di Preview PO punya tutup. Uap hijau artinya sudah diperbarui.",
     "Bentuk angka sekarang sama di semua layar.",
