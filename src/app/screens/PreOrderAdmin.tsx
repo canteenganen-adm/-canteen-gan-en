@@ -402,11 +402,10 @@ export default function PreOrderAdmin({
             {/* Ketuk = kalender; jam tutup juga diatur DI DALAM lembar kalender itu, tidak tampil di kepala. */}
             <button onClick={() => { setKalOffset(0); setPilihPindah(false); setSheet("gantiTanggal"); }} aria-label="Ganti tanggal"
               style={{ minHeight: 48, minWidth: 0, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
-              {/* Hari di atas tanggal. Tulisan status HANYA saat tutup; saat dibuka cukup saklar hijau (pemilik 26 Des). */}
+              {/* Hari di atas tanggal. Status Buka/Tutup ditulis DI DALAM saklar (pemilik 27 Des). */}
               <span style={{ display: "block", fontSize: 15, fontWeight: 600, lineHeight: 1.35, whiteSpace: "nowrap" }}>
                 {tglKepala(viewDate).split(", ")[0]}
                 {lihatSesi && diperpanjang && <span> · sampai {wibClock(reopenUntil!)}</span>}
-                {lihatSesi && (isAutoClosed || !open) && <span style={{ color: t.error }}> · {sesiLalu ? "sudah lewat" : sesiLewatJam ? `tutup jam ${hhmm(autoCloseTime)}` : "ditutup"}</span>}
               </span>
               <span className="flex items-center" style={{ gap: 5, fontSize: 23, fontWeight: 800, letterSpacing: "-.025em", lineHeight: 1.2, whiteSpace: "nowrap" }}>{tglPanjang(viewDate)} <ChevronDown size={20} strokeWidth={2.4} style={{ flex: "none" }} /></span>
             </button>
@@ -437,14 +436,16 @@ export default function PreOrderAdmin({
               title={isAutoClosed ? "Tutup otomatis" : open ? "Dibuka" : "Ditutup"}
               className="flex items-center"
               style={{ flex: "none", gap: 8, minHeight: 44, padding: 0, background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
-              {/* Saklar PIL: lintasan kapsul + kenop berikon power. Dibuka = hijau, kenop di kanan; ditutup = merah, kenop di kiri;
-                  tutup otomatis = merah lembut berbingkai, kenop di kiri. */}
-              <span style={{ flex: "none", position: "relative", width: 46, height: 26, borderRadius: 999,
-                background: isAutoClosed ? t.errorBg : open ? t.success : t.error }}>
-                <span style={{ position: "absolute", top: 3, left: open && !isAutoClosed ? 23 : 3, width: 20, height: 20, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center",
+              {/* Saklar PIL tipis dengan tulisan DI DALAM (pemilik 27 Des): hijau "Buka" kenop di kanan; merah "Tutup" kenop di kiri;
+                  tutup otomatis / hari sudah lewat = merah lembut "Tutup". */}
+              <span className="flex items-center" style={{ flex: "none", height: 24, gap: 5, boxSizing: "border-box", borderRadius: 999, fontSize: 13, fontWeight: 700, lineHeight: 1,
+                flexDirection: open && !isAutoClosed ? "row-reverse" : "row", padding: open && !isAutoClosed ? "0 3px 0 9px" : "0 9px 0 3px",
+                background: isAutoClosed ? t.errorBg : open ? t.success : t.error, color: isAutoClosed ? t.error : "#fff" }}>
+                <span style={{ flex: "none", width: 18, height: 18, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center",
                   color: isAutoClosed || !open ? t.error : t.successText }}>
-                  <Power size={12} strokeWidth={3} />
+                  <Power size={11} strokeWidth={3} />
                 </span>
+                {open && !isAutoClosed ? "Buka" : "Tutup"}
               </span>
             </button>
             </div>

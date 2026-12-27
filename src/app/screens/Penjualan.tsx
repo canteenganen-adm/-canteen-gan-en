@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import {
   Search, X, Plus, Minus, Check, Receipt,
-  Layers, Wallet, Trash2, Undo2, Calendar,
+  Layers, Wallet, Trash2, Undo2, Calendar, ChevronDown,
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
 import { t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH } from "../../lib/theme";
@@ -293,7 +293,7 @@ export default function Penjualan({
   filtered.forEach((m) => { (byCat[m.category] = byCat[m.category] || []).push(m); });
   const sectionCats = cats.filter((c) => c !== "Semua" && byCat[c]);
   const grid3: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 };
-  const tglPil = `${namaHari(txDate).slice(0, 3)}, ${parseInt(txDate.slice(8, 10), 10)} ${["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][parseInt(txDate.slice(5, 7), 10) - 1]}`;
+  const tglPil = `${namaHari(txDate)}, ${parseInt(txDate.slice(8, 10), 10)} ${["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][parseInt(txDate.slice(5, 7), 10) - 1]}`;
   void isToday;
 
   return (
@@ -327,27 +327,22 @@ export default function Penjualan({
         {/* Judul + pil tanggal */}
         <div style={{ padding: "10px 20px 10px", flex: "none" }}>
           <div className="flex items-center justify-between" style={{ minHeight: 44 }}>
-            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>Penjualan</div>
-            <div className="flex items-center" style={{ flex: "none", gap: 8 }}>
-            {/* Kembali ke hari ini: bentuk dan ukuran SAMA dengan tombol di kepala Pre-order (pemilik 27 Des). */}
+            {/* Tanggal = subjudul yang bisa diketuk (pola Pre-order: tanggal + panah kecil). Di kanan HANYA satu tombol, dan hanya saat bukan hari ini. */}
+            <div style={{ position: "relative", minWidth: 0 }}>
+              <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>Penjualan</div>
+              <div className="flex items-center" style={{ gap: 3, marginTop: 1, fontSize: 14, fontWeight: perhatianTgl ? 700 : 500, color: perhatianTgl ? t.text : t.text2, whiteSpace: "nowrap" }}>{tglPil} <ChevronDown size={16} strokeWidth={2.2} style={{ flex: "none" }} /></div>
+              <input type="date" value={txDate} max={todayIso}
+                onChange={(e) => e.target.value && setTxDate(e.target.value)}
+                onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* sudah terbuka / tidak didukung */ } }}
+                aria-label="Tanggal transaksi"
+                style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }} />
+            </div>
             {isBackdate && (
               <button onClick={() => setTxDate(todayIso)} aria-label="Kembali ke hari ini"
-                style={{ minHeight: 44, padding: 0, background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ flex: "none", minHeight: 44, padding: 0, background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
                 <span style={{ display: "block", padding: "7px 14px", borderRadius: 12, background: t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap" }}>Hari ini</span>
               </button>
             )}
-            <div className="flex items-center" style={{ height: 44, background: perhatianTgl ? t.primaryLight : t.divider, borderRadius: 999 }}>
-              <div className="flex items-center gap-2" style={{ position: "relative", height: "100%", padding: "0 14px", cursor: "pointer" }}>
-                {!isBackdate && <Calendar size={16} color={t.text2} />}
-                <span style={{ fontSize: 14, fontWeight: 600, color: t.text, whiteSpace: "nowrap" }}>{tglPil}</span>
-                <input type="date" value={txDate} max={todayIso}
-                  onChange={(e) => e.target.value && setTxDate(e.target.value)}
-                  onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* sudah terbuka / tidak didukung */ } }}
-                  aria-label="Tanggal transaksi"
-                  style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }} />
-              </div>
-            </div>
-            </div>
           </div>
 
           <div className="flex items-center gap-2" style={{ marginTop: 10, height: 44, background: t.surface, borderRadius: 12, padding: "0 12px", boxSizing: "border-box" }}>

@@ -361,24 +361,6 @@ export default function Tagihan({
     }
     return out;
   })();
-  /** Arah masuk daftar saat minggu berganti (daftar meluncur masuk dari sisi yang searah gerakan, bukan loncat). */
-  const [arahGeser, setArahGeser] = useState<"" | "kiri" | "kanan">("");
-  const pilihPekan = (senin: string) => {
-    const a = urutPekan.findIndex((x) => x.senin === pekanBuka);
-    const b = urutPekan.findIndex((x) => x.senin === senin);
-    setCakupan("ini");
-    if (b === a) return;
-    setArahGeser(b > a ? "kiri" : "kanan");
-    setPekanBuka(senin);
-  };
-  /** Geser kanan = minggu sebelumnya, geser kiri = minggu berikutnya. */
-  const geserPekan = (dx: number, dy: number) => {
-    if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
-    const i = urutPekan.findIndex((x) => x.senin === pekanBuka);
-    if (i < 0) return;
-    if (dx > 0 && i > 0) pilihPekan(urutPekan[i - 1].senin);
-    else if (dx < 0 && i < urutPekan.length - 1) pilihPekan(urutPekan[i + 1].senin);
-  };
   const pekanDibuka = pekanBuka ? pekanList.find((p) => p.senin === pekanBuka) || null : null;
   const groupsPekan = useMemo(
     () => (cakupan === "semua"
@@ -885,7 +867,7 @@ export default function Tagihan({
                           {groupsPekan.length === 0
                             ? <div style={{ textAlign: "center", padding: "24px 20px", fontSize: 15, color: t.text2, fontWeight: 600 }}>Belum ada tagihan.</div>
                             : (
-                                <div style={{ animation: arahGeser ? `ganen-geser-${arahGeser} .24s cubic-bezier(.22,.8,.3,1)` : undefined }}>
+                                <div>
                                   {groupsPekan.map((g) => kartuBelum(g, `${p.senin}|`, groupsPekan, cakupan === "semua" ? undefined : labelPekan(p.senin)))}
                                 </div>
                               )}
