@@ -462,7 +462,7 @@ export default function MasterMenu({
 
               {/* Kategori: gaya sama di semua layar dapur (RailKategori) */}
               <div style={{ marginTop: 10 }}>
-                <RailKategori pilihan={categories.map((c) => ({ id: c, label: c }))} nilai={cat} onPilih={setCat} />
+                <RailKategori kecil pilihan={categories.map((c) => ({ id: c, label: c }))} nilai={cat} onPilih={setCat} />
               </div>
             </>
           )}
@@ -826,14 +826,14 @@ function MenuCard({ m, onEdit, onToggle, stok, onStok }: {
   return (
     // Seluruh kartu tappable = buka form edit; ikon toggle stopPropagation.
     <div onClick={onEdit}
-      style={{ borderBottom: `1px solid ${t.divider}`, padding: "12px 4px 12px 8px", cursor: "pointer" }}>
+      style={{ borderBottom: `1px solid ${t.divider}`, padding: "10px 4px 10px 8px", cursor: "pointer" }}>
       <div className="flex items-center justify-between" style={{ gap: 12 }}>
         <div style={{ minWidth: 0 }}>
           <div className="flex items-center gap-2">
-            <div style={{ fontSize: 17, fontWeight: 700 }}>{toTitleCase(m.name)}</div>
+            <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{toTitleCase(m.name)}</div>
           </div>
           {/* Satu baris redup: kategori · harga (menu berukuran = rentang harga) */}
-          <div style={{ marginTop: 1, fontSize: 13.5, fontWeight: 500, color: t.text2 }}>
+          <div style={{ marginTop: 1, fontSize: 13.5, fontWeight: 500, color: t.text2, lineHeight: 1.4 }}>
             {m.category} · {priceLabel(m)}
           </div>
         </div>

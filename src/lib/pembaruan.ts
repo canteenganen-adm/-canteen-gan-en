@@ -8,6 +8,7 @@ export const PEMBARUAN: Pembaruan[] = [
     "Tagih: menggabung dan memisah anak sekarang dengan tombol + dan −, misalnya + Alice atau − Alice. Kalau Alice dipisah, halamannya langsung muncul sesudah saudaranya.",
     "Tagih: panjang pesan selalu terlihat di bawah pesan, dan batang abu di kanan pesan bisa digeret untuk menggulir.",
     "Tagih: tombolnya sekarang Salin dan Buka WA, dan ada hitungan huruf dengan cincin: kuning hampir penuh, merah terlalu panjang.",
+    "Transaksi dan Menu: ukuran tab, kategori, dan barisnya sekarang sama dengan Pre-order, jadi lebih banyak yang terlihat.",
     "Menu: ikon jual sekarang kotak, dan panci di Preview PO punya tutup. Uap hijau artinya sudah diperbarui.",
     "Bentuk angka sekarang sama di semua layar.",
     "Bar dan pemberitahuan di bawah layar sekarang satu warna dan satu bentuk.",

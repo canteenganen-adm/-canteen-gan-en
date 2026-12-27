@@ -669,10 +669,10 @@ export default function Tagihan({
         {/* Header grup — klik untuk expand/collapse; saat tertutup bisa DIGESER ke kiri: Tagih + Lunas (geser penuh = Lunas) */}
         {(() => {
         const kepala = (
-        <button onClick={() => toggleGroup(key)} style={{ width: "100%", minHeight: 66, padding: expanded ? "14px 16px" : "10px 2px", background: "transparent", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
+        <button onClick={() => toggleGroup(key)} style={{ width: "100%", minHeight: 60, padding: expanded ? "12px 16px" : "8px 2px", background: "transparent", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
           <div className="flex items-center justify-between" style={{ gap: 10 }}>
             <div style={{ minWidth: 0, flex: 1, lineHeight: 1.35 }}>
-              <div style={{ fontSize: 17, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.customer.nama}</div>
+              <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.customer.nama}</div>
               <div className="flex items-center" style={{ fontSize: 12.5, fontWeight: 400, color: t.text2, fontFamily: MONO, gap: 6, marginTop: 2 }}>
                 <span>{g.customer.kelas || g.customer.tingkat}{expanded && g.customer.wa ? ` · ${g.customer.wa}` : ""}</span>
                 {g.txs.every((tx) => tx.billedAt) && <span aria-label="Sudah ditagih" title="Sudah ditagih" style={{ display: "grid", placeItems: "center", color: "#4A8FC4" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>}
@@ -934,7 +934,7 @@ export default function Tagihan({
                 return (
                   <div key={kunciKartu} style={{ borderBottom: `1px solid ${t.divider}` }}>
                     <div role="button" aria-expanded={buka} onClick={() => setBukaLunas((p) => ({ ...p, [kunciKartu]: !buka }))}
-                      className="flex items-center justify-between" style={{ padding: "10px 0", minHeight: 66, gap: 10, cursor: "pointer" }}>
+                      className="flex items-center justify-between" style={{ padding: "8px 0", minHeight: 60, gap: 10, cursor: "pointer" }}>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25, color: t.text }}>{g.customer.nama?.trim() ? g.customer.nama : "Cash"}</div>
                         <div style={{ marginTop: 2 }}>
