@@ -3,7 +3,8 @@ import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, C
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import IkonDitagih from "./IkonDitagih";
 import KotakPesan from "./KotakPesan";
-import { t, STRUK_MONO, BAR_BAWAH } from "../../lib/theme";
+import { AksiAnak, BarisAnak, GarisStruk, KertasTagihan, PanduTempel } from "./StrukTagihan";
+import { t, STRUK_MONO } from "../../lib/theme";
 import { tglBulan, rupiah } from "../../lib/format";
 import { mondayOf, isAkhirPekan, namaHari, labelPekan, sudahDitagih } from "../../lib/pekan";
 import type { Transaction } from "../../types";
@@ -44,8 +45,8 @@ export default function TagihSatuSatu({
   const [terkirim, setTerkirim] = useState(0);
   /** Indeks entri yang sudah dikirim (segmen bar progres). */
   const [kirimIdx, setKirimIdx] = useState<number[]>([]);
-  const [toastSalin, setToastSalin] = useState(false);
-  useEffect(() => { if (!toastSalin) return; const id = setTimeout(() => setToastSalin(false), 2600); return () => clearTimeout(id); }, [toastSalin]);
+  /** Pesan panjang: panduan menempel tampil dulu; ok = berhasil tersalin. */
+  const [pandu, setPandu] = useState<null | "ok" | "gagal">(null);
   const [lewat, setLewat] = useState(0);
   const [teks, setTeks] = useState<string | null>(null);
   const [tersalin, setTersalin] = useState(false);
@@ -132,17 +133,15 @@ export default function TagihSatuSatu({
   const maju = () => setI((n) => n + 1);
 
   const panjang = pesan.length > BATAS_LINK_WA;
-  /** Kirim WA: pesan SELALU disalin diam-diam; pendek = wa.me dengan teks, panjang = chat kosong (tinggal tempel). */
+  /** Kirim WA: pesan SELALU disalin diam-diam; pendek = wa.me dengan teks; panjang = panduan menempel dulu, lalu chat kosong. */
   const kirim = async () => {
     if (!wa || !gsAktif.length) return;
     const ok = await salinTeks(pesan);
-    if (panjang) {
-      if (!ok) return;
-      window.open(`https://wa.me/${wa}`, "_blank");
-      setToastSalin(true);
-    } else {
-      window.open(`https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`, "_blank");
-    }
+    if (panjang) { setPandu(ok ? "ok" : "gagal"); return; }
+    bukaWA(true);
+  };
+  const bukaWA = (isi: boolean) => {
+    window.open(`https://wa.me/${wa}${isi ? `?text=${encodeURIComponent(pesan)}` : ""}`, "_blank");
     onKirim(ids);
     setTerkirimIds((a) => new Set([...a, ...ids]));
     const tinggal = gs.filter((_, n) => tidak.has(n));
@@ -183,45 +182,28 @@ export default function TagihSatuSatu({
         {!selesai && gs.length > 0 && (
           <>
             <div ref={gulirRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 20px 10px", display: "flex", flexDirection: "column" }}>
-              {/* Kapsul abu: Tambah anak penuh, Pisah (sudah digabung) redup. Di atas karcis karena menambah isi karcis. */}
-              <div className="flex items-center flex-wrap" style={{ flex: "none", marginBottom: 6, columnGap: 8 }}>
-                <button onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} aria-label="Tambah anak"
-                  style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
-                  <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Tambah anak</span>
-                </button>
-                {extras.length > 0 && (
-                  <button onClick={() => { setExtras([]); setTidak((a) => new Set([...a].filter((n) => n < gs0.length))); }} aria-label={`Pisahkan ${extras.map((g) => g.customer.nama).join(", ")}`}
-                    style={{ minWidth: 0, minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
-                    <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, opacity: 0.65, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Pisah {extras.length > 1 ? `${extras.length} anak` : extras[0].customer.nama.trim().split(" ")[0]}</span>
-                  </button>
-                )}
-              </div>
-              {/* Karcis: satu blok per anak dengan kotak centang (kotak hitam-hangat); yang tidak dicentang redup dan tidak ikut pesan */}
-              <div style={{ flex: "none", background: t.surface, borderRadius: 20, overflow: "hidden", position: "relative" }}>
-                <div style={{ background: t.divider, padding: "16px 16px 14px" }}>
-                  {gs.map((g, gi) => {
-                    const on = !tidak.has(gi);
-                    return (
-                      <div key={gi} className="flex items-center" style={{ marginTop: gi ? 14 : 0, gap: 8 }}>
-                        {gs.length > 1 && (
-                          <button onClick={() => setTidak((a) => { const n = new Set(a); if (n.has(gi)) n.delete(gi); else n.add(gi); return n; })} role="checkbox" aria-checked={on} aria-label={`Tagih ${g.customer.nama}`}
-                            style={{ flex: "none", width: 48, height: 48, margin: "0 -6px 0 -11px", border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
-                            <Titik on={on} />
-                          </button>
-                        )}
-                        <div style={{ flex: 1, minWidth: 0, opacity: on ? 1 : 0.5 }}>
-                          <div>
-                            <span style={{ fontSize: 18, fontWeight: 700 }}>{g.customer.nama}</span>{" "}
-                            <span style={{ fontSize: 18, fontWeight: 500, color: t.text2, marginLeft: 3 }}>{g.customer.kelas || g.customer.tingkat || "-"}</span>
-                          </div>
-                          {/* Jumlah BESAR selalu di tempat yang sama: kanan bawah karcis. Jumlah per anak kecil, hanya bila bersaudara. */}
-                          {gs.length > 1 && <div style={{ fontSize: 16, fontWeight: 500, color: t.text2, marginTop: 1 }}>{rupiah(g.total)}</div>}
-                        </div>
-                      </div>
-                    );
-                  })}
+              {/* Struk tagihan: nama anak (titik gelap = ikut, pudar = tidak), baris Tambah anak, garis putus, lalu jumlah. */}
+              <KertasTagihan warna={t.surface}>
+                {gs.map((g, gi) => {
+                  const on = !tidak.has(gi);
+                  return (
+                    <BarisAnak key={gi} nama={g.customer.nama} kelas={g.customer.kelas || g.customer.tingkat || "-"} redup={!on} total={gs.length > 1 ? g.total : undefined}
+                      titik={gs.length > 1 ? (
+                        <button onClick={() => setTidak((a) => { const n = new Set(a); if (n.has(gi)) n.delete(gi); else n.add(gi); return n; })} role="checkbox" aria-checked={on} aria-label={`Tagih ${g.customer.nama}`}
+                          style={{ flex: "none", width: 48, height: 44, margin: "-9px -6px -9px -11px", border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
+                          <Titik on={on} />
+                        </button>
+                      ) : undefined} />
+                  );
+                })}
+                <div className="flex items-center justify-between" style={{ padding: "0 16px 6px", marginTop: -4, gap: 10 }}>
+                  <AksiAnak tulisan="Tambah anak" onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} />
+                  {extras.length > 0 && (
+                    <AksiAnak kurang tulisan={`Pisah ${extras.length > 1 ? `${extras.length} anak` : extras[0].customer.nama.trim().split(" ")[0]}`} label={`Pisahkan ${extras.map((g) => g.customer.nama).join(", ")}`}
+                      onClick={() => { setExtras([]); setTidak((a) => new Set([...a].filter((n) => n < gs0.length))); }} />
+                  )}
                 </div>
-                <Jahitan />
+                <GarisStruk />
                 {(() => {
                   const dasar = gsAktif.reduce((n, g) => n + g.total, 0);
                   const tgl = (() => { const dd = [...new Set(gsAktif.flatMap((g) => g.txs.map(opDate)))].sort(); return dd.length > 3 ? `${dd.length} hari` : dd.map(tglPendek).join(", "); })();
@@ -273,18 +255,14 @@ export default function TagihSatuSatu({
                     <span style={{ flex: 1, minWidth: 0 }}>Sudah ditagih {tglBulan(tglTagihTerakhir, true)}</span>
                   </div>
                 )}
-              </div>
+              </KertasTagihan>
               <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}`, margin: "14px 0 12px" }} />
               <KotakPesan key={i} teks={pesan} onUbah={setTeks} isiSisa />
             </div>
 
-            {toastSalin && (
-              <div style={{ position: "absolute", left: 20, right: 20, bottom: 130, display: "flex", justifyContent: "center", zIndex: 6 }}>
-                <div style={{ ...BAR_BAWAH, padding: "12px 18px", fontSize: 14.5, fontWeight: 500 }}>Tersalin, tempel di WhatsApp</div>
-              </div>
-            )}
+            {pandu && <PanduTempel tersalin={pandu === "ok"} onTutup={() => setPandu(null)} onBuka={() => { setPandu(null); bukaWA(false); }} />}
 
-            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, tinggal ditempel (cincin merah di kepala pesan). */}
+            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, lalu PanduTempel menjelaskan cara menempel. */}
             <div style={{ padding: "8px 20px calc(20px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
               <div className="flex items-center" style={{ gap: 10 }}>
                 <button onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} aria-label="Kembali" title="Kembali" className="flex items-center justify-center"
@@ -292,7 +270,7 @@ export default function TagihSatuSatu({
                   <ChevronLeft size={22} />
                 </button>
                 <button onClick={async () => { if (await salinTeks(pesan)) setTersalin(true); }} disabled={!gsAktif.length} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
-                  style={{ flex: "none", width: 82, height: 48, borderRadius: 14, border: "none", padding: 0, background: t.divider, color: tersalin ? t.successText : t.text, cursor: "pointer", opacity: gsAktif.length ? 1 : 0.45, fontFamily: "inherit", fontSize: 15, fontWeight: 600 }}>
+                  style={{ flex: "none", width: 82, height: 48, borderRadius: 14, border: "none", padding: 0, background: t.divider, color: tersalin ? t.successText : t.text, cursor: "pointer", opacity: gsAktif.length ? 1 : 0.45, fontFamily: "inherit", fontSize: 16, fontWeight: 700 }}>
                   {tersalin ? "Tersalin" : "Salin"}
                 </button>
                 {wa ? (
@@ -378,16 +356,6 @@ function Titik({ on }: { on: boolean }) {
   return <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: "50%", flex: "none", boxSizing: "border-box", background: on ? "#A59B80" : t.borderStrong }} />;
 }
 
-/** Jahitan karcis: hiasan saja (putus-putus, warna garis biasa, coakan di tepi). */
-function Jahitan() {
-  return (
-    <div style={{ position: "relative", height: 2, margin: "0" }}>
-      <div aria-hidden="true" style={{ position: "absolute", left: 14, right: 14, top: 0, height: 2, backgroundImage: `repeating-linear-gradient(to right, ${t.border} 0, ${t.border} 7px, transparent 7px, transparent 12px)` }} />
-      <span aria-hidden="true" style={{ position: "absolute", left: -9, top: -8, width: 18, height: 18, borderRadius: "50%", background: t.bg }} />
-      <span aria-hidden="true" style={{ position: "absolute", right: -9, top: -8, width: 18, height: 18, borderRadius: "50%", background: t.bg }} />
-    </div>
-  );
-}
 
 /** Bar antrean di atas: satu garis kecil per anak. Bisa DIGERET kiri-kanan (atau diketuk) untuk loncat ke anak mana saja, sesuka Mama. */
 function BarGeret({ total, i, selesai, kirimIdx, onPilih }: { total: number; i: number; selesai: boolean; kirimIdx: number[]; onPilih: (n: number) => void }) {

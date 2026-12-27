@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import KotakPesan from "../components/KotakPesan";
+import { AksiAnak, BarisAnak, GarisStruk, KertasTagihan, PanduTempel } from "../components/StrukTagihan";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
@@ -638,17 +639,19 @@ export default function Tagihan({
       txIds: gs.flatMap((g) => g.txs.map((tx) => tx.id)),
     });
   };
+  /** Pesan panjang: panduan menempel tampil dulu, baru WhatsApp dibuka. */
+  const [pandu, setPandu] = useState<null | "ok" | "gagal">(null);
   const sendWA = async () => {
     if (!waDraft) return;
     if (waDraft.text.length > BATAS_LINK_WA) {
-      // terlalu panjang untuk tautan: salin pesan LENGKAP, buka chat kosong, Mama menempel
-      const ok = await salinTeks(waDraft.text);
-      if (!ok) { setToast("Gagal menyalin. Tekan ikon Salin lalu buka WhatsApp."); return; }
-      window.open(`https://wa.me/${waDraft.wa}`, "_blank");
-      setToast("Pesan tersalin, tinggal tempel di WhatsApp.");
-    } else {
-      window.open(`https://wa.me/${waDraft.wa}?text=${encodeURIComponent(waDraft.text)}`, "_blank");
+      setPandu((await salinTeks(waDraft.text)) ? "ok" : "gagal");
+      return;
     }
+    bukaWA(true);
+  };
+  const bukaWA = (isi: boolean) => {
+    if (!waDraft) return;
+    window.open(`https://wa.me/${waDraft.wa}${isi ? `?text=${encodeURIComponent(waDraft.text)}` : ""}`, "_blank");
     onMarkBilled(waDraft.txIds); // penanda "sudah ditagih" — sinkron antar gadget
     setWaDraft(null);
   };
@@ -1192,7 +1195,8 @@ export default function Tagihan({
 
       {/* WA Pratinjau: lembar bawah bergaya karcis (sama dengan rincian transaksi) */}
       {waDraft && (() => {
-        const c = waDraft.base.customer;
+        const anak = waDraft.merged ? [waDraft.base, ...waDraft.siblings] : [waDraft.base];
+        const hari = [...new Set(anak.flatMap((g) => g.txs.map(opDate)))].sort();
         const gabung = waDraft.merged ? waDraft.siblings.reduce((n, x) => n + x.total, waDraft.base.total) : waDraft.base.total;
         return (
           <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
@@ -1202,30 +1206,29 @@ export default function Tagihan({
               <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 999, background: t.border, margin: "0 auto" }} />
               <button onClick={() => setWaDraft(null)} aria-label="Tutup" style={{ position: "absolute", top: 10, right: 16, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={22} /></button>
 
-              <div style={{ background: t.bg, borderRadius: 20, overflow: "hidden", marginTop: 18 }}>
-                <div style={{ background: t.divider, padding: "18px 20px 12px", textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: t.text, lineHeight: 1.3 }}>{waDraft.merged ? [c.nama, ...waDraft.siblings.map((x) => x.customer.nama)].map((n) => toTitleCase(n).trim().split(" ")[0]).join(" + ") : c.nama}{!waDraft.merged && <span style={{ fontWeight: 500, color: t.text2, marginLeft: 8 }}>{c.kelas || c.tingkat || ""}</span>}</div>
-                  <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.5px", color: t.text }}>{rupiah(gabung)}</div>
-                </div>
-                <div style={{ position: "relative", height: 10, background: t.divider }}>
-                  <div style={{ position: "absolute", left: 14, right: 14, top: 9, borderTop: `2px dashed ${t.border}` }} />
-                  <span style={{ position: "absolute", top: 0, left: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
-                  <span style={{ position: "absolute", top: 0, right: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
-                </div>
-                <div className="flex items-center" style={{ padding: waDraft.siblings.length > 0 ? "8px 14px 6px" : 0 }}>
-                  {waDraft.siblings.length > 0 && (
-                    /* Kapsul satu kata kerja: abu; setelah digabung jadi Pisah dan redup. */
-                    <button onClick={toggleMergeWa} aria-pressed={!!waDraft.merged} aria-label={`${waDraft.merged ? "Pisahkan" : "Gabung dengan"} ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}`}
-                      style={{ minWidth: 0, minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit" }}>
-                      <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, opacity: waDraft.merged ? 0.65 : 1, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>{waDraft.merged ? "Pisah" : "Gabung"} {waDraft.siblings.length > 1 ? `${waDraft.siblings.length} anak` : toTitleCase(waDraft.siblings[0].customer.nama).trim().split(" ")[0]}</span>
-                    </button>
-                  )}
-                </div>
-                {waDraft.siblings.length > 0 && <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}` }} />}
-                <div style={{ padding: "12px 14px 14px" }}>
-                  <KotakPesan teks={waDraft.text} onUbah={(text) => setWaDraft({ ...waDraft, text })} />
-                </div>
+              {/* Sama persis dengan Tagih sekaligus (StrukTagihan): nama, jumlah kanan bawah, garis, pesan. */}
+              <div style={{ marginTop: 18 }}>
+                <KertasTagihan warna={t.bg}>
+                  {anak.map((g, n) => <BarisAnak key={n} nama={g.customer.nama} kelas={g.customer.kelas || g.customer.tingkat || "-"} total={anak.length > 1 ? g.total : undefined} />)}
+                  {waDraft.siblings.length > 0 && (() => {
+                    const siapa = waDraft.siblings.length > 1 ? `${waDraft.siblings.length} anak` : toTitleCase(waDraft.siblings[0].customer.nama).trim().split(" ")[0];
+                    return (
+                      <div style={{ padding: "0 16px 6px", marginTop: -4 }}>
+                        <AksiAnak kurang={!!waDraft.merged} tulisan={`${waDraft.merged ? "Pisah" : "Gabung"} ${siapa}`} onClick={toggleMergeWa}
+                          label={`${waDraft.merged ? "Pisahkan" : "Gabung dengan"} ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}`} />
+                      </div>
+                    );
+                  })()}
+                  <GarisStruk />
+                  <div className="flex items-baseline justify-between" style={{ padding: "14px 16px", gap: 10 }}>
+                    <span style={{ fontSize: 14.5, color: t.text2 }}>{hari.length > 3 ? `${hari.length} hari` : hari.map((d) => tglBulan(d)).join(", ")}</span>
+                    <span style={{ flex: "none", fontSize: 24, fontWeight: 800, letterSpacing: "-.02em", color: t.text }}>{rupiah(gabung)}</span>
+                  </div>
+                </KertasTagihan>
               </div>
+              <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}` }} />
+              <KotakPesan teks={waDraft.text} onUbah={(text) => setWaDraft({ ...waDraft, text })} />
+              {pandu && <PanduTempel tersalin={pandu === "ok"} onTutup={() => setPandu(null)} onBuka={() => { setPandu(null); bukaWA(false); }} />}
 
               <div className="flex items-stretch" style={{ gap: 12 }}>
                 <button onClick={async () => { if (await salinTeks(waDraft.text)) setTersalin(true); else setToast("Gagal menyalin. Tekan lama pada teks lalu pilih Salin."); }} aria-label={tersalin ? "Tersalin" : "Salin pesan"}

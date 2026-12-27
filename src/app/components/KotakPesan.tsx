@@ -4,7 +4,7 @@ import { t } from "../../lib/theme";
 import { BATAS_LINK_WA } from "../../lib/salin";
 
 /** Pesan tagihan: kepala (judul · hitungan huruf + cincin gaya X/Twitter) lalu gelembung yang bisa diedit.
- *  Hitungan di ATAS supaya selalu terlihat tanpa menggulir. Cincin: netral = aman, kuning = hampir penuh, merah = lewat batas ("Tempel di WA").
+ *  Hitungan di ATAS supaya selalu terlihat tanpa menggulir. Cincin: netral = aman, kuning = hampir penuh, merah = lewat batas (Buka WA menampilkan langkah menempel, lihat PanduTempel).
  *  Panah bulat di gelembung = masih ada tulisan di bawah; ketuk = ke paling bawah. isiSisa = gelembung mengisi sisa tinggi layar. */
 export default function KotakPesan({ teks, onUbah, isiSisa = false }: { teks: string; onUbah: (v: string) => void; isiSisa?: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -30,7 +30,6 @@ export default function KotakPesan({ teks, onUbah, isiSisa = false }: { teks: st
       <div className="flex items-center justify-between" style={{ gap: 10, padding: "0 2px", marginBottom: 8 }}>
         <div style={{ minWidth: 0, lineHeight: 1.35 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>Pesan tagihan</div>
-          {lebih && <div style={{ fontSize: 12.5, fontWeight: 500, color: t.text2 }}>Tempel di WA</div>}
         </div>
         <div className="flex items-center" style={{ flex: "none", gap: 6, fontSize: 12.5, fontWeight: 500, color: t.text2 }}>
           <span aria-label="Panjang pesan">{angka(n)}/{angka(BATAS_LINK_WA)}</span>
