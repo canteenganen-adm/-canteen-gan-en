@@ -3,14 +3,14 @@ import { Minus, Plus } from "lucide-react";
 import { t } from "../../lib/theme";
 import { rupiah, tglBulan } from "../../lib/format";
 
-/** Tanggal pesanan yang ditagih: sampai 3 hari ditulis semua, lebih dari itu rentang + jumlah harinya ("Pesanan 1–23 Des · 18 hari"). */
+/** Tanggal pesanan yang ditagih: sampai 3 hari ditulis semua, lebih dari itu rentang + jumlah harinya ("1–23 Des · 18 hari"). */
 function tulisHari(hari: string[]) {
   if (!hari.length) return "";
   const a = hari[0], z = hari[hari.length - 1];
   const satuBulan = a.slice(0, 7) === z.slice(0, 7);
   const tgl = (d: string) => String(Number(d.slice(8, 10)));
-  if (hari.length <= 3) return `Pesanan ${satuBulan ? [...hari.slice(0, -1).map(tgl), tglBulan(z)].join(", ") : hari.map((d) => tglBulan(d)).join(", ")}`;
-  return `Pesanan ${satuBulan ? `${tgl(a)}–${tglBulan(z)}` : `${tglBulan(a)} – ${tglBulan(z)}`} · ${hari.length} hari`;
+  if (hari.length <= 3) return `${satuBulan ? [...hari.slice(0, -1).map(tgl), tglBulan(z)].join(", ") : hari.map((d) => tglBulan(d)).join(", ")}`;
+  return `${satuBulan ? `${tgl(a)}–${tglBulan(z)}` : `${tglBulan(a)} – ${tglBulan(z)}`} · ${hari.length} hari`;
 }
 
 /** Nama lengkap, lalu makin pendek per KATA utuh: "Acelynn Agatha Lie Wijayakusuma" → "Acelynn Agatha Lie…" → "Acelynn Agatha…" → "Acelynn…" */
