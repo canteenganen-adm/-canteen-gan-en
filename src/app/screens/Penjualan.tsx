@@ -75,7 +75,6 @@ export default function Penjualan({
     try { localStorage.setItem(kunciTgl, JSON.stringify({ hari: todayIso, tgl })); } catch { /* abaikan */ }
   };
   const isBackdate = txDate !== todayIso;
-  const perhatianTgl = isBackdate || isAkhirPekan(txDate);
   const kunciTanya = `ganen_tanya_tgl_${todayIso}`;
   /* Sabtu/Minggu: tanya "Catat untuk Jumat?" BARU saat menu pertama diketuk, bukan saat tab dibuka (pemilik 26 Des: "kalau cuma lihat-lihat, tidak bisa keluar").
      Ditutup tanpa menjawab = tidak ada yang dicatat, dan ditanya lagi pada ketukan menu berikutnya. */
@@ -295,6 +294,13 @@ export default function Penjualan({
   const grid3: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 };
   const tglPil = `${namaHari(txDate)}, ${parseInt(txDate.slice(8, 10), 10)} ${["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][parseInt(txDate.slice(5, 7), 10) - 1]}`;
   void isToday;
+  const pilihTgl = (
+    <input type="date" value={txDate} max={todayIso}
+      onChange={(e) => e.target.value && setTxDate(e.target.value)}
+      onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* sudah terbuka / tidak didukung */ } }}
+      aria-label="Tanggal transaksi"
+      style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }} />
+  );
 
   return (
     <div style={{ background: t.bg, color: t.text, height: "100%", position: "relative", display: "flex", flexDirection: "column" }}>
@@ -327,16 +333,18 @@ export default function Penjualan({
         {/* Judul + pil tanggal */}
         <div style={{ padding: "10px 20px 10px", flex: "none" }}>
           <div className="flex items-center justify-between" style={{ minHeight: 44 }}>
-            {/* Tanggal = subjudul yang bisa diketuk (pola Pre-order: tanggal + panah kecil). Di kanan HANYA satu tombol, dan hanya saat bukan hari ini. */}
+            {/* Hari ini: judul saja + ikon kalender. Susulan: tanggalnya WAJIB terlihat (uang bisa masuk hari yang salah), kanan "Hari ini". */}
             <div style={{ position: "relative", minWidth: 0 }}>
               <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>Penjualan</div>
-              <div className="flex items-center" style={{ gap: 3, marginTop: 1, fontSize: 14, fontWeight: perhatianTgl ? 700 : 500, color: perhatianTgl ? t.text : t.text2, whiteSpace: "nowrap" }}>{tglPil} <ChevronDown size={16} strokeWidth={2.2} style={{ flex: "none" }} /></div>
-              <input type="date" value={txDate} max={todayIso}
-                onChange={(e) => e.target.value && setTxDate(e.target.value)}
-                onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* sudah terbuka / tidak didukung */ } }}
-                aria-label="Tanggal transaksi"
-                style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }} />
+              {isBackdate && <div className="flex items-center" style={{ gap: 3, marginTop: 1, fontSize: 14, fontWeight: 700, whiteSpace: "nowrap" }}>{tglPil} <ChevronDown size={16} strokeWidth={2.2} style={{ flex: "none" }} /></div>}
+              {isBackdate && pilihTgl}
             </div>
+            {!isBackdate && (
+              <div style={{ position: "relative", flex: "none", width: 44, height: 44, marginRight: -11, display: "grid", placeItems: "center", color: t.text2 }}>
+                <Calendar size={22} strokeWidth={1.9} />
+                {pilihTgl}
+              </div>
+            )}
             {isBackdate && (
               <button onClick={() => setTxDate(todayIso)} aria-label="Kembali ke hari ini"
                 style={{ flex: "none", minHeight: 44, padding: 0, background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
