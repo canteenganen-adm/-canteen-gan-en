@@ -212,7 +212,7 @@ export default function TagihSatuSatu({
                     <>
                       <div className="flex items-baseline justify-between" style={{ padding: adaTung ? "14px 16px 6px" : "14px 16px", gap: 10 }}>
                         <span style={{ fontSize: 14.5, color: t.text2 }}>{tgl}</span>
-                        <span style={{ fontSize: adaTung ? 14.5 : 24, fontWeight: adaTung ? 600 : 800, letterSpacing: "-.02em", flex: "none", color: adaTung ? t.text2 : t.text }}>{rupiah(dasar)}</span>
+                        <span style={{ fontSize: adaTung ? 14.5 : 17, fontWeight: adaTung ? 600 : 700, flex: "none", color: adaTung ? t.text2 : t.text }}>{rupiah(dasar)}</span>
                       </div>
                       {adaTung && (
                         <>
@@ -225,7 +225,7 @@ export default function TagihSatuSatu({
                           <div aria-hidden="true" style={{ borderTop: `2px dashed ${t.border}`, margin: "6px 16px 0" }} />
                           <div className="flex items-baseline justify-between" style={{ padding: "12px 16px 16px" }}>
                             <span style={{ fontSize: 14.5, fontWeight: 600, color: t.text2 }}>Total</span>
-                            <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.02em" }}>{rupiah(dasar + (sertakan ? totalTunggakan : 0))}</span>
+                            <span style={{ fontSize: 17, fontWeight: 700 }}>{rupiah(dasar + (sertakan ? totalTunggakan : 0))}</span>
                           </div>
                         </>
                       )}

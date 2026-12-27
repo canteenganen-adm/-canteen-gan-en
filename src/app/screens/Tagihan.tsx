@@ -1222,7 +1222,7 @@ export default function Tagihan({
                   <GarisStruk />
                   <div className="flex items-baseline justify-between" style={{ padding: "14px 16px", gap: 10 }}>
                     <span style={{ fontSize: 14.5, color: t.text2 }}>{hari.length > 3 ? `${hari.length} hari` : hari.map((d) => tglBulan(d)).join(", ")}</span>
-                    <span style={{ flex: "none", fontSize: 24, fontWeight: 800, letterSpacing: "-.02em", color: t.text }}>{rupiah(gabung)}</span>
+                    <span style={{ flex: "none", fontSize: 17, fontWeight: 700, color: t.text }}>{rupiah(gabung)}</span>
                   </div>
                 </KertasTagihan>
               </div>
