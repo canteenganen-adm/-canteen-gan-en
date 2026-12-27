@@ -26,7 +26,7 @@ export default function KotakPesan({ teks, onUbah, isiSisa = false, gagal = fals
   const angka = (x: number) => x.toLocaleString("id-ID");
   const K = 2 * Math.PI * 7;
   return (
-    <div style={{ display: "flex", flexDirection: "column", ...(isiSisa ? { flex: "1 0 auto", minHeight: 195 } : {}) }}>
+    <div style={{ display: "flex", flexDirection: "column", ...(isiSisa ? { flex: "1 0 auto", minHeight: 160 } : {}) }}>
       <div className="flex items-center justify-between" style={{ gap: 10, padding: "0 2px", marginBottom: lebih || gagal ? 0 : 8 }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: t.text, lineHeight: 1.35 }}>Pesan tagihan</div>
         <div className="flex items-center" style={{ flex: "none", gap: 6, fontSize: 12.5, fontWeight: 500, color: t.text2 }}>

@@ -1195,32 +1195,31 @@ export default function Tagihan({
           <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
             <style>{`@keyframes ganen-wa-naik{from{transform:translateY(100%)}to{transform:none}}`}</style>
             <div onClick={() => setWaDraft(null)} style={{ position: "absolute", inset: 0, background: "rgba(42,40,32,.45)" }} />
-            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", padding: "10px 20px calc(28px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 12, animation: "ganen-wa-naik .3s cubic-bezier(.22,.8,.3,1)" }}>
+            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxWidth: 460, width: "100%", margin: "0 auto", height: "94%", maxHeight: 780, boxSizing: "border-box", padding: "10px 20px calc(20px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 12, animation: "ganen-wa-naik .3s cubic-bezier(.22,.8,.3,1)" }}>
               <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 999, background: t.border, margin: "0 auto" }} />
               <button onClick={() => setWaDraft(null)} aria-label="Tutup" style={{ position: "absolute", top: 10, right: 16, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={22} /></button>
 
-              {/* Sama persis dengan Tagih sekaligus (StrukTagihan): nama, jumlah kanan bawah, garis, pesan. */}
-              <div style={{ marginTop: 18 }}>
+              {/* Sama persis dengan Tagih sekaligus (StrukTagihan): nama + jumlah, jahitan, Gabung/Pisah, pesan; satu kertas, hanya isi pesan yang bergulir. */}
+              <div style={{ marginTop: 18, flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column" }}>
                 <KarcisTagihan warna={t.bg} latar={t.surface} kepala={<>
                   {anak.map((g, n) => <BarisAnak key={n} nama={g.customer.nama} kelas={g.customer.kelas || g.customer.tingkat || "-"} total={anak.length > 1 ? g.total : undefined} />)}
+                  <div className="flex items-baseline justify-between" style={{ padding: "2px 16px 12px", gap: 10 }}>
+                    <span style={{ fontSize: 14.5, color: t.text2 }}>{hari.length > 3 ? `${hari.length} hari` : hari.map((d) => tglBulan(d)).join(", ")}</span>
+                    <span style={{ flex: "none", fontSize: 17, fontWeight: 700, color: t.text }}>{rupiah(gabung)}</span>
+                  </div>
+                  </>}>
                   {waDraft.siblings.length > 0 && (() => {
                     const siapa = waDraft.siblings.length > 1 ? `${waDraft.siblings.length} anak` : toTitleCase(waDraft.siblings[0].customer.nama).trim().split(" ")[0];
                     return (
-                      <div style={{ padding: "0 16px 6px", marginTop: -4 }}>
+                      <div style={{ flex: "none", padding: "0 2px", marginBottom: 6 }}>
                         <AksiAnak kurang={!!waDraft.merged} tulisan={`${waDraft.merged ? "Pisah" : "Gabung"} ${siapa}`} onClick={toggleMergeWa}
                           label={`${waDraft.merged ? "Pisahkan" : "Gabung dengan"} ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}`} />
                       </div>
                     );
                   })()}
-                  </>}>
-                  <div className="flex items-baseline justify-between" style={{ padding: "14px 16px", gap: 10 }}>
-                    <span style={{ fontSize: 14.5, color: t.text2 }}>{hari.length > 3 ? `${hari.length} hari` : hari.map((d) => tglBulan(d)).join(", ")}</span>
-                    <span style={{ flex: "none", fontSize: 17, fontWeight: 700, color: t.text }}>{rupiah(gabung)}</span>
-                  </div>
+                  <KotakPesan teks={waDraft.text} onUbah={(text) => setWaDraft({ ...waDraft, text })} isiSisa />
                 </KarcisTagihan>
               </div>
-              <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}` }} />
-              <KotakPesan teks={waDraft.text} onUbah={(text) => setWaDraft({ ...waDraft, text })} />
 
               <div className="flex items-stretch" style={{ gap: 12 }}>
                 <button onClick={async () => { if (await salinTeks(waDraft.text)) setTersalin(true); else setToast("Gagal menyalin. Tekan lama pada teks lalu pilih Salin."); }} aria-label={tersalin ? "Tersalin" : "Salin pesan"}

@@ -179,7 +179,7 @@ export default function TagihSatuSatu({
         {!selesai && gs.length > 0 && (
           <>
             <div ref={gulirRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 20px 10px", display: "flex", flexDirection: "column" }}>
-              {/* Karcis tagihan: nama anak (titik gelap = ikut, pudar = tidak), baris Tambah anak, garis putus, lalu jumlah. */}
+              {/* Karcis tagihan: nama anak (titik gelap = ikut, pudar = tidak), jumlah; di bawah jahitan: Tambah anak lalu pesan. Satu kertas. */}
               <KarcisTagihan warna={t.surface} latar={t.bg} kepala={<>
                 {gs.map((g, gi) => {
                   const on = !tidak.has(gi);
@@ -193,21 +193,13 @@ export default function TagihSatuSatu({
                       ) : undefined} />
                   );
                 })}
-                <div className="flex items-center justify-between" style={{ padding: "0 16px 6px", marginTop: -4, gap: 10 }}>
-                  <AksiAnak tulisan="Tambah anak" onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} />
-                  {extras.length > 0 && (
-                    <AksiAnak kurang tulisan={`Pisah ${extras.length > 1 ? `${extras.length} anak` : extras[0].customer.nama.trim().split(" ")[0]}`} label={`Pisahkan ${extras.map((g) => g.customer.nama).join(", ")}`}
-                      onClick={() => { setExtras([]); setTidak((a) => new Set([...a].filter((n) => n < gs0.length))); }} />
-                  )}
-                </div>
-                </>}>
                 {(() => {
                   const dasar = gsAktif.reduce((n, g) => n + g.total, 0);
                   const tgl = (() => { const dd = [...new Set(gsAktif.flatMap((g) => g.txs.map(opDate)))].sort(); return dd.length > 3 ? `${dd.length} hari` : dd.map(tglPendek).join(", "); })();
                   const adaTung = tunggakan.length > 0;
                   return (
                     <>
-                      <div className="flex items-baseline justify-between" style={{ padding: adaTung ? "14px 16px 6px" : "14px 16px", gap: 10 }}>
+                      <div className="flex items-baseline justify-between" style={{ padding: adaTung ? "2px 16px 6px" : "2px 16px 12px", gap: 10 }}>
                         <span style={{ fontSize: 14.5, color: t.text2 }}>{tgl}</span>
                         <span style={{ fontSize: adaTung ? 14.5 : 17, fontWeight: adaTung ? 600 : 700, flex: "none", color: adaTung ? t.text2 : t.text }}>{rupiah(dasar)}</span>
                       </div>
@@ -252,9 +244,16 @@ export default function TagihSatuSatu({
                     <span style={{ flex: 1, minWidth: 0 }}>Sudah ditagih {tglBulan(tglTagihTerakhir, true)}</span>
                   </div>
                 )}
-              </KarcisTagihan>
-              <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}`, margin: "14px 0 12px" }} />
+                </>}>
+                <div className="flex items-center justify-between" style={{ flex: "none", padding: "0 2px", marginBottom: 6, gap: 10 }}>
+                  <AksiAnak tulisan="Tambah anak" onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} />
+                  {extras.length > 0 && (
+                    <AksiAnak kurang tulisan={`Pisah ${extras.length > 1 ? `${extras.length} anak` : extras[0].customer.nama.trim().split(" ")[0]}`} label={`Pisahkan ${extras.map((g) => g.customer.nama).join(", ")}`}
+                      onClick={() => { setExtras([]); setTidak((a) => new Set([...a].filter((n) => n < gs0.length))); }} />
+                  )}
+                </div>
               <KotakPesan key={i} teks={pesan} onUbah={setTeks} isiSisa gagal={gagalSalin} />
+              </KarcisTagihan>
             </div>
 
             {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, tinggal ditempel. */}
