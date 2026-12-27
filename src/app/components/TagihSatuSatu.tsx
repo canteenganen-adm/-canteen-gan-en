@@ -3,7 +3,7 @@ import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, C
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import IkonDitagih from "./IkonDitagih";
 import KotakPesan from "./KotakPesan";
-import { AksiAnak, BarisAnak, GarisStruk, KertasTagihan, PanduTempel } from "./StrukTagihan";
+import { AksiAnak, BarisAnak, KarcisTagihan } from "./StrukTagihan";
 import { t, STRUK_MONO } from "../../lib/theme";
 import { tglBulan, rupiah } from "../../lib/format";
 import { mondayOf, isAkhirPekan, namaHari, labelPekan, sudahDitagih } from "../../lib/pekan";
@@ -45,8 +45,7 @@ export default function TagihSatuSatu({
   const [terkirim, setTerkirim] = useState(0);
   /** Indeks entri yang sudah dikirim (segmen bar progres). */
   const [kirimIdx, setKirimIdx] = useState<number[]>([]);
-  /** Pesan panjang: panduan menempel tampil dulu; ok = berhasil tersalin. */
-  const [pandu, setPandu] = useState<null | "ok" | "gagal">(null);
+  const [gagalSalin, setGagalSalin] = useState(false);
   const [lewat, setLewat] = useState(0);
   const [teks, setTeks] = useState<string | null>(null);
   const [tersalin, setTersalin] = useState(false);
@@ -133,15 +132,13 @@ export default function TagihSatuSatu({
   const maju = () => setI((n) => n + 1);
 
   const panjang = pesan.length > BATAS_LINK_WA;
-  /** Kirim WA: pesan SELALU disalin diam-diam; pendek = wa.me dengan teks; panjang = panduan menempel dulu, lalu chat kosong. */
+  /** Kirim WA: pesan SELALU disalin diam-diam; pendek = wa.me dengan teks; panjang = chat kosong, tinggal ditempel (caranya tertulis di KotakPesan). */
   const kirim = async () => {
     if (!wa || !gsAktif.length) return;
     const ok = await salinTeks(pesan);
-    if (panjang) { setPandu(ok ? "ok" : "gagal"); return; }
-    bukaWA(true);
-  };
-  const bukaWA = (isi: boolean) => {
-    window.open(`https://wa.me/${wa}${isi ? `?text=${encodeURIComponent(pesan)}` : ""}`, "_blank");
+    if (panjang && !ok) { setGagalSalin(true); return; }
+    setGagalSalin(false);
+    window.open(`https://wa.me/${wa}${!panjang ? `?text=${encodeURIComponent(pesan)}` : ""}`, "_blank");
     onKirim(ids);
     setTerkirimIds((a) => new Set([...a, ...ids]));
     const tinggal = gs.filter((_, n) => tidak.has(n));
@@ -182,8 +179,8 @@ export default function TagihSatuSatu({
         {!selesai && gs.length > 0 && (
           <>
             <div ref={gulirRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 20px 10px", display: "flex", flexDirection: "column" }}>
-              {/* Struk tagihan: nama anak (titik gelap = ikut, pudar = tidak), baris Tambah anak, garis putus, lalu jumlah. */}
-              <KertasTagihan warna={t.surface}>
+              {/* Karcis tagihan: nama anak (titik gelap = ikut, pudar = tidak), baris Tambah anak, garis putus, lalu jumlah. */}
+              <KarcisTagihan warna={t.surface} latar={t.bg} kepala={<>
                 {gs.map((g, gi) => {
                   const on = !tidak.has(gi);
                   return (
@@ -203,7 +200,7 @@ export default function TagihSatuSatu({
                       onClick={() => { setExtras([]); setTidak((a) => new Set([...a].filter((n) => n < gs0.length))); }} />
                   )}
                 </div>
-                <GarisStruk />
+                </>}>
                 {(() => {
                   const dasar = gsAktif.reduce((n, g) => n + g.total, 0);
                   const tgl = (() => { const dd = [...new Set(gsAktif.flatMap((g) => g.txs.map(opDate)))].sort(); return dd.length > 3 ? `${dd.length} hari` : dd.map(tglPendek).join(", "); })();
@@ -255,21 +252,19 @@ export default function TagihSatuSatu({
                     <span style={{ flex: 1, minWidth: 0 }}>Sudah ditagih {tglBulan(tglTagihTerakhir, true)}</span>
                   </div>
                 )}
-              </KertasTagihan>
+              </KarcisTagihan>
               <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}`, margin: "14px 0 12px" }} />
-              <KotakPesan key={i} teks={pesan} onUbah={setTeks} isiSisa />
+              <KotakPesan key={i} teks={pesan} onUbah={setTeks} isiSisa gagal={gagalSalin} />
             </div>
 
-            {pandu && <PanduTempel tersalin={pandu === "ok"} onTutup={() => setPandu(null)} onBuka={() => { setPandu(null); bukaWA(false); }} />}
-
-            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, lalu PanduTempel menjelaskan cara menempel. */}
+            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, tinggal ditempel. */}
             <div style={{ padding: "8px 20px calc(20px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
               <div className="flex items-center" style={{ gap: 10 }}>
                 <button onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} aria-label="Kembali" title="Kembali" className="flex items-center justify-center"
                   style={{ flex: "none", width: 48, height: 48, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: i === 0 ? "default" : "pointer", opacity: i === 0 ? 0.45 : 1 }}>
                   <ChevronLeft size={22} />
                 </button>
-                <button onClick={async () => { if (await salinTeks(pesan)) setTersalin(true); }} disabled={!gsAktif.length} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
+                <button onClick={async () => { const ok = await salinTeks(pesan); setGagalSalin(!ok); if (ok) setTersalin(true); }} disabled={!gsAktif.length} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
                   style={{ flex: "none", width: 82, height: 48, borderRadius: 14, border: "none", padding: 0, background: t.divider, color: tersalin ? t.successText : t.text, cursor: "pointer", opacity: gsAktif.length ? 1 : 0.45, fontFamily: "inherit", fontSize: 16, fontWeight: 700 }}>
                   {tersalin ? "Tersalin" : "Salin"}
                 </button>

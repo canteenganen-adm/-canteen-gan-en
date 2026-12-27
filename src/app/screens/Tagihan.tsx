@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import KotakPesan from "../components/KotakPesan";
-import { AksiAnak, BarisAnak, GarisStruk, KertasTagihan, PanduTempel } from "../components/StrukTagihan";
+import { AksiAnak, BarisAnak, KarcisTagihan } from "../components/StrukTagihan";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
@@ -639,19 +639,12 @@ export default function Tagihan({
       txIds: gs.flatMap((g) => g.txs.map((tx) => tx.id)),
     });
   };
-  /** Pesan panjang: panduan menempel tampil dulu, baru WhatsApp dibuka. */
-  const [pandu, setPandu] = useState<null | "ok" | "gagal">(null);
   const sendWA = async () => {
     if (!waDraft) return;
-    if (waDraft.text.length > BATAS_LINK_WA) {
-      setPandu((await salinTeks(waDraft.text)) ? "ok" : "gagal");
-      return;
-    }
-    bukaWA(true);
-  };
-  const bukaWA = (isi: boolean) => {
-    if (!waDraft) return;
-    window.open(`https://wa.me/${waDraft.wa}${isi ? `?text=${encodeURIComponent(waDraft.text)}` : ""}`, "_blank");
+    const panjang = waDraft.text.length > BATAS_LINK_WA;
+    // terlalu panjang untuk tautan: salin pesan LENGKAP, buka chat kosong, Mama menempel (caranya tertulis di KotakPesan)
+    if (panjang && !(await salinTeks(waDraft.text))) { setToast("Gagal menyalin. Tekan Salin lagi."); return; }
+    window.open(`https://wa.me/${waDraft.wa}${!panjang ? `?text=${encodeURIComponent(waDraft.text)}` : ""}`, "_blank");
     onMarkBilled(waDraft.txIds); // penanda "sudah ditagih" — sinkron antar gadget
     setWaDraft(null);
   };
@@ -1208,7 +1201,7 @@ export default function Tagihan({
 
               {/* Sama persis dengan Tagih sekaligus (StrukTagihan): nama, jumlah kanan bawah, garis, pesan. */}
               <div style={{ marginTop: 18 }}>
-                <KertasTagihan warna={t.bg}>
+                <KarcisTagihan warna={t.bg} latar={t.surface} kepala={<>
                   {anak.map((g, n) => <BarisAnak key={n} nama={g.customer.nama} kelas={g.customer.kelas || g.customer.tingkat || "-"} total={anak.length > 1 ? g.total : undefined} />)}
                   {waDraft.siblings.length > 0 && (() => {
                     const siapa = waDraft.siblings.length > 1 ? `${waDraft.siblings.length} anak` : toTitleCase(waDraft.siblings[0].customer.nama).trim().split(" ")[0];
@@ -1219,16 +1212,15 @@ export default function Tagihan({
                       </div>
                     );
                   })()}
-                  <GarisStruk />
+                  </>}>
                   <div className="flex items-baseline justify-between" style={{ padding: "14px 16px", gap: 10 }}>
                     <span style={{ fontSize: 14.5, color: t.text2 }}>{hari.length > 3 ? `${hari.length} hari` : hari.map((d) => tglBulan(d)).join(", ")}</span>
                     <span style={{ flex: "none", fontSize: 17, fontWeight: 700, color: t.text }}>{rupiah(gabung)}</span>
                   </div>
-                </KertasTagihan>
+                </KarcisTagihan>
               </div>
               <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}` }} />
               <KotakPesan teks={waDraft.text} onUbah={(text) => setWaDraft({ ...waDraft, text })} />
-              {pandu && <PanduTempel tersalin={pandu === "ok"} onTutup={() => setPandu(null)} onBuka={() => { setPandu(null); bukaWA(false); }} />}
 
               <div className="flex items-stretch" style={{ gap: 12 }}>
                 <button onClick={async () => { if (await salinTeks(waDraft.text)) setTersalin(true); else setToast("Gagal menyalin. Tekan lama pada teks lalu pilih Salin."); }} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
