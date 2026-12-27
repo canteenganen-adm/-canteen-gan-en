@@ -322,12 +322,12 @@ export default function TagihSatuSatu({
             <div style={{ maxWidth: 460, width: "100%", margin: "0 auto", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
               <div className="flex items-center justify-between" style={{ padding: "20px 20px 8px", minHeight: 70 }}>
                 <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.02em" }}>{modeTambah ? "Tambah anak" : "Siapa dulu?"}</div>
-                <button onClick={() => { setDaftar(false); setModeTambah(false); }} aria-label="Tutup daftar" className="flex items-center gap-1"
-                  style={{ height: 44, padding: "0 14px", borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text2, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
-                  <X size={17} /> Tutup
+                <button onClick={() => { setDaftar(false); setModeTambah(false); }} aria-label="Tutup daftar" className="flex items-center justify-center"
+                  style={{ width: 44, height: 44, marginRight: -12, border: "none", background: "transparent", color: t.text, cursor: "pointer" }}>
+                  <X size={23} />
                 </button>
               </div>
-              <div className="flex items-center gap-2" style={{ margin: "0 20px 8px", background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: 12, padding: "0 12px", height: 44 }}>
+              <div className="flex items-center gap-2" style={{ margin: "0 20px 8px", background: t.surface, borderRadius: 12, padding: "0 12px", height: 44 }}>
                 <Search size={18} color={t.text2} style={{ flex: "none" }} />
                 <input value={cariNama} onChange={(e) => setCariNama(e.target.value)} placeholder="Cari nama…"
                   style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
@@ -343,7 +343,7 @@ export default function TagihSatuSatu({
                       style={{ width: "100%", minHeight: 58, padding: "6px 2px", gap: 10, background: "transparent", border: "none", borderBottom: `1px solid ${t.divider}`, textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: t.text }}>
                       <span style={{ minWidth: 0, lineHeight: 1.35 }}>
                         <span style={{ display: "block", fontSize: 16.5, fontWeight: 600 }}>{gsx.map((g) => g.customer.nama).join(" + ")}</span>
-                        <span style={{ display: "block", fontSize: 13, color: t.text2, fontFamily: STRUK_MONO }}>{gsx[0].customer.kelas || gsx[0].customer.tingkat || "-"}</span>
+                        <span style={{ display: "block", fontSize: 12.5, fontWeight: 400, color: t.text2, fontFamily: STRUK_MONO }}>{gsx.map((g) => g.customer.kelas || g.customer.tingkat || "-").join(" + ")}</span>
                       </span>
                       <span className="flex items-center gap-2" style={{ flex: "none" }}>
                         <span style={{ fontSize: 16, fontWeight: 600 }}>{rupiah(gsx.reduce((s, g) => s + g.total, 0))}</span>

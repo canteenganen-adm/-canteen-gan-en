@@ -804,7 +804,7 @@ function Panci({ keadaan }: { keadaan: "diam" | "masak" | "matang" }) {
       <path d="M4 18v6a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6Z" fill={keadaan === "matang" ? t.successBg : t.primaryLight} style={{ transition: "fill .3s" }} />
       <path d="M2 18h20" />
       <g style={{ transformOrigin: "4px 18px", transform: `rotate(${keadaan === "matang" ? -24 : 0}deg)`, transition: keadaan === "masak" ? undefined : "transform .35s ease", animation: keadaan === "masak" ? "ganen-tutup-panci 1.4s ease-in-out forwards" : undefined }}>
-        <path d="M5 17.5c0-3.4 3-5.5 7-5.5s7 2.1 7 5.5Z" fill={t.bg} /><path d="M12 12v-1.4" />
+        <path d="M5 17.5c0-3.4 3-5.5 7-5.5s7 2.1 7 5.5Z" fill={keadaan === "matang" ? t.successBg : t.primaryLight} style={{ transition: "fill .3s" }} /><path d="M12 12v-1.4" />
       </g>
       <g style={{ transform: `translateX(${gerak ? 4 : 0}px)`, transition: "transform .3s ease" }}>
         {[8, 12, 16].map((x, i) => (
