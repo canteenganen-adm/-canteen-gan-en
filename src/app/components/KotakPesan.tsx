@@ -39,8 +39,8 @@ export default function KotakPesan({ teks, onUbah, gagal = false }: { teks: stri
         <textarea ref={ref} className="pesan-gulir" value={teks} onChange={(e) => onUbah(e.target.value)} onScroll={cek} rows={1} aria-label="Isi pesan"
           style={{ display: "block", width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "none", lineHeight: 1.5, boxSizing: "border-box" }} />
         {batang && (
-          <div aria-hidden="true" data-batang style={{ position: "absolute", right: 5, top: 14, bottom: 14, width: 5, borderRadius: 3, background: t.border, pointerEvents: "none" }}>
-            <div style={{ position: "absolute", left: 0, width: 5, borderRadius: 3, background: "#A59B80", top: `${batang.atas}%`, height: `${batang.tinggi}%` }} />
+          <div aria-hidden="true" data-batang style={{ position: "absolute", right: 5, top: 14, bottom: 14, width: 4, pointerEvents: "none" }}>
+            <div style={{ position: "absolute", left: 0, width: 4, borderRadius: 2, background: "#8A8579", top: `${batang.atas}%`, height: `${batang.tinggi}%` }} />
           </div>
         )}
       </div>
