@@ -3,6 +3,12 @@
 export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
+  { tgl: "2026-12-28", butir: [
+    "Kantin: tampilan baru. Uang bulan ini langsung terlihat di atas. Usap kartunya untuk melihat bulan lain, atau ketuk nama bulannya.",
+    "Kantin: ada sepuluh tampilan yang bisa dipilih. Ketuk ikon orang di kanan atas, lalu Tampilan.",
+    "Kantin: Rincian berisi uang masuk per hari yang digeser, dan tombol unduh PDF dan Excel. Bulan yang belum selesai juga bisa diunduh.",
+    "Kantin: Tong Sampah sekarang bernama Sampah. Nama kantin dan nomor WA diubah lewat ikon orang di kanan atas.",
+  ] },
   { tgl: "2026-12-27", butir: [
     "Tagih: tampilannya sekarang seperti chat WA: nama lengkap, kelas, tanggal pesanan, dan jumlah di atas, pesan di bawahnya, lebih lebar, nama yang sangat panjang disingkat jadi satu baris, dan sama untuk satu anak maupun banyak anak. Yang digulir hanya isi pesannya. Kalau pesannya panjang, muncul saran untuk salin ke WA.",
     "Tagih: menggabung dan memisah anak sekarang dengan tombol + dan −, misalnya + Alice atau − Alice. Kalau Alice dipisah, halamannya langsung muncul sesudah saudaranya.",

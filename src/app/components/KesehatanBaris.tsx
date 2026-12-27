@@ -25,6 +25,7 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
   const sudahDicek = (m: Masalah) => ok.includes(kunciMasalah(m));
   const ganti = (m: Masalah) => setOk((prev) => { const k = kunciMasalah(m); const n = prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]; simpanOk(n); return n; });
   const baik = perlu === 0;
+  if (baik && !buka) return null; // hanya muncul bila ada yang perlu dicek (28 Des)
 
   return (
     <>

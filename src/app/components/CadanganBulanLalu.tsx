@@ -20,7 +20,7 @@ export default function CadanganBulanLalu() {
   const unduh = async () => {
     setBusy(true); setErr(false);
     try {
-      const { unduhExcelBulan } = await import("../screens/Laporan");
+      const { unduhExcelBulan } = await import("../../lib/unduhLaporan");
       await unduhExcelBulan(y, m); // menandai bulan ini selesai sendiri
       setBaruSaja(true);
       setTimeout(() => setSelesai(true), 4000);

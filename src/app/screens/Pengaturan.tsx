@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Store, Printer, MessageCircle, Info, X, Check, Plus, Trash2, Pencil,
   Search, Ellipsis, ChevronRight, ChevronDown, ChevronUp, Clock, GraduationCap, Landmark,
-  Link2, Copy, Share2, BookOpen, ChartColumn, History, UserRound, Utensils, ShoppingCart,
+  Link2, Copy, Share2, BookOpen, History, UserRound,
 } from "lucide-react";
 import CatatanPerubahan from "./CatatanPerubahan";
 import PilihNama from "../components/PilihNama";
@@ -12,7 +12,9 @@ import KepalaSub, { TombolTutup } from "../components/KepalaSub";
 import RailKategori from "../components/RailKategori";
 import AkunSheet from "../components/AkunSheet";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
-import { fetchMasukBulan } from "../../lib/canteenApi";
+import { fetchRingkasBulan, type RingkasBulan } from "../../lib/canteenApi";
+import KantinAtas, { bacaGaya, simpanGaya, KREM, OAT, BEIGE, type Ym } from "../components/KantinAtas";
+import { Lembar, PilihBulan, PilihGaya, RincianBulan } from "../components/LembarKantin";
 import CadanganBulanLalu from "../components/CadanganBulanLalu";
 import { uid, rupiah, serviceDateLabel } from "../../lib/format";
 import { BERITA_KUNCI, rakitBerita, uraiBerita } from "../../lib/waTemplate";
@@ -29,13 +31,20 @@ const CONTOH_CETAK: GrupCetak[] = [
 import type { CanteenSettings, Kelas, MenuItem, Transaction, TransactionCustomer, PickupSchedule } from "../../types";
 
 /* ============================================================
-   PENGATURAN — Canteen Gan En  (tab Kantin: profil, Laporan, ubin pengaturan, Catatan, Pengguna)
+   PENGATURAN — Canteen Gan En  (tab Kantin: sapaan, uang per bulan, fitur, Akun)
    HANYA config jarang berubah — Nama Kantin, Printer, WhatsApp,
    Daftar Kelas (per Tingkat), Edit Pesanan, Backup, Tentang.
    ============================================================ */
 
 const KELAS_TINGKAT = TINGKAT_LIST.filter((tg) => tg !== NO_KELAS_TINGKAT);
 const MIN_WA = 10;
+/** Bulan pertama yang bisa dibuka (data aplikasi mulai 2026). */
+const AWAL_DATA: Ym = { y: 2026, m: 0 };
+/** Emoji sapaan = emoji yang ditulis pemilik di Penutup tagihan WA (wajah tersenyum didahulukan); tidak ada → senyum biasa. */
+const senyumPenutup = (penutup: string) => {
+  const semua = (penutup || "").match(/\p{Extended_Pictographic}(?:\u{FE0F}|[\u{1F3FB}-\u{1F3FF}])*/gu) ?? [];
+  return semua.find((e) => /[\u{1F600}-\u{1F64A}\u{1F917}\u{1F970}\u{263A}]/u.test(e)) ?? semua[semua.length - 1] ?? "😊";
+};
 const BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 const BLN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
@@ -50,7 +59,6 @@ export default function Pengaturan({
   onPatchKelas,
   onRemoveKelas,
   onClose: _onClose,
-  onOpenLaporan,
   transactions,
   menus,
   pickupPresets,
@@ -73,7 +81,6 @@ export default function Pengaturan({
   onPatchKelas: (id: string, fields: Partial<Kelas>) => void;
   onRemoveKelas: (id: string) => void;
   onClose?: () => void;
-  onOpenLaporan: () => void;
   transactions: Transaction[];
   menus: MenuItem[];
   pickupPresets: string[];
@@ -95,16 +102,26 @@ export default function Pengaturan({
   const [tesCetak, setTesCetak] = useState(false);
   const [tagihanOpen, setTagihanOpen] = useState(false);
   const [panduanOpen, setPanduanOpen] = useState(false);
-  /* Ringkasan kartu Laporan: bulan ini (Lunas) + bulan lalu untuk persen naik/turun */
-  const [ringkas, setRingkas] = useState<{ masuk: number; po: number; pj: number; prev: number } | null>(null);
+  /* Uang per bulan (tab Kantin): bulan yang dilihat + bulan sebelumnya untuk persen; disimpan per bulan selama layar terbuka */
+  const nowWib = new Date(Date.now() + 7 * 3_600_000);
+  const kini: Ym = { y: nowWib.getUTCFullYear(), m: nowWib.getUTCMonth() };
+  const tglKini = nowWib.getUTCDate();
+  const [ym, setYm] = useState<Ym>(kini);
+  const [bulanData, setBulanData] = useState<Record<string, RingkasBulan>>({});
+  const [bulanGagal, setBulanGagal] = useState(false);
+  const [cobaLagi, setCobaLagi] = useState(0);
+  const kunciBln = (a: Ym) => `${a.y}-${a.m}`;
+  const lalu: Ym = ym.m === 0 ? { y: ym.y - 1, m: 11 } : { y: ym.y, m: ym.m - 1 };
   useEffect(() => {
-    const n = new Date(Date.now() + 7 * 3_600_000);
-    const y = n.getUTCFullYear(), m = n.getUTCMonth();
-    const py = m === 0 ? y - 1 : y, pm = m === 0 ? 11 : m - 1;
-    Promise.all([fetchMasukBulan(y, m), fetchMasukBulan(py, pm, n.getUTCDate())])
-      .then(([a, b]) => setRingkas({ masuk: a.masuk, po: a.po, pj: a.pj, prev: b.masuk }))
-      .catch(() => {});
-  }, []);
+    let batal = false; setBulanGagal(false);
+    [ym, lalu].filter((a) => !bulanData[kunciBln(a)]).forEach((a, i) => fetchRingkasBulan(a.y, a.m)
+      .then((d) => { if (!batal) setBulanData((x) => ({ ...x, [kunciBln(a)]: d })); })
+      .catch(() => { if (!batal && i === 0 && a === ym) setBulanGagal(true); }));
+    return () => { batal = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ym.y, ym.m, cobaLagi]);
+  const [gaya, setGaya] = useState(bacaGaya);
+  const [lembar, setLembar] = useState<"bulan" | "rincian" | "gaya" | "akun" | null>(null);
 
   // --- Daftar Kelas state ---
   const [tingkatFilter, setTingkatFilter] = useState(KELAS_TINGKAT[0]);
@@ -768,64 +785,89 @@ export default function Pengaturan({
     );
   }
 
-  /* ===== VIEW: Kantin (halaman utama — profil, Laporan, kartu pengaturan) ===== */
-  const bulanIni = (() => { const n = new Date(Date.now() + 7 * 3_600_000); return `${BULAN_PANJANG[n.getUTCMonth()]} ${n.getUTCFullYear()}`; })();
-  const hariIni = new Date(Date.now() + 7 * 3_600_000).getUTCDate();
-  const bulanLaluPendek = BLN[(new Date(Date.now() + 7 * 3_600_000).getUTCMonth() + 11) % 12];
-  const persen = ringkas && ringkas.prev > 0 ? Math.round(((ringkas.masuk - ringkas.prev) / ringkas.prev) * 100) : null;
-  const totalSumber = ringkas ? ringkas.po + ringkas.pj : 0;
+  /* ===== VIEW: Kantin (halaman utama: sapaan, uang per bulan, fitur) ===== */
+  const dataIni = bulanData[kunciBln(ym)] ?? null, dataLalu = bulanData[kunciBln(lalu)] ?? null;
+  const berjalan = ym.y === kini.y && ym.m === kini.m;
+  /* Bulan berjalan dibandingkan dengan tanggal yang SAMA bulan lalu, bukan sebulan penuh */
+  const masukLalu = dataLalu ? dataLalu.hari.reduce((n, h) => n + (!berjalan || Number(h.tgl.slice(8)) <= tglKini ? h.po + h.pj : 0), 0) : 0;
+  const angkaBulan = dataIni ? {
+    po: dataIni.po, pj: dataIni.pj, belum: dataIni.belum,
+    persen: masukLalu > 0 ? Math.round(((dataIni.po + dataIni.pj - masukLalu) / masukLalu) * 100) : null,
+    dari: berjalan ? `1–${tglKini} ${BULAN_PANJANG[lalu.m]}` : BULAN_PANJANG[lalu.m],
+  } : null;
+  const nama = namaUntukHeader();
+  const ubin = (Ic: typeof Pencil, label: string, onClick: () => void, besar?: boolean) => (
+    <button onClick={onClick} aria-label={label}
+      style={{ border: "none", borderRadius: 24, background: besar ? KREM : OAT, color: t.text, fontFamily: "inherit", fontSize: 16, fontWeight: 600, cursor: "pointer", padding: besar ? "17px 18px" : "0 12px",
+        display: "flex", ...(besar ? { gridRow: "span 2", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-start" } : { alignItems: "center", justifyContent: "center", gap: 10 }) }}>
+      <Ic size={besar ? 29 : 21} strokeWidth={1.9} />{label}
+    </button>
+  );
+  const kecil = (Ic: typeof Pencil, label: string, onClick: () => void, badge = 0) => (
+    <button onClick={onClick} aria-label={label + (badge ? `, ${badge} isi` : "")}
+      style={{ flex: 1, minWidth: 0, height: 76, border: "none", background: "transparent", color: t.text, fontFamily: "inherit", fontSize: 14.5, fontWeight: 600, cursor: "pointer", padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5 }}>
+      <span style={{ position: "relative", display: "grid" }}><Ic size={21} strokeWidth={1.9} />
+        {badge > 0 && <span style={{ position: "absolute", left: 13, top: -9, minWidth: 20, height: 20, padding: "0 5px", boxSizing: "border-box", borderRadius: 999, background: t.error, color: "#fff", fontSize: 12, fontWeight: 800, display: "grid", placeItems: "center" }}>{badge}</span>}
+      </span>{label}
+    </button>
+  );
+  const barisAkun = (label: string, isi: string, onClick: () => void) => (
+    <button onClick={onClick} className="flex items-center" style={{ width: "100%", minHeight: 60, gap: 10, border: "none", borderRadius: 18, background: BEIGE, color: t.text, fontFamily: "inherit", textAlign: "left", cursor: "pointer", padding: "0 14px 0 18px" }}>
+      <span style={{ flex: "none", fontSize: 16, fontWeight: 600 }}>{label}</span>
+      <span style={{ flex: 1, minWidth: 0, textAlign: "right", fontSize: 15, color: t.text2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{isi}</span>
+      <ChevronRight size={18} color={t.text2} style={{ flex: "none" }} />
+    </button>
+  );
   return (
     <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
-      <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 60px" }}>
-
-        <div className="flex items-center justify-between gap-3" style={{ padding: "10px 20px 14px", minHeight: 44 + 22 }}>
-          {/* Nama kantin = judul halaman (tidak ada lagi tulisan "Kantin" + blok profil yang mengulang nama) */}
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{settings.namaKantin || "Kantin"}</div>
-            <div style={{ fontSize: 14, color: t.text2, marginTop: 2 }}>{settings.whatsapp || "Nomor WhatsApp"}</div>
-          </div>
-          <button onClick={() => setProfilOpen(true)} aria-label="Ubah nama dan nomor WhatsApp"
-            style={{ width: 44, height: 44, border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center", flex: "none", color: "#A59B80" }}>
-            <Pencil size={19} />
-          </button>
+      <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 40px" }}>
+        <div className="flex items-center justify-between" style={{ padding: "8px 10px 2px 20px" }}>
+          <div style={{ minWidth: 0, fontSize: 22, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.35, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Halo{nama ? `, ${nama}` : ""} {senyumPenutup(settings.waAkhir)}</div>
+          <button onClick={() => setLembar("akun")} aria-label="Akun" style={{ ...ikonPolos(t.text) }}><UserRound size={23} strokeWidth={1.9} /></button>
         </div>
 
-        <div style={{ padding: "0 20px" }}>
-          {/* Laporan: DUA BLOK berdampingan (pemilik 4 Nov: susunan "nomor 2" tanpa gaya karcis): kiri kuning pucat = Masuk + grafik mini 7 hari
-              (hari ini gelap), kanan krem = Pre-order dan Penjualan berikon. Seluruhnya satu tombol: ketuk = layar Laporan. */}
-          <button onClick={onOpenLaporan} aria-label="Buka Laporan" className="flex"
-            style={{ gap: 10, width: "100%", padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text, alignItems: "stretch" }}>
-            <div style={{ flex: "0 0 56%", minWidth: 0, background: t.primaryLight, borderRadius: 18, padding: "14px 16px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-              <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: ".08em", color: t.text2 }}>LUNAS · {BLN[new Date(Date.now() + 7 * 3_600_000).getUTCMonth()].toUpperCase()}</div>
-              <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.03em", margin: "4px 0 0", lineHeight: 1.1, whiteSpace: "nowrap" }}>{ringkas ? rpRingkas(ringkas.masuk) : "…"}</div>
-            </div>
-            <div style={{ flex: 1, minWidth: 0, background: t.surface, boxShadow: "0 1px 3px rgba(60,48,20,.08)", borderRadius: 18, padding: "14px 12px 14px 14px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 12, position: "relative" }}>
-              <SumberRingkas Ic={Utensils} warna={t.primaryLight} ikon={t.amberText} label="Pre-order" nilai={ringkas ? rpRingkas(ringkas.po) : "…"} />
-              <SumberRingkas Ic={ShoppingCart} warna={t.successBg} ikon={t.successText} label="Penjualan" nilai={ringkas ? rpRingkas(ringkas.pj) : "…"} />
-              <span style={{ position: "absolute", right: 8, top: 10, color: t.text2, display: "grid", placeItems: "center" }}><ChevronRight size={16} /></span>
-            </div>
-          </button>
+        <KantinAtas gaya={gaya} ym={ym} kini={kini} awal={AWAL_DATA} angka={angkaBulan} onYm={setYm} onPilihBulan={() => setLembar("bulan")} onRincian={() => setLembar("rincian")} />
+        {bulanGagal && (
+          <div className="flex items-center justify-between" style={{ padding: "2px 20px 6px", fontSize: 15, color: t.error }}>Gagal memuat. Periksa koneksi.
+            <button onClick={() => setCobaLagi((n) => n + 1)} style={{ height: 44, padding: "0 14px", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 15, fontWeight: 700, color: t.text, cursor: "pointer" }}>Coba lagi</button>
+          </div>
+        )}
 
-          {/* Perhatian: pengingat Excel + Kesehatan dalam SATU kartu, baris sejajar */}
-          <style>{`.baris-perhatian > * + * { border-top: 1px solid ${t.divider}; } .daftar-kantin > * + * { border-top: 1px solid ${t.divider}; }`}</style>
-          <div className="baris-perhatian" style={{ boxShadow: "0 1px 3px rgba(60,48,20,.08)", background: t.surface, borderRadius: 18, padding: "0 12px", marginTop: 12 }}>
+        <div style={{ padding: "4px 16px 0" }}>
+          {/* Perhatian: hanya muncul bila Excel bulan lalu belum diunduh atau ada yang perlu dicek */}
+          <style>{`.baris-perhatian:empty{display:none} .baris-perhatian > * + * { border-top: 1px solid ${BEIGE}; }`}</style>
+          <div className="baris-perhatian" style={{ background: OAT, borderRadius: 22, padding: "0 12px", marginBottom: 10 }}>
             <CadanganBulanLalu />
             <KesehatanBaris transactions={transactions} menus={menus} />
           </div>
 
-          {/* Daftar menu: satu kartu, baris setinggi sama, ikon sejajar */}
-          <div className="daftar-kantin" style={{ boxShadow: "0 1px 3px rgba(60,48,20,.08)", background: t.surface, borderRadius: 18, overflow: "hidden", marginTop: 12 }}>
-            <BarisMenu Ic={Pencil} label="Edit Pesanan" onClick={() => { setEditPesananOpen(true); setSearchQ(""); setEditingTx(null); }} />
-            <BarisMenu Ic={Trash2} label="Tong Sampah" badge={trashTransactions.length} onClick={() => { setTrashOpen(true); onLoadTrash(); }} />
-            <BarisMenu Ic={History} label="Catatan" onClick={() => setCatatanOpen(true)} />
-            <BarisMenu Ic={Clock} label="Waktu Ambil" onClick={() => { setWaktuAmbilOpen(true); setEditingPresetIdx(null); setNewPreset(""); }} />
-            <BarisMenu Ic={MessageCircle} label="Tagihan" onClick={() => setTagihanOpen(true)} />
-            <BarisMenu Ic={Printer} label="Printer" onClick={() => setPrinterOpen(true)} />
-            <BarisMenu Ic={BookOpen} label="Panduan" onClick={() => setPanduanOpen(true)} />
-            <BarisMenu Ic={UserRound} label={WAJIB_LOGIN ? `Akun · ${namaUntukHeader() || "—"}` : `Pengguna · ${namaUntukHeader() || "belum dipilih"}`} onClick={() => (WAJIB_LOGIN ? setAkunOpen(true) : setGantiNama(true))} />
+          {/* Fitur: urutan pemilik 28 Des. Atas: Catatan (besar), Panduan, Edit. Bawah: Waktu Ambil, Tagihan, Printer, Sampah. */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "68px 68px", gap: 10 }}>
+            {ubin(History, "Catatan", () => setCatatanOpen(true), true)}
+            {ubin(BookOpen, "Panduan", () => setPanduanOpen(true))}
+            {ubin(Pencil, "Edit Pesanan", () => { setEditPesananOpen(true); setSearchQ(""); setEditingTx(null); })}
+          </div>
+          <div style={{ display: "flex", background: OAT, borderRadius: 24, marginTop: 10, padding: "0 4px" }}>
+            {kecil(Clock, "Waktu Ambil", () => { setWaktuAmbilOpen(true); setEditingPresetIdx(null); setNewPreset(""); })}
+            {kecil(MessageCircle, "Tagihan", () => setTagihanOpen(true))}
+            {kecil(Printer, "Printer", () => setPrinterOpen(true))}
+            {kecil(Trash2, "Sampah", () => { setTrashOpen(true); onLoadTrash(); }, trashTransactions.length)}
           </div>
         </div>
       </div>
+
+      {lembar === "bulan" && <PilihBulan ym={ym} kini={kini} awal={AWAL_DATA} onPilih={setYm} onClose={() => setLembar(null)} />}
+      {lembar === "rincian" && <RincianBulan ym={ym} data={dataIni} hariIni={nowWib.toISOString().slice(0, 10)} onClose={() => setLembar(null)} />}
+      {lembar === "gaya" && <PilihGaya gaya={gaya} onPilih={(g) => { setGaya(g); simpanGaya(g); }} onClose={() => setLembar(null)} />}
+      {lembar === "akun" && (
+        <Lembar judul="Akun" onClose={() => setLembar(null)}>
+          <div style={{ display: "grid", gap: 8, padding: "0 16px" }}>
+            {barisAkun("Tampilan", gaya, () => setLembar("gaya"))}
+            {barisAkun("Kantin", settings.namaKantin || "Nama dan nomor WA", () => { setLembar(null); setProfilOpen(true); })}
+            {barisAkun(WAJIB_LOGIN ? "Masuk sebagai" : "Pengguna", nama || "belum dipilih", () => { setLembar(null); if (WAJIB_LOGIN) setAkunOpen(true); else setGantiNama(true); })}
+          </div>
+        </Lembar>
+      )}
       {akunOpen && <AkunSheet onClose={() => setAkunOpen(false)} />}
       {gantiNama && <PilihNama bisaTutup onDone={() => { setGantiNama(false); segarNama((n) => n + 1); }} />}
 
@@ -876,36 +918,6 @@ export default function Pengaturan({
     </div>
   );
 }
-
-/* Menu Kantin: ubin yang MENGISI kolom (tepi kiri-kanan sejajar kartu Laporan di atasnya), isi kuning pucat + sudut 20 sama dengan kartu besar; ikon di atas, nama di bawah, lencana angka opsional. */
-/** Satu sumber di blok kanan: ikon dalam kotak lembut, label kecil di atas jumlah. */
-function SumberRingkas({ Ic, label, nilai, warna, ikon }: { Ic: React.ComponentType<{ size?: number }>; label: string; nilai: string; warna: string; ikon: string }) {
-  return (
-    <div className="flex items-center gap-2" style={{ minWidth: 0 }}>
-      <span style={{ width: 34, height: 34, borderRadius: 11, background: warna, display: "grid", placeItems: "center", flex: "none", color: ikon }}><Ic size={18} /></span>
-      <span style={{ minWidth: 0 }}>
-        <span style={{ display: "block", fontSize: 11.5, color: t.text2, fontWeight: 600 }}>{label}</span>
-        <span style={{ display: "block", fontSize: 15.5, fontWeight: 700, letterSpacing: "-.02em", whiteSpace: "nowrap" }}>{nilai}</span>
-      </span>
-    </div>
-  );
-}
-
-/** Satu baris daftar menu Kantin: ikon (24px) · nama · lencana merah bila ada isi · panah. Tinggi sama untuk semua baris. */
-function BarisMenu({ Ic, label, onClick, badge }: { Ic: React.ComponentType<{ size?: number }>; label: string; onClick: () => void; badge?: number }) {
-  return (
-    <button onClick={onClick} aria-label={label + (badge ? `, ${badge} isi` : "")} className="flex items-center gap-3"
-      style={{ width: "100%", minHeight: 56, padding: "0 14px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
-      <span style={{ width: 24, display: "grid", placeItems: "center", flex: "none" }}><Ic size={20} /></span>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600 }}>{label}</span>
-      {!!badge && <span style={{ minWidth: 22, height: 22, padding: "0 6px", boxSizing: "border-box", borderRadius: 999, background: t.error, color: "#fff", fontSize: 12.5, fontWeight: 800, display: "grid", placeItems: "center" }}>{badge}</span>}
-      <ChevronRight size={17} color={t.text2} />
-    </button>
-  );
-}
-
-/** Rupiah ringkas untuk kartu Laporan: Rp29,8 jt / Rp950 rb. */
-const rpRingkas = (n: number) => n >= 1_000_000 ? `Rp${(n / 1_000_000).toFixed(1).replace(".", ",")} jt` : n >= 1000 ? `Rp${Math.round(n / 1000)} rb` : `Rp${n}`;
 
 /* ---- styles ---- */
 const ic: React.CSSProperties = {

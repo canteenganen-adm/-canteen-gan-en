@@ -28,7 +28,6 @@ import PreOrderParentBaru from "./screens/PreOrderParentBaru";
 /** Halaman pesan orang tua: bawaan = desain LAMA (permintaan Mama 9 Nov) + laman masuk panda; desain baru dikembangkan lewat VITE_PO_BARU=1 (tidak dibuka untuk umum). */
 const PreOrderParent = import.meta.env.VITE_PO_BARU === "1" ? PreOrderParentBaru : PreOrderParentLama;
 import Pengaturan from "./screens/Pengaturan";
-import Laporan from "./screens/Laporan";
 import BackToTop from "./components/BackToTop";
 import PilihNama from "./components/PilihNama";
 import { bacaSiapa } from "../lib/siapa";
@@ -843,7 +842,6 @@ function PitaKoneksi({ offlineSejak, antre, tersambung }: { offlineSejak: string
 
 function MainShell({ store }: { store: CanteenStore }) {
   const [tab, setTab] = useState<Tab>("preorder");
-  const [laporanOpen, setLaporanOpen] = useState(false);
   /* Tanggal yang DIPILIH Mama (null = ikut tanggal bawaan/sesi). Disimpan DI SINI, bukan di dalam tab, supaya
      tidak "balik sendiri" ke hari ini saat pindah tab Pre-order ⇄ Menu atau saat data dimuat ulang realtime.
      Direset hanya kalau tanggal SESI diganti. */
@@ -972,10 +970,8 @@ function MainShell({ store }: { store: CanteenStore }) {
             onMuatRiwayatLama={store.muatRiwayatLama}
           />
         </div>
-        {/* Kantin = profil + Laporan + pengaturan (satu pintu). Laporan dibuka di dalamnya dengan tombol kembali. */}
-        {tab === "kantin" && (laporanOpen ? (
-          <Laporan pickupSchedules={store.pickupSchedules} onBack={() => { setLaporanOpen(false); requestAnimationFrame(() => contentRef.current?.scrollTo({ top: 0 })); }} />
-        ) : (
+        {/* Kantin = uang per bulan + pengaturan (satu pintu) */}
+        {tab === "kantin" && (
           <Pengaturan
             settings={store.settings}
             onChange={store.patchSettings}
@@ -983,7 +979,6 @@ function MainShell({ store }: { store: CanteenStore }) {
             onAddKelas={store.addKelas}
             onPatchKelas={store.patchKelas}
             onRemoveKelas={store.removeKelas}
-            onOpenLaporan={() => { setLaporanOpen(true); requestAnimationFrame(() => contentRef.current?.scrollTo({ top: 0 })); }}
             transactions={store.transactions}
             menus={store.menus}
             pickupPresets={store.pickupPresets}
@@ -999,7 +994,7 @@ function MainShell({ store }: { store: CanteenStore }) {
             serviceDate={store.serviceDate}
             preorderOpen={store.preorderOpen}
           />
-        ))}
+        )}
         {tab === "menu" && (
           <MasterMenu
             menus={store.menus}

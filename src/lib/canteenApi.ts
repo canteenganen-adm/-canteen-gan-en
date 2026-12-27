@@ -437,6 +437,38 @@ export async function fetchMasukBulan(year: number, month: number, sampaiHari?: 
   return { masuk, n, po, pj };
 }
 
+/** Angka satu bulan (WIB) untuk tab Kantin: uang masuk (Lunas) per hari dan per sumber + yang belum dibayar. Hanya kolom yang perlu; Dibatalkan tidak dihitung. */
+export interface RingkasBulan { po: number; pj: number; belum: number; hari: { tgl: string; po: number; pj: number }[] }
+export async function fetchRingkasBulan(year: number, month: number): Promise<RingkasBulan> {
+  const WIB = 7 * 3_600_000;
+  const start = new Date(Date.UTC(year, month, 1) - WIB).toISOString();
+  const end = new Date(Date.UTC(year, month + 1, 1) - WIB).toISOString();
+  const PAGE_SIZE = 1000;
+  let po = 0, pj = 0, belum = 0;
+  const hari = new Map<string, { po: number; pj: number }>();
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("transaksi")
+      .select("total, source, paid, created_at")
+      .gte("created_at", start)
+      .lt("created_at", end)
+      .is("cancelled_at", null)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    for (const r of (data ?? []) as { total: number; source: string; paid: boolean; created_at: string }[]) {
+      if (!r.paid) { belum += r.total; continue; }
+      const tgl = new Date(new Date(r.created_at).getTime() + WIB).toISOString().slice(0, 10);
+      const h = hari.get(tgl) ?? { po: 0, pj: 0 };
+      if (r.source === "preorder") { po += r.total; h.po += r.total; } else { pj += r.total; h.pj += r.total; }
+      hari.set(tgl, h);
+    }
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+  return { po, pj, belum, hari: [...hari].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([tgl, h]) => ({ tgl, ...h })) };
+}
+
 export async function fetchTrashedTransactions(): Promise<Transaction[]> {
   const { data, error } = await supabase
     .from("transaksi")
