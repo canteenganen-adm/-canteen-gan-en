@@ -13,10 +13,13 @@ function tulisHari(hari: string[]) {
   return `Pesanan ${satuBulan ? `${tgl(a)}–${tglBulan(z)}` : `${tglBulan(a)} – ${tglBulan(z)}`} · ${hari.length} hari`;
 }
 
-/** Kata ke-(dari+1) dan seterusnya jadi huruf depan: ("Acelynn Agatha Lie Wijayakusuma", 2) → "Acelynn Agatha L. W." */
-const singkat = (nama: string, dari: number) => nama.trim().split(/\s+/).map((k, n) => (n < dari || k.length <= 2 ? k : `${k[0]}.`)).join(" ");
+/** Nama lengkap, lalu makin pendek per KATA utuh: "Acelynn Agatha Lie Wijayakusuma" → "Acelynn Agatha Lie…" → "Acelynn Agatha…" → "Acelynn…" */
+const pilihanNama = (nama: string) => {
+  const kata = nama.trim().split(/\s+/);
+  return [nama, ...kata.slice(1).map((_, n) => `${kata.slice(0, kata.length - 1 - n).join(" ")}…`)];
+};
 
-/** Nama + kelas dalam SATU baris. Lengkap bila muat; bila tidak, kata ketiga dst. disingkat, lalu kata kedua dst.; tetap tidak muat = turun baris.
+/** Nama + kelas dalam SATU baris. Lengkap bila muat; bila tidak, kata terakhir diganti "…" sampai muat; tetap tidak muat = turun baris.
  *  Hanya tampilan kartu: pesan WhatsApp selalu memakai nama lengkap. */
 function NamaMuat({ nama, kelas }: { nama: string; kelas: string }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -31,7 +34,7 @@ function NamaMuat({ nama, kelas }: { nama: string; kelas: string }) {
       const huruf = getComputedStyle(el).fontFamily;
       const lebar = (x: string, px: number) => { c.font = `700 ${px}px ${huruf}`; return c.measureText(x).width; };
       const ruang = el.clientWidth - lebar(` ${kelas}`, 18) - 1;
-      setTampil([nama, singkat(nama, 2), singkat(nama, 1)].find((x) => lebar(x, 18) <= ruang) ?? nama);
+      setTampil(pilihanNama(nama).find((x) => lebar(x, 18) <= ruang) ?? nama);
     };
     ukur();
     document.fonts?.ready.then(ukur);
