@@ -27,7 +27,7 @@ export default function KotakPesan({ teks, onUbah, isiSisa = false, gagal = fals
   const K = 2 * Math.PI * 7;
   return (
     <div style={{ display: "flex", flexDirection: "column", ...(isiSisa ? { flex: "1 0 auto", minHeight: 160 } : {}) }}>
-      <div className="flex items-center justify-between" style={{ gap: 10, padding: "0 2px", marginBottom: lebih || gagal ? 0 : 8 }}>
+      <div className="flex items-center justify-between" style={{ gap: 10, padding: lebih || gagal ? "14px 16px 0" : "14px 16px 10px" }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: t.text, lineHeight: 1.35 }}>Pesan tagihan</div>
         <div className="flex items-center" style={{ flex: "none", gap: 6, fontSize: 12.5, fontWeight: 500, color: t.text2 }}>
           <span aria-label="Panjang pesan">{angka(n)}/{angka(BATAS_LINK_WA)}</span>
@@ -37,8 +37,8 @@ export default function KotakPesan({ teks, onUbah, isiSisa = false, gagal = fals
           </svg>
         </div>
       </div>
-      {(lebih || gagal) && <div style={{ padding: "0 2px", marginBottom: 8, fontSize: 13.5, fontWeight: 500, lineHeight: 1.35, color: gagal ? t.error : t.text2 }}>{gagal ? "Gagal menyalin. Tekan Salin lagi." : "Pesan panjang: Salin, lalu kirim di WA"}</div>}
-      <div style={{ position: "relative", background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px", ...(isiSisa ? { flex: 1, display: "flex" } : {}) }}>
+      {(lebih || gagal) && <div style={{ padding: "0 16px 10px", fontSize: 13.5, fontWeight: 500, lineHeight: 1.35, color: gagal ? t.error : t.text2 }}>{gagal ? "Gagal menyalin. Tekan Salin lagi." : "Teks terlalu panjang, salin ke WA"}</div>}
+      <div style={{ position: "relative", background: t.successBg, padding: "12px 16px", ...(isiSisa ? { flex: 1, display: "flex" } : {}) }}>
         <textarea ref={ref} value={teks} onChange={(e) => onUbah(e.target.value)} onScroll={cek} rows={isiSisa ? 1 : 10} aria-label="Isi pesan"
           style={{ display: "block", width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "none", lineHeight: 1.5, boxSizing: "border-box" }} />
         {adaBawah && (

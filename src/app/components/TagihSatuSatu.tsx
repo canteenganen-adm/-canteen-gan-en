@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, Copy, GripVertical } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, Copy, GripVertical, Minus, Plus } from "lucide-react";
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import IkonDitagih from "./IkonDitagih";
 import KotakPesan from "./KotakPesan";
-import { AksiAnak, BarisAnak, KarcisTagihan } from "./StrukTagihan";
+import { BarisAnak, KapsulAnak, KarcisTagihan } from "./StrukTagihan";
 import { t, STRUK_MONO } from "../../lib/theme";
 import { tglBulan, rupiah } from "../../lib/format";
 import { mondayOf, isAkhirPekan, namaHari, labelPekan, sudahDitagih } from "../../lib/pekan";
@@ -179,20 +179,25 @@ export default function TagihSatuSatu({
         {!selesai && gs.length > 0 && (
           <>
             <div ref={gulirRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 20px 10px", display: "flex", flexDirection: "column" }}>
-              {/* Karcis tagihan: nama anak (titik gelap = ikut, pudar = tidak), jumlah; di bawah jahitan: Tambah anak lalu pesan. Satu kertas. */}
+              {/* Karcis tagihan: nama anak dengan kapsul − / + (pudar = tidak ikut), Tambah anak, jumlah; di bawah jahitan: pesan. Satu kertas. */}
               <KarcisTagihan warna={t.surface} latar={t.bg} kepala={<>
                 {gs.map((g, gi) => {
                   const on = !tidak.has(gi);
                   return (
                     <BarisAnak key={gi} nama={g.customer.nama} kelas={g.customer.kelas || g.customer.tingkat || "-"} redup={!on} total={gs.length > 1 ? g.total : undefined}
-                      titik={gs.length > 1 ? (
-                        <button onClick={() => setTidak((a) => { const n = new Set(a); if (n.has(gi)) n.delete(gi); else n.add(gi); return n; })} role="checkbox" aria-checked={on} aria-label={`Tagih ${g.customer.nama}`}
-                          style={{ flex: "none", width: 48, height: 44, margin: "-9px -6px -9px -11px", border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
-                          <Titik on={on} />
-                        </button>
+                      kanan={gs.length > 1 && !(on && gsAktif.length === 1) ? (
+                        <KapsulAnak kurang={on} label={`${on ? "Pisahkan" : "Tagih"} ${g.customer.nama}`}
+                          onClick={() => {
+                            /* Anak tambahan = dilepas; kakak-adik satu WA = tidak ikut pesan ini (menyusul sebagai pesan sendiri). */
+                            if (gi >= gs0.length) setExtras((a) => a.filter((e) => e !== g));
+                            else setTidak((a) => { const n = new Set(a); if (n.has(gi)) n.delete(gi); else n.add(gi); return n; });
+                          }} />
                       ) : undefined} />
                   );
                 })}
+                <div style={{ padding: "2px 16px 14px", display: "flex" }}>
+                  <KapsulAnak nama="Tambah anak" label="Tambah anak" onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} />
+                </div>
                 {(() => {
                   const dasar = gsAktif.reduce((n, g) => n + g.total, 0);
                   const tgl = (() => { const dd = [...new Set(gsAktif.flatMap((g) => g.txs.map(opDate)))].sort(); return dd.length > 3 ? `${dd.length} hari` : dd.map(tglPendek).join(", "); })();
@@ -207,9 +212,9 @@ export default function TagihSatuSatu({
                         <>
                           <button onClick={() => setSertakan((v) => !v)} role="checkbox" aria-checked={sertakan} className="flex items-center"
                             style={{ gap: 12, width: "100%", minHeight: 44, padding: "0 16px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text2 }}>
-                            <Titik on={sertakan} />
+                            <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", background: t.surface, color: t.text }}>{sertakan ? <Minus size={15} strokeWidth={2.4} /> : <Plus size={15} strokeWidth={2.4} />}</span>
                             <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.3 }}>Tagihan sebelumnya</span>
-                            <span style={{ flex: "none", fontSize: 14.5, fontWeight: 600 }}>{rupiah(totalTunggakan)}</span>
+                            <span style={{ flex: "none", fontSize: 14.5, fontWeight: 600, opacity: sertakan ? 1 : 0.5 }}>{rupiah(totalTunggakan)}</span>
                           </button>
                           <div aria-hidden="true" style={{ borderTop: `2px dashed ${t.border}`, margin: "6px 16px 0" }} />
                           <div className="flex items-baseline justify-between" style={{ padding: "12px 16px 16px" }}>
@@ -245,13 +250,6 @@ export default function TagihSatuSatu({
                   </div>
                 )}
                 </>}>
-                <div className="flex items-center justify-between" style={{ flex: "none", padding: "0 2px", marginBottom: 6, gap: 10 }}>
-                  <AksiAnak tulisan="Tambah anak" onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} />
-                  {extras.length > 0 && (
-                    <AksiAnak kurang tulisan={`Pisah ${extras.length > 1 ? `${extras.length} anak` : extras[0].customer.nama.trim().split(" ")[0]}`} label={`Pisahkan ${extras.map((g) => g.customer.nama).join(", ")}`}
-                      onClick={() => { setExtras([]); setTidak((a) => new Set([...a].filter((n) => n < gs0.length))); }} />
-                  )}
-                </div>
               <KotakPesan key={i} teks={pesan} onUbah={setTeks} isiSisa gagal={gagalSalin} />
               </KarcisTagihan>
             </div>
@@ -343,11 +341,6 @@ export default function TagihSatuSatu({
       </div>
     </div>
   );
-}
-
-/** Titik pilih: oat gelap = ikut ditagih, krem = tidak dipilih. */
-function Titik({ on }: { on: boolean }) {
-  return <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: "50%", flex: "none", boxSizing: "border-box", background: on ? "#A59B80" : t.borderStrong }} />;
 }
 
 

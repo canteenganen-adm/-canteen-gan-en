@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import KotakPesan from "../components/KotakPesan";
-import { AksiAnak, BarisAnak, KarcisTagihan } from "../components/StrukTagihan";
+import { BarisAnak, KapsulAnak, KarcisTagihan } from "../components/StrukTagihan";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
@@ -1202,21 +1202,25 @@ export default function Tagihan({
               {/* Sama persis dengan Tagih sekaligus (StrukTagihan): nama + jumlah, jahitan, Gabung/Pisah, pesan; satu kertas, hanya isi pesan yang bergulir. */}
               <div style={{ marginTop: 18, flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column" }}>
                 <KarcisTagihan warna={t.bg} latar={t.surface} kepala={<>
-                  {anak.map((g, n) => <BarisAnak key={n} nama={g.customer.nama} kelas={g.customer.kelas || g.customer.tingkat || "-"} total={anak.length > 1 ? g.total : undefined} />)}
+                  {(() => {
+                    const sdr = waDraft.siblings;
+                    const kapsul = sdr.length > 0 && (
+                      <KapsulAnak kurang={!!waDraft.merged} nama={sdr.length > 1 ? `${sdr.length} anak` : toTitleCase(sdr[0].customer.nama).trim().split(" ")[0]} onClick={toggleMergeWa}
+                        label={`${waDraft.merged ? "Pisahkan" : "Gabung dengan"} ${sdr.map((x) => toTitleCase(x.customer.nama)).join(", ")}`} />
+                    );
+                    const diBaris = !!waDraft.merged && sdr.length === 1;
+                    return (
+                      <>
+                        {anak.map((g, n) => <BarisAnak key={n} nama={g.customer.nama} kelas={g.customer.kelas || g.customer.tingkat || "-"} total={anak.length > 1 ? g.total : undefined} kanan={diBaris && n === anak.length - 1 ? kapsul : undefined} />)}
+                        {kapsul && !diBaris && <div style={{ padding: "2px 16px 14px", display: "flex" }}>{kapsul}</div>}
+                      </>
+                    );
+                  })()}
                   <div className="flex items-baseline justify-between" style={{ padding: "2px 16px 12px", gap: 10 }}>
                     <span style={{ fontSize: 14.5, color: t.text2 }}>{hari.length > 3 ? `${hari.length} hari` : hari.map((d) => tglBulan(d)).join(", ")}</span>
                     <span style={{ flex: "none", fontSize: 20, fontWeight: 800, color: t.text }}>{rupiah(gabung)}</span>
                   </div>
                   </>}>
-                  {waDraft.siblings.length > 0 && (() => {
-                    const siapa = waDraft.siblings.length > 1 ? `${waDraft.siblings.length} anak` : toTitleCase(waDraft.siblings[0].customer.nama).trim().split(" ")[0];
-                    return (
-                      <div style={{ flex: "none", padding: "0 2px", marginBottom: 6 }}>
-                        <AksiAnak kurang={!!waDraft.merged} tulisan={`${waDraft.merged ? "Pisah" : "Gabung"} ${siapa}`} onClick={toggleMergeWa}
-                          label={`${waDraft.merged ? "Pisahkan" : "Gabung dengan"} ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}`} />
-                      </div>
-                    );
-                  })()}
                   <KotakPesan teks={waDraft.text} onUbah={(text) => setWaDraft({ ...waDraft, text })} isiSisa />
                 </KarcisTagihan>
               </div>
