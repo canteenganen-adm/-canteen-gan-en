@@ -4,7 +4,7 @@ import {
   Undo2, Wallet, Settings, History, Ban, ChevronDown, ChevronUp, ChevronRight, ChevronLeft, RotateCcw, Pencil, SlidersHorizontal, MessageCircle, Copy,
 } from "lucide-react";
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
-import KakiPesan from "../components/KakiPesan";
+import KotakPesan from "../components/KotakPesan";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
@@ -1223,12 +1223,7 @@ export default function Tagihan({
                 </div>
                 {waDraft.siblings.length > 0 && <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}` }} />}
                 <div style={{ padding: "12px 14px 14px" }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: t.text, margin: "0 0 8px 2px" }}>Pesan tagihan</div>
-                  <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
-                    <textarea value={waDraft.text} onChange={(e) => setWaDraft({ ...waDraft, text: e.target.value })} rows={10} aria-label="Isi pesan"
-                      style={{ width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "vertical", lineHeight: 1.5, boxSizing: "border-box" }} />
-                    <KakiPesan teks={waDraft.text} />
-                  </div>
+                  <KotakPesan teks={waDraft.text} onUbah={(text) => setWaDraft({ ...waDraft, text })} />
                 </div>
               </div>
 

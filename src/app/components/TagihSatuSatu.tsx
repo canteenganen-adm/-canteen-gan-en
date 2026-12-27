@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, Copy, GripVertical } from "lucide-react";
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import IkonDitagih from "./IkonDitagih";
-import KakiPesan from "./KakiPesan";
+import KotakPesan from "./KotakPesan";
 import { t, STRUK_MONO, BAR_BAWAH } from "../../lib/theme";
 import { tglBulan, rupiah } from "../../lib/format";
 import { mondayOf, isAkhirPekan, namaHari, labelPekan, sudahDitagih } from "../../lib/pekan";
@@ -182,28 +182,41 @@ export default function TagihSatuSatu({
 
         {!selesai && gs.length > 0 && (
           <>
-            <div ref={gulirRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 20px 16px" }}>
+            <div ref={gulirRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 20px 10px", display: "flex", flexDirection: "column" }}>
+              {/* Kapsul abu: Tambah anak penuh, Pisah (sudah digabung) redup. Di atas karcis karena menambah isi karcis. */}
+              <div className="flex items-center flex-wrap" style={{ flex: "none", marginBottom: 6, columnGap: 8 }}>
+                <button onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} aria-label="Tambah anak"
+                  style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
+                  <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Tambah anak</span>
+                </button>
+                {extras.length > 0 && (
+                  <button onClick={() => { setExtras([]); setTidak((a) => new Set([...a].filter((n) => n < gs0.length))); }} aria-label={`Pisahkan ${extras.map((g) => g.customer.nama).join(", ")}`}
+                    style={{ minWidth: 0, minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
+                    <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, opacity: 0.65, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Pisah {extras.length > 1 ? `${extras.length} anak` : extras[0].customer.nama.trim().split(" ")[0]}</span>
+                  </button>
+                )}
+              </div>
               {/* Karcis: satu blok per anak dengan kotak centang (kotak hitam-hangat); yang tidak dicentang redup dan tidak ikut pesan */}
-              <div style={{ background: t.surface, borderRadius: 20, overflow: "hidden", position: "relative" }}>
+              <div style={{ flex: "none", background: t.surface, borderRadius: 20, overflow: "hidden", position: "relative" }}>
                 <div style={{ background: t.divider, padding: "16px 16px 14px" }}>
                   {gs.map((g, gi) => {
                     const on = !tidak.has(gi);
                     return (
                       <div key={gi} className="flex items-center" style={{ marginTop: gi ? 14 : 0, gap: 8 }}>
+                        {gs.length > 1 && (
+                          <button onClick={() => setTidak((a) => { const n = new Set(a); if (n.has(gi)) n.delete(gi); else n.add(gi); return n; })} role="checkbox" aria-checked={on} aria-label={`Tagih ${g.customer.nama}`}
+                            style={{ flex: "none", width: 48, height: 48, margin: "0 -6px 0 -11px", border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
+                            <Titik on={on} />
+                          </button>
+                        )}
                         <div style={{ flex: 1, minWidth: 0, opacity: on ? 1 : 0.5 }}>
                           <div>
                             <span style={{ fontSize: 18, fontWeight: 700 }}>{g.customer.nama}</span>{" "}
                             <span style={{ fontSize: 18, fontWeight: 500, color: t.text2, marginLeft: 3 }}>{g.customer.kelas || g.customer.tingkat || "-"}</span>
                           </div>
-                          {/* Satu jumlah saja yang besar: sendiri = jumlah anak; bersaudara = Total di bawah. */}
-                          <div style={gs.length > 1 ? { fontSize: 16, fontWeight: 500, color: t.text2, marginTop: 1 } : { fontSize: 26, fontWeight: 800, letterSpacing: "-.02em", marginTop: 2 }}>{rupiah(g.total)}</div>
+                          {/* Jumlah BESAR selalu di tempat yang sama: kanan bawah karcis. Jumlah per anak kecil, hanya bila bersaudara. */}
+                          {gs.length > 1 && <div style={{ fontSize: 16, fontWeight: 500, color: t.text2, marginTop: 1 }}>{rupiah(g.total)}</div>}
                         </div>
-                        {gs.length > 1 && (
-                          <button onClick={() => setTidak((a) => { const n = new Set(a); if (n.has(gi)) n.delete(gi); else n.add(gi); return n; })} role="checkbox" aria-checked={on} aria-label={`Tagih ${g.customer.nama}`}
-                            style={{ flex: "none", width: 48, height: 48, border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
-                            <Titik on={on} />
-                          </button>
-                        )}
                       </div>
                     );
                   })}
@@ -217,7 +230,7 @@ export default function TagihSatuSatu({
                     <>
                       <div className="flex items-baseline justify-between" style={{ padding: adaTung ? "14px 16px 6px" : "14px 16px", gap: 10 }}>
                         <span style={{ fontSize: 14.5, color: t.text2 }}>{tgl}</span>
-                        {(adaTung || gs.length > 1) && <span style={{ fontSize: adaTung ? 14.5 : 24, fontWeight: adaTung ? 600 : 800, letterSpacing: "-.02em", flex: "none", color: adaTung ? t.text2 : t.text }}>{rupiah(dasar)}</span>}
+                        <span style={{ fontSize: adaTung ? 14.5 : 24, fontWeight: adaTung ? 600 : 800, letterSpacing: "-.02em", flex: "none", color: adaTung ? t.text2 : t.text }}>{rupiah(dasar)}</span>
                       </div>
                       {adaTung && (
                         <>
@@ -230,7 +243,7 @@ export default function TagihSatuSatu({
                           <div aria-hidden="true" style={{ borderTop: `2px dashed ${t.border}`, margin: "6px 16px 0" }} />
                           <div className="flex items-baseline justify-between" style={{ padding: "12px 16px 16px" }}>
                             <span style={{ fontSize: 14.5, fontWeight: 600, color: t.text2 }}>Total</span>
-                            <span style={{ fontSize: 19, fontWeight: 800 }}>{rupiah(dasar + (sertakan ? totalTunggakan : 0))}</span>
+                            <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.02em" }}>{rupiah(dasar + (sertakan ? totalTunggakan : 0))}</span>
                           </div>
                         </>
                       )}
@@ -261,26 +274,8 @@ export default function TagihSatuSatu({
                   </div>
                 )}
               </div>
-              {/* Kapsul abu: Tambah anak penuh, Pisah (sudah digabung) redup. Gelembung di bawahnya selalu tampil (= yang dikirim, bisa diubah). */}
-              <div className="flex items-center flex-wrap" style={{ marginTop: 6, columnGap: 8 }}>
-                <button onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} aria-label="Tambah anak"
-                  style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
-                  <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Tambah anak</span>
-                </button>
-                {extras.length > 0 && (
-                  <button onClick={() => { setExtras([]); setTidak((a) => new Set([...a].filter((n) => n < gs0.length))); }} aria-label={`Pisahkan ${extras.map((g) => g.customer.nama).join(", ")}`}
-                    style={{ minWidth: 0, minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
-                    <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, opacity: 0.65, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Pisah {extras.length > 1 ? `${extras.length} anak` : extras[0].customer.nama.trim().split(" ")[0]}</span>
-                  </button>
-                )}
-              </div>
-              <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}`, margin: "8px 0 12px" }} />
-              <div style={{ fontSize: 14, fontWeight: 600, color: t.text, marginBottom: 8 }}>Pesan tagihan</div>
-              <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
-                <textarea key={i} value={pesan} onChange={(e) => setTeks(e.target.value)} rows={10} aria-label="Isi pesan"
-                  style={{ width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "vertical", lineHeight: 1.5, boxSizing: "border-box" }} />
-                <KakiPesan teks={pesan} />
-              </div>
+              <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}`, margin: "14px 0 12px" }} />
+              <KotakPesan key={i} teks={pesan} onUbah={setTeks} isiSisa />
             </div>
 
             {toastSalin && (
@@ -289,7 +284,7 @@ export default function TagihSatuSatu({
               </div>
             )}
 
-            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, tinggal ditempel (cincin merah di kaki gelembung). */}
+            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, tinggal ditempel (cincin merah di kepala pesan). */}
             <div style={{ padding: "8px 20px calc(20px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
               <div className="flex items-center" style={{ gap: 10 }}>
                 <button onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} aria-label="Kembali" title="Kembali" className="flex items-center justify-center"
