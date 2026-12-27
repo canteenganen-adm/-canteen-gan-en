@@ -4,9 +4,9 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-27", butir: [
-    "Tagih: nama, jumlah, dan pesan sekarang jadi satu karcis, sama untuk satu anak maupun banyak anak. Yang digulir hanya isi pesannya. Kalau pesannya panjang, muncul saran untuk salin ke WA.",
+    "Tagih: tampilannya sekarang seperti chat WA: nama dan jumlah di atas, pesan di bawahnya, sama untuk satu anak maupun banyak anak. Yang digulir hanya isi pesannya. Kalau pesannya panjang, muncul saran untuk salin ke WA.",
     "Tagih: menggabung dan memisah anak sekarang dengan tombol + dan −, misalnya + Alice atau − Alice.",
-    "Tagih: panjang pesan pindah ke atas gelembung, titik pilihan di kiri nama, nama dan kelas lebih besar, dan jumlahnya di kanan bawah.",
+    "Tagih: panjang pesan selalu terlihat di bawah pesan, tanpa perlu digulir.",
     "Tagih: tombolnya sekarang Salin dan Buka WA, dan ada hitungan huruf dengan cincin: kuning hampir penuh, merah terlalu panjang.",
     "Menu: ikon jual sekarang kotak, dan panci di Preview PO punya tutup. Uap hijau artinya sudah diperbarui.",
     "Bentuk angka sekarang sama di semua layar.",
