@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, Copy, GripVertical } from "lucide-react";
-import { salinTeks, hitungWA, BATAS_LINK_WA } from "../../lib/salin";
+import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import IkonDitagih from "./IkonDitagih";
-import { t, STRUK_MONO } from "../../lib/theme";
+import KakiPesan from "./KakiPesan";
+import { t, STRUK_MONO, BAR_BAWAH } from "../../lib/theme";
 import { tglBulan, rupiah } from "../../lib/format";
 import { mondayOf, isAkhirPekan, namaHari, labelPekan, sudahDitagih } from "../../lib/pekan";
 import type { Transaction } from "../../types";
@@ -39,8 +40,6 @@ export default function TagihSatuSatu({
 }) {
   const labels = [...pekan].sort().map(labelPekan);
   const label = labels.length > 3 ? `${labels[0]} ~ ${labels[labels.length - 1]}` : labels.length > 1 ? `${labels.slice(0, -1).join(", ")} dan ${labels[labels.length - 1]}` : labels[0];
-  /* Judul = tanggal ditagih (hari ini), bukan periode minggu. */
-  const judul = `Tagih ${new Date().getDate()} ${["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"][new Date().getMonth()]}`;
   const [i, setI] = useState(0);
   const [terkirim, setTerkirim] = useState(0);
   /** Indeks entri yang sudah dikirim (segmen bar progres). */
@@ -158,22 +157,21 @@ export default function TagihSatuSatu({
   );
 
   return (
-    <div role="dialog" aria-label={`Tagih ${judul}`} style={{ position: "fixed", inset: 0, zIndex: 75, background: t.bg, color: t.text, display: "flex", flexDirection: "column" }}>
+    <div role="dialog" aria-label="Tagih" style={{ position: "fixed", inset: 0, zIndex: 75, background: t.bg, color: t.text, display: "flex", flexDirection: "column" }}>
       <div style={{ maxWidth: 460, width: "100%", margin: "0 auto", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
 
-        {/* Atas: X kiri, judul tengah, Cari kanan; lalu "n dari N terkirim" dan bar segmen per anak */}
+        {/* Atas (diam, tidak ikut tergulir): X kiri, "Tagih 0/50" tengah, Cari kanan, tanpa kotak; lalu "n dari N terkirim" dan bar segmen per anak */}
         <div className="flex items-center" style={{ padding: "10px 20px 0", minHeight: 56, gap: 8 }}>
           <button onClick={onTutup} aria-label="Tutup" title="Tutup" className="flex items-center justify-center"
-            style={{ flex: "none", width: 44, height: 44, borderRadius: 12, border: "none", background: t.divider, color: t.text, cursor: "pointer" }}>
-            <X size={20} />
+            style={{ flex: "none", width: 44, height: 44, marginLeft: -12, border: "none", background: "transparent", color: t.text, cursor: "pointer" }}>
+            <X size={23} />
           </button>
-          <div style={{ flex: 1, minWidth: 0, height: 44, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", textAlign: "center", padding: "2px 0" }}>
-            <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.1 }}>{judul}</div>
-            {total > 0 && <div style={{ fontSize: 13, color: t.text2, fontWeight: 500, lineHeight: 1 }}>{terkirim}/{total}</div>}
+          <div style={{ flex: 1, minWidth: 0, height: 44, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "2px 0" }}>
+            <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.35 }}>Tagih{total > 0 && <span style={{ fontWeight: 500, color: t.text2, marginLeft: 8 }}>{terkirim}/{total}</span>}</div>
           </div>
           <button onClick={() => { setCariNama(""); setDaftar(true); }} aria-label="Cari anak" title="Cari anak" className="flex items-center justify-center"
-            style={{ flex: "none", width: 44, height: 44, borderRadius: 12, border: "none", background: t.divider, color: t.text, cursor: "pointer" }}>
-            <Search size={20} />
+            style={{ flex: "none", width: 44, height: 44, marginRight: -12, border: "none", background: "transparent", color: t.text, cursor: "pointer" }}>
+            <Search size={22} />
           </button>
         </div>
         {total > 0 && (
@@ -275,25 +273,23 @@ export default function TagihSatuSatu({
                     <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, opacity: 0.65, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Pisah {extras.length > 1 ? `${extras.length} anak` : extras[0].customer.nama.trim().split(" ")[0]}</span>
                   </button>
                 )}
-                <span aria-label="Panjang pesan" style={{ marginLeft: "auto", fontSize: 13, fontWeight: panjang ? 700 : 500, color: panjang ? t.warnText : t.text2, whiteSpace: "nowrap" }}>{hitungWA(pesan)}</span>
               </div>
+              <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}`, margin: "8px 0 12px" }} />
+              <div style={{ fontSize: 14, fontWeight: 600, color: t.text, marginBottom: 8 }}>Pesan tagihan</div>
               <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
                 <textarea key={i} value={pesan} onChange={(e) => setTeks(e.target.value)} rows={10} aria-label="Isi pesan"
                   style={{ width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "vertical", lineHeight: 1.5, boxSizing: "border-box" }} />
-                <div className="flex items-center justify-end" style={{ gap: 4, fontSize: 11.5, color: t.text2 }}>
-                  {new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":")}
-                  <span style={{ color: t.ditagih, display: "grid", placeItems: "center" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>
-                </div>
+                <KakiPesan teks={pesan} />
               </div>
             </div>
 
             {toastSalin && (
               <div style={{ position: "absolute", left: 20, right: 20, bottom: 130, display: "flex", justifyContent: "center", zIndex: 6 }}>
-                <div style={{ background: t.toast, color: t.surface, borderRadius: 14, padding: "12px 16px", fontSize: 14.5, fontWeight: 500, boxShadow: "0 6px 22px rgba(60,48,20,.18)" }}>Pesan tersalin — tempel di WhatsApp</div>
+                <div style={{ ...BAR_BAWAH, padding: "12px 18px", fontSize: 14.5, fontWeight: 500 }}>Tersalin, tempel di WhatsApp</div>
               </div>
             )}
 
-            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, tinggal ditempel (hitungan di atas gelembung jadi jingga + "Tempel"). */}
+            {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, tinggal ditempel (cincin merah di kaki gelembung). */}
             <div style={{ padding: "8px 20px calc(20px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
               <div className="flex items-center" style={{ gap: 10 }}>
                 <button onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} aria-label="Kembali" title="Kembali" className="flex items-center justify-center"

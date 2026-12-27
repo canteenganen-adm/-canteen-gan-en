@@ -4,7 +4,7 @@ import {
   Layers, Wallet, Trash2, Undo2, Calendar,
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
-import { t, NAV_HEIGHT, STRUK_MONO } from "../../lib/theme";
+import { t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH } from "../../lib/theme";
 import { rupiah, uid, nowLabel, todayISO, serviceDateLabel, toTitleCase } from "../../lib/format";
 import { TINGKAT_LIST, NO_KELAS_TINGKAT } from "../../lib/constants";
 import { isAkhirPekan, namaHari, labelHariTgl, hariKerjaSebelum } from "../../lib/pekan";
@@ -283,7 +283,7 @@ export default function Penjualan({
         <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "break-word" }}>{toTitleCase(m.name)}</div>
         <div className="flex items-center gap-1">
           {m.variants.length > 0 && <Layers size={12} color={t.text2} style={{ flex: "none" }} />}
-          <span style={{ fontSize: 13, fontWeight: 500, color: t.text2, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{hargaSingkat(m)}</span>
+          <span style={{ fontSize: 13, fontWeight: 500, color: t.text2, whiteSpace: "nowrap" }}>{hargaSingkat(m)}</span>
         </div>
       </button>
     );
@@ -380,12 +380,12 @@ export default function Penjualan({
       {/* Panel struk — menempel di atas bottom nav, selalu terlihat */}
       {/* Bar ringkas: jumlah item + total, ketuk = rincian naik dari bawah */}
       {!kosong && !lihatPesanan && (
-        <div style={{ position: "fixed", left: 0, right: 0, bottom: NAV_HEIGHT + 10, zIndex: 20, padding: "0 16px", pointerEvents: "none" }}>
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: NAV_HEIGHT + 10, zIndex: 20, padding: "0 20px", pointerEvents: "none" }}>
           <style>{`@keyframes ganen-naik{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}@keyframes ganen-sheet-naik{from{transform:translateY(100%)}to{transform:none}}@keyframes ganen-sheet-gelap{from{opacity:0}to{opacity:1}}`}</style>
-          <div className="flex items-center justify-between" style={{ maxWidth: 428, margin: "0 auto", background: "rgba(221,212,192,.86)", WebkitBackdropFilter: "blur(14px)", backdropFilter: "blur(14px)", borderRadius: 999, padding: "8px 8px 8px 22px", pointerEvents: "auto", boxShadow: "0 6px 20px rgba(60,48,20,.14)", animation: "ganen-naik .2s ease-out" }}>
+          <div className="flex items-center justify-between" style={{ maxWidth: 420, margin: "0 auto", ...BAR_BAWAH, padding: "8px 8px 8px 20px", pointerEvents: "auto", animation: "ganen-naik .2s ease-out" }}>
             <div>
               <div style={{ fontSize: 12.5, color: t.text2 }}>{count} item</div>
-              <div style={{ fontSize: 17, fontWeight: 700, color: t.text, fontVariantNumeric: "tabular-nums" }}>{rupiah(total)}</div>
+              <div style={{ fontSize: 17, fontWeight: 700, color: t.text }}>{rupiah(total)}</div>
             </div>
             <button onClick={() => setLihatPesanan(true)}
               style={{ height: 48, padding: "0 22px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
@@ -418,7 +418,7 @@ export default function Penjualan({
                   <div key={l.key} className="flex items-center gap-2" style={{ minHeight: 52 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 15, fontWeight: 600, overflowWrap: "anywhere" }}>{toTitleCase(l.name)}{l.variant ? ` · ${l.variant}` : ""} <span style={{ color: t.text2, fontWeight: 500 }}>×{l.qty}</span></div>
-                      <div style={{ fontSize: 13, color: t.text2, fontVariantNumeric: "tabular-nums" }}>{rupiah(l.price * l.qty)}</div>
+                      <div style={{ fontSize: 13, color: t.text2 }}>{rupiah(l.price * l.qty)}</div>
                     </div>
                     <Stepper onMinus={() => changeQty(l.key, -1)} onPlus={() => changeQty(l.key, 1)} val={l.qty} />
                   </div>
@@ -429,7 +429,7 @@ export default function Penjualan({
           )}
           <div className="flex items-baseline justify-between" style={{ marginBottom: 10 }}>
             <span style={{ fontSize: 14, color: t.text2, fontWeight: 500 }}>Total</span>
-            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-.02em", fontVariantNumeric: "tabular-nums" }}>{rupiah(total)}</span>
+            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-.02em" }}>{rupiah(total)}</span>
           </div>
           <div className="flex gap-3">
             <button disabled={kosong} onClick={() => { setForm({ nama: "", tingkat: "", kelas: "", wa: "" }); setTried(false); setSaranTertutup(false); setBilling("baru"); }} className="flex items-center justify-center gap-2"
@@ -473,7 +473,7 @@ export default function Penjualan({
                     </span>
                     {c.utang > 0 && (
                       <span style={{ flex: "none", textAlign: "right", color: t.error, fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>
-                        Utang<br /><span style={{ fontVariantNumeric: "tabular-nums" }}>{rupiah(c.utang)}</span>
+                        Utang<br /><span>{rupiah(c.utang)}</span>
                       </span>
                     )}
                   </button>
@@ -525,9 +525,9 @@ export default function Penjualan({
       {/* Toast gelap: Urungkan keranjang, atau hasil Tunai/Tagihan */}
       {(cartUndo || snack) && (
         <div style={{ position: "fixed", left: 20, right: 20, bottom: NAV_HEIGHT + panelH + 12, zIndex: 60, display: "flex", justifyContent: "center" }}>
-          <div className="flex items-center gap-3" style={{ maxWidth: 420, width: "100%", background: t.toast, color: t.surface, borderRadius: 14, padding: "10px 10px 10px 16px", boxShadow: "0 6px 22px rgba(60,48,20,.18)" }}>
+          <div className="flex items-center gap-3" style={{ maxWidth: 420, width: "100%", ...BAR_BAWAH, padding: "8px 8px 8px 20px" }}>
             {!cartUndo && snack && (
-              <span style={{ width: 24, height: 24, borderRadius: "50%", background: snack.ok ? t.success : "rgba(255,252,247,.16)", display: "grid", placeItems: "center", flex: "none", color: "#fff" }}>
+              <span style={{ width: 24, height: 24, borderRadius: "50%", background: snack.ok ? t.success : t.text2, display: "grid", placeItems: "center", flex: "none", color: "#fff" }}>
                 {snack.ok ? <Check size={15} /> : <Receipt size={14} />}
               </span>
             )}
@@ -535,7 +535,7 @@ export default function Penjualan({
               {cartUndo ? (cartUndo.type === "line" ? `${cartUndo.line.name} dihapus` : "Keranjang dikosongkan") : snack?.msg}
             </span>
             <button onClick={cartUndo ? undoCart : snack?.undo} className="flex items-center gap-1"
-              style={{ flex: "none", minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", color: t.primary, fontWeight: 800, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
               <Undo2 size={16} /> Urungkan
             </button>
           </div>
@@ -553,7 +553,7 @@ function Sheet({ title, sub, children, onClose }: { title: string; sub?: string;
       <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
         <div style={{ position: "sticky", top: 0, background: t.surface, padding: "16px 20px 12px", zIndex: 1 }} className="flex items-center gap-2">
           <div style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 800 }}>{title}</div>
-          {sub && <div style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{sub}</div>}
+          {sub && <div style={{ fontSize: 17, fontWeight: 700 }}>{sub}</div>}
           <button onClick={onClose} aria-label="Tutup" style={{ border: "none", background: t.divider, cursor: "pointer", color: t.text, width: 44, height: 44, borderRadius: "50%", display: "grid", placeItems: "center" }}><X size={18} /></button>
         </div>
         <div style={{ padding: "4px 20px 20px" }}>{children}</div>

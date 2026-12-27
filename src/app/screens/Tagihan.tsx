@@ -3,8 +3,9 @@ import {
   Search, X, Check, Trash2, Share2, ShoppingCart, Utensils,
   Undo2, Wallet, Settings, History, Ban, ChevronDown, ChevronUp, ChevronRight, ChevronLeft, RotateCcw, Pencil, SlidersHorizontal, MessageCircle, Copy,
 } from "lucide-react";
-import { salinTeks, hitungWA, BATAS_LINK_WA } from "../../lib/salin";
-import { t, NAV_HEIGHT } from "../../lib/theme";
+import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
+import KakiPesan from "../components/KakiPesan";
+import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
 import RailGeser from "../components/RailGeser";
@@ -568,7 +569,7 @@ export default function Tagihan({
     /* Blok per TANGGAL LAYANAN, tanpa jam (pemilik 4 Nov: "too much tulisan"): tanggal pendek "Senin, 12 Okt"; Pre-order diberi "· PO",
        jajan langsung di kantin (source bukan preorder) diberi "· Jajan"; beberapa transaksi sejenis di tanggal yang sama digabung satu blok. */
     const txBlocksOf = (g: (typeof gs)[number]) => {
-      const BLN3p = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const BLN3p = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
       const urut = [...g.txs].sort((x, y) => opDate(x).localeCompare(opDate(y)) || (x.source === "preorder" ? 0 : 1) - (y.source === "preorder" ? 0 : 1) || x.createdAt.localeCompare(y.createdAt));
       const blok = new Map<string, { judul: string; baris: string[] }>();
       for (const tx of urut) {
@@ -586,7 +587,7 @@ export default function Tagihan({
       : "";
     /* Berita transfer WAJIB diisi, SINGKAT (batas karakter bank pengirim ±18; pemilik 1 Nov: "wajib, jangan mohon"; kode acak dan "+1" ditolak):
        satu anak = nama depan + kelas + TANGGAL TAGIH (hari pesan dikirim; "Keola 3B 31Okt"); kakak-adik satu pesan = nama depan semuanya + tanggal tagih ("Acelynn Alice 31Okt"). Hanya bila ada rekening. */
-    const BLN3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const BLN3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
     /* Tanggal TAGIH = hari pesan ini dikirim (sama dengan tanggal di tombol "Ditagih"). */
     const tglTagih = (() => { const d = new Date(); return `${d.getDate()}${BLN3[d.getMonth()]}`; })();
     const depan = (nama: string) => toTitleCase(nama).replace(/\s+/g, " ").trim().split(" ")[0].slice(0, 8);
@@ -607,7 +608,7 @@ export default function Tagihan({
     // Baris kosong sebelum Total supaya berjarak dari rincian; *tebal* pakai
     // format WhatsApp (bintang) — rincian panjang jadi mudah menemukan totalnya
     /* Tanpa 'periode/minggu' (pemilik 22 Des: periode sudah tidak ada; tulisan lama 'dari Juli' padahal utangnya Desember): judul = TANGGAL DITAGIH (hari pesan dikirim); tanggal tiap pesanan sudah ada di blok di bawahnya. */
-    const judulPekan = `Tagihan ${new Date().getDate()} ${["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"][new Date().getMonth()]}\n\n`;
+    const judulPekan = `*Tagihan ${new Date().getDate()} ${BLN3[new Date().getMonth()]}*\n\n`;
     return `${settings.waOpening}\n\n${judulPekan}${sections}${blokTunggakan}\n\n*Total Pembayaran: ${rupiah(total)}*\n\n${settings.waClosing}${bankSection}${beritaSection}${akhir}`;
   };
   /** pool = kartu yang dicari "saudara"-nya (satu nomor WA) — di dalam satu pekan hanya kartu pekan itu. */
@@ -995,7 +996,7 @@ export default function Tagihan({
       {/* Undo bar */}
       {undo && (
         <div style={{ position: "fixed", left: 20, right: 20, bottom: 24 + NAV_HEIGHT, zIndex: tagih ? 90 : 60, display: "flex", justifyContent: "center" }}>
-          <div className="flex items-center gap-3" style={{ maxWidth: 420, width: "100%", background: t.toast, color: t.surface, borderRadius: 14, padding: "10px 10px 10px 16px", boxShadow: "0 6px 22px rgba(60,48,20,.18)" }}>
+          <div className="flex items-center gap-3" style={{ maxWidth: 420, width: "100%", ...BAR_BAWAH, padding: "8px 8px 8px 20px" }}>
             <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 600, overflowWrap: "anywhere" }}>
               {undo.type === "paidMany" ? `Lunas — ${undo.txs[0].customer.nama} · ${rupiah(undo.txs.reduce((a, x) => a + x.total, 0))}`
                 : undo.type === "paid" ? `Ditandai Lunas — ${undo.tx.customer.nama}`
@@ -1004,7 +1005,7 @@ export default function Tagihan({
                 : `Transaksi dibatalkan — ${undo.tx.customer.nama}`}
             </span>
             <button onClick={doUndo} className="flex items-center gap-1"
-              style={{ flex: "none", minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", color: t.primary, fontWeight: 800, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
               <Undo2 size={16} /> Urungkan
             </button>
           </div>
@@ -1012,7 +1013,7 @@ export default function Tagihan({
       )}
       {toast && !undo && (
         <div style={{ position: "fixed", left: 20, right: 20, bottom: 24 + NAV_HEIGHT, zIndex: tagih ? 90 : 60, display: "flex", justifyContent: "center" }}>
-          <div style={{ maxWidth: 420, width: "100%", background: t.toast, color: t.surface, borderRadius: 14, padding: "14px 18px", fontSize: 14.5, fontWeight: 500, boxShadow: "0 6px 22px rgba(60,48,20,.18)" }}>{toast}</div>
+          <div style={{ maxWidth: 420, width: "100%", ...BAR_BAWAH, padding: "14px 20px", fontSize: 14.5, fontWeight: 500 }}>{toast}</div>
         </div>
       )}
 
@@ -1193,7 +1194,6 @@ export default function Tagihan({
       {waDraft && (() => {
         const c = waDraft.base.customer;
         const gabung = waDraft.merged ? waDraft.siblings.reduce((n, x) => n + x.total, waDraft.base.total) : waDraft.base.total;
-        const panjangWA = waDraft.text.length > BATAS_LINK_WA;
         return (
           <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
             <style>{`@keyframes ganen-wa-naik{from{transform:translateY(100%)}to{transform:none}}`}</style>
@@ -1212,7 +1212,7 @@ export default function Tagihan({
                   <span style={{ position: "absolute", top: 0, left: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
                   <span style={{ position: "absolute", top: 0, right: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
                 </div>
-                <div className="flex items-center" style={{ padding: "8px 14px 2px", minHeight: 44, gap: 8 }}>
+                <div className="flex items-center" style={{ padding: waDraft.siblings.length > 0 ? "8px 14px 6px" : 0 }}>
                   {waDraft.siblings.length > 0 && (
                     /* Kapsul satu kata kerja: abu; setelah digabung jadi Pisah dan redup. */
                     <button onClick={toggleMergeWa} aria-pressed={!!waDraft.merged} aria-label={`${waDraft.merged ? "Pisahkan" : "Gabung dengan"} ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}`}
@@ -1220,16 +1220,14 @@ export default function Tagihan({
                       <span style={{ display: "block", padding: "7px 14px", borderRadius: 999, background: t.divider, color: t.text, opacity: waDraft.merged ? 0.65 : 1, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>{waDraft.merged ? "Pisah" : "Gabung"} {waDraft.siblings.length > 1 ? `${waDraft.siblings.length} anak` : toTitleCase(waDraft.siblings[0].customer.nama).trim().split(" ")[0]}</span>
                     </button>
                   )}
-                  <span aria-label="Panjang pesan" style={{ marginLeft: "auto", fontSize: 13, fontWeight: panjangWA ? 700 : 500, color: panjangWA ? t.warnText : t.text2, whiteSpace: "nowrap" }}>{hitungWA(waDraft.text)}</span>
                 </div>
-                <div style={{ padding: "0 14px 14px" }}>
+                {waDraft.siblings.length > 0 && <div aria-hidden="true" style={{ borderTop: `1px solid ${t.border}` }} />}
+                <div style={{ padding: "12px 14px 14px" }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: t.text, margin: "0 0 8px 2px" }}>Pesan tagihan</div>
                   <div style={{ background: t.successBg, borderRadius: "14px 4px 14px 14px", padding: "10px 12px 8px" }}>
                     <textarea value={waDraft.text} onChange={(e) => setWaDraft({ ...waDraft, text: e.target.value })} rows={10} aria-label="Isi pesan"
                       style={{ width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "vertical", lineHeight: 1.5, boxSizing: "border-box" }} />
-                    <div className="flex items-center justify-end" style={{ gap: 4, fontSize: 11.5, color: t.text2 }}>
-                      {new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":")}
-                      <span style={{ color: t.ditagih, display: "grid", placeItems: "center" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>
-                    </div>
+                    <KakiPesan teks={waDraft.text} />
                   </div>
                 </div>
               </div>

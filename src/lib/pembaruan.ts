@@ -4,8 +4,10 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-27", butir: [
-    "Tagih: tombolnya sekarang Salin dan Buka WA, dan ada hitungan panjang pesan di atas gelembung. Kalau lewat batas, pesannya tinggal ditempel di WhatsApp.",
-    "Menu: bar Simpan di bawah dibuat lebih terang.",
+    "Tagih: tombolnya sekarang Salin dan Buka WA, dan ada hitungan huruf dengan cincin: hijau aman, kuning hampir penuh, merah harus ditempel sendiri di WhatsApp.",
+    "Menu: ikon jual sekarang kotak, dan panci di Preview PO punya tutup. Uap hijau artinya sudah diperbarui.",
+    "Bentuk angka sekarang sama di semua layar.",
+    "Bar dan pemberitahuan di bawah layar sekarang satu warna dan satu bentuk.",
     "Transaksi: petunjuk geser di Lunas dipersingkat.",
   ] },
   { tgl: "2026-12-26", butir: [

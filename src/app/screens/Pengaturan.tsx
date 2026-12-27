@@ -9,7 +9,7 @@ import PilihNama from "../components/PilihNama";
 import { namaUntukHeader } from "../../lib/siapa";
 import { WAJIB_LOGIN } from "../../lib/auth";
 import AkunSheet from "../components/AkunSheet";
-import { t, NAV_HEIGHT } from "../../lib/theme";
+import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { fetchMasukBulan } from "../../lib/canteenApi";
 import CadanganBulanLalu from "../components/CadanganBulanLalu";
 import { uid, rupiah, serviceDateLabel } from "../../lib/format";
@@ -1073,7 +1073,7 @@ function EField({ label, children, req, err }: { label: string; children: React.
 function Toast({ msg }: { msg: string }) {
   return (
     <div style={{ position: "fixed", left: 20, right: 20, bottom: 24, display: "flex", justifyContent: "center", zIndex: 90 }}>
-      <div className="flex items-center gap-2" style={{ maxWidth: 380, width: "100%", background: t.primary, color: t.onPrimary, borderRadius: 14, padding: "14px 18px", fontSize: 14.5, fontWeight: 600 }}>
+      <div className="flex items-center gap-2" style={{ maxWidth: 380, width: "100%", ...BAR_BAWAH, padding: "14px 20px", fontSize: 14.5, fontWeight: 500 }}>
         <Check size={18} color={t.success} /> {msg}
       </div>
     </div>

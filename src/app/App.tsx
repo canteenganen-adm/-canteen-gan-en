@@ -630,8 +630,10 @@ function useCanteenStore() {
     try {
       const map = await fetchMenuHarian([tanggal]);
       setMenuHarianLocal((prev) => ({ ...prev, ...map }));
+      return true;
     } catch (e) {
       reportError("loadMenuHarianDate", e);
+      return false;
     }
   }, []);
   /** Simpan snapshot dari tombol Simpan eksplisit. TIDAK optimistic —

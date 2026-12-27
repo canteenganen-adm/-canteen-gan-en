@@ -3,7 +3,7 @@ import {
   Plus, Search, X, Utensils, ShoppingCart, Trash2,
   Check, Tag, Layers, Pencil, Users, Banknote, LayoutGrid, Settings, Calendar, Lock, RefreshCw, Pin, Package, ChevronDown, ListChecks } from "lucide-react";
 import RailKategori from "../components/RailKategori";
-import { t, NAV_HEIGHT, STRUK_MONO } from "../../lib/theme";
+import { t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH } from "../../lib/theme";
 import { priceLabel, uid, serviceDateLabel, todayISO, toTitleCase } from "../../lib/format";
 import { KATEGORI_ORTU_LIST, KATEGORI_ORTU_ORDER, KATEGORI_ORTU_FALLBACK, AWAL_OPERASIONAL } from "../../lib/constants";
 import PaperTabs from "../components/PaperTabs";
@@ -81,7 +81,8 @@ export default function MasterMenu({
   menuHarian: Record<string, MenuItem[] | null>;
   /** false = migration_9 belum dijalankan → kertas PO fallback ke toggle live. */
   menuHarianReady: boolean;
-  onLoadDate: (tanggal: string) => void;
+  /** true = berhasil diambil dari server (panci hijau), false = gagal. */
+  onLoadDate: (tanggal: string) => Promise<boolean>;
   onSaveDaily: (tanggal: string, items: MenuItem[]) => Promise<void>;
   /** Id item Menu Tetap (daftar menu yang sering dipakai). */
   menuTetap: string[];
@@ -226,12 +227,15 @@ export default function MasterMenu({
   // jelas bahwa data benar-benar diambil ulang
   const [refreshing, setRefreshing] = useState(false);
   const [segarOk, setSegarOk] = useState(false);
-  const doRefresh = () => {
+  const doRefresh = async () => {
     if (refreshing) return;
     setRefreshing(true);
-    onLoadDate(tanggal);
-    // Uap naik sebentar, lalu centang hijau ±1 detik = sudah diperbarui (pilihan pemilik 4 Nov: gabungan panci + centang)
-    setTimeout(() => { setRefreshing(false); setSegarOk(true); setTimeout(() => setSegarOk(false), 1100); }, 900);
+    // Tutup panci makin terbuka + uap madu, lalu terbuka penuh + uap HIJAU sebentar = sudah diperbarui (pemilik 27 Des: bukan centang)
+    const [ok] = await Promise.all([onLoadDate(tanggal), new Promise((r) => setTimeout(r, 1400))]);
+    setRefreshing(false);
+    if (!ok) { setToast("Belum bisa diperbarui. Cek internet."); return; }
+    setSegarOk(true);
+    setTimeout(() => setSegarOk(false), 1400);
   };
 
 
@@ -486,10 +490,10 @@ export default function MasterMenu({
                   Boleh pilih tanggal lampau untuk lihat riwayat (read-only). */}
               {menuHarianReady ? (
                 (isPast || (snapLoaded && snapshot === null)) && (
-                <div style={{ background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: 14, marginBottom: 14, overflow: "hidden" }}>
+                <div style={{ marginBottom: 14 }}>
                   {isPast && (
-                    <div className="flex items-center gap-2" style={{ padding: "9px 14px", background: t.surfaceSoft, fontSize: 12.5, fontWeight: 700, color: t.text2 }}>
-                      <Lock size={13} /> Mode Lihat Riwayat — data tanggal ini terkunci
+                    <div className="flex items-center gap-2" style={{ padding: "10px 14px", borderRadius: 14, background: t.bg, fontSize: 13.5, fontWeight: 500, color: t.text2 }}>
+                      <Lock size={15} /> Riwayat, tidak bisa diubah
                     </div>
                   )}
                   {/* Tanggal ke depan yang BELUM PERNAH disimpan: mulai KOSONG
@@ -498,8 +502,8 @@ export default function MasterMenu({
                       gampang dikira "sudah jadi menu tanggal itu" padahal
                       belum, atau dikira kosong itu bug. */}
                   {!isPast && menuHarianReady && snapLoaded && snapshot === null && (
-                    <div className="flex items-center gap-2" style={{ padding: "9px 14px", background: "#FFF4BF", fontSize: 12.5, fontWeight: 700, color: t.amberText }}>
-                      <RefreshCw size={13} /> Menu untuk tanggal ini belum disimpan — mulai kosong, pilih menu lalu tekan Simpan
+                    <div style={{ padding: "10px 14px", borderRadius: 14, background: t.primaryLight, fontSize: 13.5, fontWeight: 500, color: t.text }}>
+                      Belum disimpan. Simpan di Buku Menu.
                     </div>
                   )}
                 </div>
@@ -549,20 +553,10 @@ export default function MasterMenu({
                         boxShadow: "0 3px 14px rgba(47,42,36,.12)", clipPath: zigzag }}>
                         {/* Kop: ikon garpu-sendok dalam bulatan krem (KETUK = segarkan pratinjau; pilihan pemilik 2 Nov, opsi D) + tanggal.
                             Tanpa tulisan "Menu PO" / "Muat ulang" / "Segarkan" (terlalu banyak huruf M). */}
-                        <div className="flex items-center" style={{ gap: 12 }}>
-                          <style>{`@keyframes ganen-uap-warna{0%,30%{stroke:${t.chart[2]}}36%,100%{stroke:${t.garisKelompok}}}`}</style>
-                          <button onClick={doRefresh} aria-label="Segarkan pratinjau menu"
-                            style={{ width: 44, height: 44, flex: "none", border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 }}>
-                            {segarOk ? <Check size={26} color={t.successText} strokeWidth={2.5} /> : (
-                              <svg width={28} height={28} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                <path d="M4 12v6a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6Z" fill={t.primaryLight} stroke={t.text2} />
-                                <path d="M3 12h18" stroke={t.text2} /><path d="M2 12h2M20 12h2" stroke={t.text2} />
-                                {[8, 12, 16].map((x, i) => (
-                                  <path key={x} d={`M${x} 9c-1-1 1-2 0-3.5`} stroke={refreshing ? t.garisKelompok : t.chart[2]}
-                                    style={refreshing ? { animation: `ganen-uap-warna .9s linear ${i * 0.3}s infinite` } : undefined} />
-                                ))}
-                              </svg>
-                            )}
+                        <div className="flex items-center" style={{ gap: 2, padding: "0 10px" }}>
+                          <button onClick={doRefresh} aria-label={segarOk ? "Sudah diperbarui" : "Segarkan pratinjau menu"}
+                            style={{ width: 44, height: 44, flex: "none", border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center start", padding: 0 }}>
+                            <Panci keadaan={refreshing ? "masak" : segarOk ? "matang" : "diam"} />
                           </button>
                           <div style={{ fontSize: 14.5, fontWeight: 800 }}>{serviceDateLabel(tanggal)}</div>
                         </div>
@@ -620,7 +614,7 @@ export default function MasterMenu({
           {view === "menu" && menuHarianReady && !isPast && snapLoaded && (dailyDirty || snapshot === null) && (
             /* Bar Simpan = pil putih krem (abu-krem ditolak pemilik 27 Des: "masih gelap"), melayang di atas nav; daftar tetap bisa digulir. */
             <div style={{ position: "fixed", left: 0, right: 0, bottom: NAV_HEIGHT + 10, zIndex: 40, padding: "0 12px", pointerEvents: "none" }}>
-              <div className="flex items-center justify-between" style={{ maxWidth: 436, margin: "0 auto", background: t.surface, border: `1px solid ${t.border}`, borderRadius: 999, padding: "8px 8px 8px 22px", gap: 10, pointerEvents: "auto", boxShadow: "0 6px 20px rgba(60,48,20,.14)" }}>
+              <div className="flex items-center justify-between" style={{ maxWidth: 436, margin: "0 auto", ...BAR_BAWAH, padding: "8px 8px 8px 20px", gap: 10, pointerEvents: "auto" }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 15, fontWeight: 700, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{serviceDateLabel(tanggal)}</div>
                   <div style={{ fontSize: 13, color: t.text2 }}>{aktifCount} item belum disimpan</div>
@@ -769,8 +763,8 @@ export default function MasterMenu({
       {/* Toast hasil simpan */}
       {toast && (
         <div style={{ position: "fixed", left: 20, right: 20, bottom: 90, display: "flex", justifyContent: "center", zIndex: 70 }}>
-          <div className="flex items-center gap-2" style={{ maxWidth: 400, width: "100%", background: t.toast, color: t.surface, borderRadius: 14, padding: "14px 18px", fontSize: 14, fontWeight: 500, boxShadow: "0 6px 22px rgba(60,48,20,.18)" }}>
-            <Check size={18} color={t.success} /> {toast}
+          <div className="flex items-center gap-2" style={{ maxWidth: 400, width: "100%", ...BAR_BAWAH, padding: "14px 20px", fontSize: 14.5, fontWeight: 500 }}>
+            {!toast.startsWith("Belum") && <Check size={18} color={t.success} style={{ flex: "none" }} />} {toast}
           </div>
         </div>
       )}
@@ -800,6 +794,28 @@ export default function MasterMenu({
   );
 }
 
+/** Panci pratinjau (ketuk = segarkan). diam = tertutup; masak = tutup makin terbuka, uap naik; matang = terbuka, uap dan isi hijau (sudah diperbarui). */
+function Panci({ keadaan }: { keadaan: "diam" | "masak" | "matang" }) {
+  const gerak = keadaan !== "diam";
+  return (
+    <svg width={30} height={35} viewBox="0 0 24 28" fill="none" stroke={t.text2} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ overflow: "visible" }}>
+      <style>{`@keyframes ganen-tutup-panci{0%{transform:rotate(0)}18%{transform:rotate(-8deg)}32%{transform:rotate(-3deg)}50%{transform:rotate(-16deg)}66%{transform:rotate(-9deg)}100%{transform:rotate(-24deg)}}
+@keyframes ganen-uap-naik{0%{transform:translateY(3px);opacity:0}40%{opacity:1}100%{transform:translateY(-3px);opacity:0}}`}</style>
+      <path d="M4 18v6a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6Z" fill={keadaan === "matang" ? t.successBg : t.primaryLight} style={{ transition: "fill .3s" }} />
+      <path d="M2 18h20" />
+      <g style={{ transformOrigin: "4px 18px", transform: `rotate(${keadaan === "matang" ? -24 : 0}deg)`, transition: keadaan === "masak" ? undefined : "transform .35s ease", animation: keadaan === "masak" ? "ganen-tutup-panci 1.4s ease-in-out forwards" : undefined }}>
+        <path d="M5 17.5c0-3.4 3-5.5 7-5.5s7 2.1 7 5.5Z" fill={t.bg} /><path d="M12 12v-1.4" />
+      </g>
+      <g style={{ transform: `translateX(${gerak ? 4 : 0}px)`, transition: "transform .3s ease" }}>
+        {[8, 12, 16].map((x, i) => (
+          <path key={x} d={`M${x} 6.5c-1-1 1-2 0-3.5`} stroke={keadaan === "matang" ? t.success : t.chart[2]}
+            style={{ animation: gerak ? `ganen-uap-naik .8s ease-out ${i * 0.16}s infinite` : undefined }} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 /* ---------------- Menu Card ---------------- */
 function MenuCard({ m, onEdit, onToggle, stok, onStok }: {
   m: MenuItem; onEdit: () => void; onToggle: (k: keyof MenuItem["channels"]) => void;
@@ -817,7 +833,7 @@ function MenuCard({ m, onEdit, onToggle, stok, onStok }: {
             <div style={{ fontSize: 17, fontWeight: 700 }}>{toTitleCase(m.name)}</div>
           </div>
           {/* Satu baris redup: kategori · harga (menu berukuran = rentang harga) */}
-          <div style={{ marginTop: 1, fontSize: 13.5, fontWeight: 500, color: t.text2, fontVariantNumeric: "tabular-nums" }}>
+          <div style={{ marginTop: 1, fontSize: 13.5, fontWeight: 500, color: t.text2 }}>
             {m.category} · {priceLabel(m)}
           </div>
         </div>
@@ -852,8 +868,8 @@ function ChannelIcon({ on, label, onClick, children }: {
   return (
     <button onClick={onClick} title={label} aria-label={label} aria-pressed={on}
       style={{ width: 44, height: 44, padding: 0, cursor: "pointer", border: "none", background: "transparent", display: "grid", placeItems: "center", flex: "none" }}>
-      {/* Area ketuk 44px, tetapi yang terlihat hanya bulatan kuning pucat (menyala) atau ikon abu (mati). */}
-      <span style={{ width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", background: on ? t.primaryLight : "transparent", color: on ? t.text : t.textDis }}>{children}</span>
+      {/* Area ketuk 44px, tetapi yang terlihat hanya kotak kuning pucat (menyala; pemilik 27 Des: kotak, bulat hanya untuk tanggal) atau ikon abu (mati). */}
+      <span style={{ width: 36, height: 36, borderRadius: 11, display: "grid", placeItems: "center", background: on ? t.primaryLight : "transparent", color: on ? t.text : t.textDis }}>{children}</span>
     </button>
   );
 }
@@ -996,7 +1012,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
             <>
               <Baris ik={<Banknote size={21} />} label="Harga">
                 <span style={{ color: t.text2, fontWeight: 600, flex: "none" }}>Rp</span>
-                <input type="text" inputMode="numeric" pattern="[0-9]*" value={m.price ? String(m.price) : ""} onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))} placeholder="0" style={{ ...isian, fontVariantNumeric: "tabular-nums" }} />
+                <input type="text" inputMode="numeric" pattern="[0-9]*" value={m.price ? String(m.price) : ""} onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))} placeholder="0" style={{ ...isian }} />
               </Baris>
               <Baris ik={<Layers size={21} />} label="Tambah ukuran">
                 <button onClick={() => enableVariants(true)}
@@ -1012,7 +1028,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
                   <input value={v.name} onChange={(e) => patchVariant(v.id, { name: e.target.value })} placeholder="S"
                     style={{ ...isian, width: 74, flex: "none", textAlign: "center", border: `1.5px solid ${t.border}`, borderRadius: 12, height: 44 }} />
                   <span style={{ color: t.text2, fontWeight: 600, flex: "none" }}>Rp</span>
-                  <input type="text" inputMode="numeric" pattern="[0-9]*" value={v.price ? String(v.price) : ""} onChange={(e) => patchVariant(v.id, { price: Number(e.target.value.replace(/\D/g, "")) })} placeholder="0" style={{ ...isian, fontVariantNumeric: "tabular-nums" }} />
+                  <input type="text" inputMode="numeric" pattern="[0-9]*" value={v.price ? String(v.price) : ""} onChange={(e) => patchVariant(v.id, { price: Number(e.target.value.replace(/\D/g, "")) })} placeholder="0" style={{ ...isian }} />
                   <button onClick={() => (m.variants.length > 1 ? removeVariant(v.id) : enableVariants(false))} aria-label="Hapus ukuran"
                     style={{ flex: "none", width: 40, height: 44, border: "none", background: "transparent", color: t.error, cursor: "pointer", display: "grid", placeItems: "center" }}>
                     <Trash2 size={19} />
