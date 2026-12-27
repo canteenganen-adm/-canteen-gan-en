@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown } from "lucide-react";
 import { t } from "../../lib/theme";
 import { BATAS_LINK_WA } from "../../lib/salin";
 
 /** Gelembung pesan gaya chat WA (bisa diedit), mengisi sisa tinggi wadah; hanya isinya yang bergulir.
  *  Baris di bawah gelembung DIAM: hitungan huruf + cincin (netral = aman, kuning = hampir penuh, merah = lewat batas + saran salin).
- *  Panah bulat = masih ada tulisan di bawah; ketuk = ke paling bawah. */
+ *  Batang gulir digambar SENDIRI dan selalu tampil: bawaan iPhone putih dan menghilang (pemilik: "not visible"). Panah bulat ditolak. */
 export default function KotakPesan({ teks, onUbah, gagal = false }: { teks: string; onUbah: (v: string) => void; gagal?: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const [adaBawah, setAdaBawah] = useState(false);
-  const cek = () => { const e = ref.current; if (e) setAdaBawah(e.scrollHeight - e.clientHeight - e.scrollTop > 12); };
+  /** Batang gulir: letak dan tinggi dalam persen; null = semua tulisan muat. */
+  const [batang, setBatang] = useState<{ atas: number; tinggi: number } | null>(null);
+  const cek = () => {
+    const e = ref.current;
+    if (!e) return;
+    const sisa = e.scrollHeight - e.clientHeight;
+    if (sisa <= 4) { setBatang(null); return; }
+    const tinggi = Math.max(12, (e.clientHeight / e.scrollHeight) * 100);
+    setBatang({ tinggi, atas: Math.min(1, Math.max(0, e.scrollTop / sisa)) * (100 - tinggi) });
+  };
   useEffect(() => {
     cek();
     const e = ref.current;
@@ -28,13 +35,13 @@ export default function KotakPesan({ teks, onUbah, gagal = false }: { teks: stri
   return (
     <div style={{ flex: "1 0 auto", minHeight: 150, display: "flex", flexDirection: "column" }}>
       <div style={{ flex: 1, position: "relative", display: "flex", padding: "12px 14px", background: t.successBg, borderRadius: "16px 4px 16px 16px" }}>
-        <textarea ref={ref} value={teks} onChange={(e) => onUbah(e.target.value)} onScroll={cek} rows={1} aria-label="Isi pesan"
+        <style>{".pesan-gulir{scrollbar-width:none}.pesan-gulir::-webkit-scrollbar{display:none}"}</style>
+        <textarea ref={ref} className="pesan-gulir" value={teks} onChange={(e) => onUbah(e.target.value)} onScroll={cek} rows={1} aria-label="Isi pesan"
           style={{ display: "block", width: "100%", fontSize: 16, color: t.text, background: "transparent", border: "none", padding: 0, outline: "none", fontFamily: "inherit", resize: "none", lineHeight: 1.5, boxSizing: "border-box" }} />
-        {adaBawah && (
-          <button onClick={() => ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: "smooth" })} aria-label="Lihat bawah pesan"
-            style={{ position: "absolute", right: 4, bottom: 4, width: 44, height: 44, border: "none", padding: 0, background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
-            <span style={{ width: 34, height: 34, borderRadius: "50%", background: t.surface, color: t.text, display: "grid", placeItems: "center", boxShadow: "0 2px 8px rgba(60,48,20,.16)" }}><ArrowDown size={18} /></span>
-          </button>
+        {batang && (
+          <div aria-hidden="true" data-batang style={{ position: "absolute", right: 5, top: 14, bottom: 14, width: 5, borderRadius: 3, background: t.border, pointerEvents: "none" }}>
+            <div style={{ position: "absolute", left: 0, width: 5, borderRadius: 3, background: "#A59B80", top: `${batang.atas}%`, height: `${batang.tinggi}%` }} />
+          </div>
         )}
       </div>
       {/* Di LUAR hijau, satu baris, diam: saran (kiri) dan hitungan (kanan). */}

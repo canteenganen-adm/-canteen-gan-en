@@ -38,13 +38,13 @@ export function KartuTagihan({ anak, hari, total, kapsul, pesan, polos, children
   );
 }
 
-/** Kapsul "+ Alice" / "− Alice" (pemilik 27 Des: lebih suka plus minus daripada saklar atau titik). Tampak 32, daerah ketuk 44. Tanpa nama = bulatan − / + saja. */
+/** Kapsul "+ Alice" / "− Alice" (pemilik 27 Des: lebih suka plus minus daripada saklar atau titik). Sengaja lembut (28, latar bg, tulisan text2) supaya nama dan jumlah yang menonjol; daerah ketuk tetap 44. Tanpa nama = bulatan − / + saja. */
 export function KapsulAnak({ nama, label, kurang, onClick }: { nama?: string; label: string; kurang?: boolean; onClick: () => void }) {
   return (
     <button onClick={onClick} aria-label={label} className="flex items-center"
-      style={{ flex: "none", minWidth: 44, minHeight: 44, justifyContent: nama ? "flex-start" : "center", margin: nama ? "-6px 0" : "-6px", padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
-      <span className="flex items-center justify-center" style={{ gap: 5, height: 32, minWidth: 32, boxSizing: "border-box", padding: nama ? "0 12px 0 9px" : 0, borderRadius: 999, background: t.divider, color: t.text, fontSize: 14.5, fontWeight: 600, lineHeight: 1.35, whiteSpace: "nowrap" }}>
-        {kurang ? <Minus size={15} strokeWidth={2.4} /> : <Plus size={15} strokeWidth={2.4} />}{nama}
+      style={{ flex: "none", minWidth: 44, minHeight: 44, justifyContent: nama ? "flex-start" : "center", margin: nama ? "-8px 0" : "-8px", padding: 0, border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer" }}>
+      <span className="flex items-center justify-center" style={{ gap: 4, height: 28, minWidth: 28, boxSizing: "border-box", padding: nama ? "0 10px 0 7px" : 0, borderRadius: 999, background: t.bg, color: t.text2, fontSize: 13.5, fontWeight: 500, lineHeight: 1.35, whiteSpace: "nowrap" }}>
+        {kurang ? <Minus size={13} strokeWidth={2.2} /> : <Plus size={13} strokeWidth={2.2} />}{nama}
       </span>
     </button>
   );

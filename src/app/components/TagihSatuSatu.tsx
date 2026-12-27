@@ -16,7 +16,8 @@ import type { Transaction } from "../../types";
    ============================================================ */
 
 export type Tunggakan = { label: string; total: number };
-export type GrupTagih = { customer: Transaction["customer"]; txs: Transaction[]; total: number };
+/** kunci = id anak di antrean (dipakai untuk − / +); kosong di halaman sendiri dan di anak tambahan. */
+export type GrupTagih = { customer: Transaction["customer"]; txs: Transaction[]; total: number; kunci?: string };
 
 const opDate = (tx: Transaction) => tx.serviceDate || tx.createdAt.slice(0, 10);
 const BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
@@ -58,26 +59,31 @@ export default function TagihSatuSatu({
   /* Isi tiap entri dibaca ULANG dari data terbaru: yang sudah lunas, dibatalkan,
      atau dipindah ke pekan lain (ganti tanggal) gugur dari layar ini. */
   const [terkirimIds, setTerkirimIds] = useState<Set<string>>(new Set());
-  const [susulan, setSusulan] = useState<GrupTagih[][]>([]);
-  const entri0 = useMemo(() => antrean.map((anak) => anak
-    .map((ids) => ids.map((id) => byId.get(id))
+  /** Anak yang dipisah dengan "−": dapat halaman SENDIRI tepat sesudah saudaranya (bukan di ujung antrean). */
+  const [pisah, setPisah] = useState<Set<string>>(new Set());
+  const dipisah = (g: GrupTagih) => !!g.kunci && pisah.has(g.kunci);
+  const entri = useMemo(() => antrean.flatMap((anak) => {
+    const grup = anak.map((ids) => ({ kunci: ids[0], txs: ids.map((id) => byId.get(id))
       .filter((x): x is Transaction => !!x && !x.paid && !x.cancelledAt && !terkirimIds.has(x.id) && pekan.includes(mondayOf(opDate(x))))
-      .sort((a, b) => opDate(a).localeCompare(opDate(b)) || a.createdAt.localeCompare(b.createdAt)))
-    .filter((txs) => txs.length > 0)
-    .map((txs) => {
+      .sort((a, b) => opDate(a).localeCompare(opDate(b)) || a.createdAt.localeCompare(b.createdAt)) }))
+    .map(({ kunci, txs }) => {
+      if (!txs.length) return { kunci, g: null };
       const baru = txs.reduce((m, x) => (x.createdAt >= m.createdAt ? x : m), txs[0]);
-      return { customer: baru.customer, txs, total: txs.reduce((s, x) => s + x.total, 0) } as GrupTagih;
-    })), [antrean, byId, pekan, terkirimIds]);
-  const entri = useMemo(() => [...entri0, ...susulan], [entri0, susulan]);
+      return { kunci, g: { kunci, customer: baru.customer, txs, total: txs.reduce((s, x) => s + x.total, 0) } as GrupTagih };
+    });
+    const ada = grup.flatMap((x) => (x.g ? [x.g] : []));
+    /* Halaman utama habis bila yang tersisa hanya anak yang dipisah; jumlah halaman tetap supaya urutan tidak bergeser saat ada yang terkirim. */
+    const utama = ada.some((g) => !pisah.has(g.kunci!)) ? ada : [];
+    return [utama, ...grup.filter((x) => pisah.has(x.kunci)).map((x) => (x.g ? [{ ...x.g, kunci: undefined }] : []))];
+  }), [antrean, byId, pekan, terkirimIds, pisah]);
 
   const total = entri.length;
   const selesai = i >= total;
   const gs0 = useMemo(() => (selesai ? [] : entri[i]), [selesai, entri, i]);
-  /** Saudara yang ditambahkan manual ("Tambah saudara") pada layar ini; anak yang tidak dicentang tidak ikut pesan. */
+  /** Saudara yang ditambahkan manual ("Tambah saudara") pada layar ini. */
   const [extras, setExtras] = useState<GrupTagih[]>([]);
-  const [tidak, setTidak] = useState<Set<number>>(new Set());
   const gs = useMemo(() => [...gs0, ...extras], [gs0, extras]);
-  const gsAktif = useMemo(() => gs.filter((_, n) => !tidak.has(n)), [gs, tidak]);
+  const gsAktif = useMemo(() => gs.filter((g) => !(g.kunci && pisah.has(g.kunci))), [gs, pisah]);
   const [modeTambah, setModeTambah] = useState(false);
 
   /* Entri yang isinya habis (sudah lunas/pindah pekan/terkirim) dilompati otomatis */
@@ -85,7 +91,7 @@ export default function TagihSatuSatu({
     if (!selesai && gs0.length === 0) setI((n) => n + 1);
   }, [selesai, gs0.length]);
 
-  useEffect(() => { setTeks(null); setExtras([]); setTidak(new Set()); gulirRef.current?.scrollTo({ top: 0 }); }, [i]);
+  useEffect(() => { setTeks(null); setExtras([]); gulirRef.current?.scrollTo({ top: 0 }); }, [i]);
 
   /* TUNGGAKAN SEBELUMNYA (pemilik 4 Nov: "yang baru dan yang lama belum lunas, mau ditambahkan?"): transaksi anak yang sama, belum lunas, belum dibatalkan,
      dari minggu LAIN di luar yang sedang ditagih. Bawaan DISERTAKAN (tercentang; pemilik 4 Nov: yes); Mama mencabut centangnya bila tidak mau (per anak, hanya muncul bila ada). */
@@ -107,7 +113,7 @@ export default function TagihSatuSatu({
   }, [gsAktif, byId, pekan]);
   const totalTunggakan = tunggakan.reduce((n, x) => n + x.total, 0);
   /* Isi pesan ikut berubah saat anak/tunggakan dipilih, dilepas, digabung, atau dipisah (suntingan lama dibuang, jangan sampai jumlahnya salah). */
-  useEffect(() => { setTeks(null); }, [sertakan, tidak, extras]);
+  useEffect(() => { setTeks(null); }, [sertakan, pisah, extras]);
 
   /* Pengaman "Mama langsung kirim-kirim" (pemilik 7 Nov): dua peringatan lembut di karcis, tidak memblokir.
      (1) pesanan kembar (tanggal, isi, total sama) dalam tagihan ini; (2) semua sudah ditagih minggu ini. */
@@ -130,6 +136,8 @@ export default function TagihSatuSatu({
   const pesan = teks ?? (gsAktif.length ? bangunPesan(gsAktif, label, sertakan && tunggakan.length ? tunggakan : undefined) : "");
   const ids = gsAktif.flatMap((g) => g.txs.map((x) => x.id));
   const maju = () => setI((n) => n + 1);
+  /** ‹ = halaman sebelumnya yang masih ada isinya (yang sudah terkirim dilompati). */
+  const mundurKe = entri.slice(0, i).findLastIndex((e) => e.length > 0);
 
   const panjang = pesan.length > BATAS_LINK_WA;
   /** Kirim WA: pesan SELALU disalin diam-diam; pendek = wa.me dengan teks; panjang = chat kosong, tinggal ditempel (caranya tertulis di KotakPesan). */
@@ -141,8 +149,6 @@ export default function TagihSatuSatu({
     window.open(`https://wa.me/${wa}${!panjang ? `?text=${encodeURIComponent(pesan)}` : ""}`, "_blank");
     onKirim(ids);
     setTerkirimIds((a) => new Set([...a, ...ids]));
-    const tinggal = gs.filter((_, n) => tidak.has(n));
-    if (tinggal.length) setSusulan((a) => [...a, ...tinggal.map((g) => [g])]);
     setTerkirim((n) => n + 1);
     setKirimIdx((a) => [...a, i]);
     maju();
@@ -187,13 +193,16 @@ export default function TagihSatuSatu({
                 kapsul={<>
                   {gs.map((g, gi) => {
                     if (gi === 0) return null;
-                    const on = !tidak.has(gi);
+                    const on = !dipisah(g);
                     return (
                       <KapsulAnak key={gi} kurang={on} nama={g.customer.nama.trim().split(" ")[0]} label={`${on ? "Pisahkan" : "Tagih"} ${g.customer.nama}`}
                         onClick={() => {
-                          /* Anak tambahan = dilepas; kakak-adik satu WA = tidak ikut pesan ini (menyusul sebagai pesan sendiri). */
-                          if (gi >= gs0.length) setExtras((a) => a.filter((e) => e !== g));
-                          else setTidak((a) => { const n = new Set(a); if (n.has(gi)) n.delete(gi); else n.add(gi); return n; });
+                          /* Anak tambahan = dilepas (halamannya sendiri masih ada di antrean); kakak-adik satu WA = pindah ke halaman berikutnya. */
+                          if (!g.kunci) { setExtras((a) => a.filter((e) => e !== g)); return; }
+                          const kunci = g.kunci;
+                          const letak = i + 1 + gs0.slice(0, gi).filter(dipisah).length;
+                          setKirimIdx((a) => a.filter((n) => on || n !== letak).map((n) => (on ? (n >= letak ? n + 1 : n) : n > letak ? n - 1 : n)));
+                          setPisah((a) => { const n = new Set(a); if (on) n.add(kunci); else n.delete(kunci); return n; });
                         }} />
                     );
                   })}
@@ -237,8 +246,8 @@ export default function TagihSatuSatu({
             {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, tinggal ditempel. */}
             <div style={{ padding: "8px 20px calc(20px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
               <div className="flex items-center" style={{ gap: 10 }}>
-                <button onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} aria-label="Kembali" title="Kembali" className="flex items-center justify-center"
-                  style={{ flex: "none", width: 48, height: 48, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: i === 0 ? "default" : "pointer", opacity: i === 0 ? 0.45 : 1 }}>
+                <button onClick={() => setI(mundurKe)} disabled={mundurKe < 0} aria-label="Kembali" title="Kembali" className="flex items-center justify-center"
+                  style={{ flex: "none", width: 48, height: 48, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: mundurKe < 0 ? "default" : "pointer", opacity: mundurKe < 0 ? 0.45 : 1 }}>
                   <ChevronLeft size={22} />
                 </button>
                 <button onClick={async () => { const ok = await salinTeks(pesan); setGagalSalin(!ok); if (ok) setTersalin(true); }} disabled={!gsAktif.length} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
@@ -253,7 +262,7 @@ export default function TagihSatuSatu({
                 ) : (
                   <div className="flex items-center justify-center" style={{ flex: 1, minWidth: 0, height: 48, fontSize: 14, fontWeight: 700, color: t.error, textAlign: "center" }}>Belum ada WA</div>
                 )}
-                <button onClick={() => { setLewat((n) => n + gs.length); maju(); }} aria-label="Lewati" title="Lewati" className="flex items-center justify-center"
+                <button onClick={() => { setLewat((n) => n + gsAktif.length); maju(); }} aria-label="Lewati" title="Lewati" className="flex items-center justify-center"
                   style={{ flex: "none", width: 48, height: 48, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: "pointer" }}>
                   <ChevronRight size={22} />
                 </button>
@@ -278,13 +287,13 @@ export default function TagihSatuSatu({
                   style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
               </div>
               <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "0 20px 24px" }}>
-                {entri.map((gsx, idx) => ({ gsx, idx })).filter(({ gsx }) => {
+                {entri.map((e, idx) => ({ gsx: e.filter((g) => !dipisah(g)), idx })).filter(({ gsx }) => {
                   const q = cariNama.trim().toLowerCase();
-                  return gsx.length > 0 && !(modeTambah && (gsx === gs0 || gsx.some((g) => extras.includes(g)))) && (!q || gsx.some((g) => `${g.customer.nama} ${g.customer.kelas || ""}`.toLowerCase().includes(q)));
+                  return gsx.length > 0 && !(modeTambah && gsx.some((g) => gs.some((h) => h.txs[0].id === g.txs[0].id))) && (!q || gsx.some((g) => `${g.customer.nama} ${g.customer.kelas || ""}`.toLowerCase().includes(q)));
                 }).map(({ gsx, idx }) => {
                   const sudah = gsx.every((g) => g.txs.every((x) => sudahDitagih(x.billedAt)));
                   return (
-                    <button key={idx} onClick={() => { if (modeTambah) { setExtras((a) => [...a, ...gsx]); setModeTambah(false); } else setI(idx); setDaftar(false); }} className="flex items-center justify-between"
+                    <button key={idx} onClick={() => { if (modeTambah) { setExtras((a) => [...a, ...gsx.map((g) => ({ ...g, kunci: undefined }))]); setModeTambah(false); } else setI(idx); setDaftar(false); }} className="flex items-center justify-between"
                       style={{ width: "100%", minHeight: 58, padding: "6px 2px", gap: 10, background: "transparent", border: "none", borderBottom: `1px solid ${t.divider}`, textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: t.text }}>
                       <span style={{ minWidth: 0, lineHeight: 1.35 }}>
                         <span style={{ display: "block", fontSize: 16.5, fontWeight: 600 }}>{gsx.map((g) => g.customer.nama).join(" + ")}</span>
