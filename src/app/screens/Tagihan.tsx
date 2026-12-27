@@ -1202,8 +1202,8 @@ export default function Tagihan({
               {/* Sama dengan Tagih sekaligus (KartuTagihan), tanpa kartu karena lembarnya sudah putih. */}
               <div style={{ marginTop: 18, flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column" }}>
                 <KartuTagihan polos
-                  anak={anak.map((g) => ({ nama: g.customer.nama, kelas: g.customer.kelas || g.customer.tingkat || "-" }))}
-                  tgl={hari.length > 3 ? `${hari.length} hari` : hari.map((d) => tglBulan(d)).join(", ")}
+                  anak={anak.map((g) => ({ nama: g.customer.nama, kelas: g.customer.kelas || g.customer.tingkat || "-", total: g.total }))}
+                  hari={hari}
                   total={gabung}
                   kapsul={waDraft.siblings.length > 0 && (
                     <KapsulAnak kurang={!!waDraft.merged} onClick={toggleMergeWa}

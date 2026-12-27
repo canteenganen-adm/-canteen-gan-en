@@ -1,20 +1,32 @@
 import type { ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
 import { t } from "../../lib/theme";
-import { rupiah } from "../../lib/format";
+import { rupiah, tglBulan } from "../../lib/format";
 
-/** Kartu tagihan gaya chat WA (dipakai Tagih sekaligus DAN tagih satu anak): nama, kelas · tanggal, kapsul − / + dan jumlah, lalu gelembung pesan.
+/** Tanggal pesanan yang ditagih: sampai 3 hari ditulis semua, lebih dari itu rentang + jumlah harinya ("Pesanan 1–23 Des · 18 hari"). */
+function tulisHari(hari: string[]) {
+  if (!hari.length) return "";
+  const a = hari[0], z = hari[hari.length - 1];
+  const satuBulan = a.slice(0, 7) === z.slice(0, 7);
+  const tgl = (d: string) => String(Number(d.slice(8, 10)));
+  if (hari.length <= 3) return `Pesanan ${satuBulan ? [...hari.slice(0, -1).map(tgl), tglBulan(z)].join(", ") : hari.map((d) => tglBulan(d)).join(", ")}`;
+  return `Pesanan ${satuBulan ? `${tgl(a)}–${tglBulan(z)}` : `${tglBulan(a)} – ${tglBulan(z)}`} · ${hari.length} hari`;
+}
+
+/** Kartu tagihan gaya chat WA (dipakai Tagih sekaligus DAN tagih satu anak): satu baris per anak (nama LENGKAP, kelas, jumlahnya bila bersaudara), tanggal pesanan, kapsul − / + dan jumlah, lalu gelembung pesan.
  *  Mengisi sisa tinggi wadah. polos = tanpa kartu (lembar sudah putih). children = baris tambahan (tagihan sebelumnya, peringatan, sudah ditagih). */
-export function KartuTagihan({ anak, tgl, total, kapsul, pesan, polos, children }: { anak: { nama: string; kelas: string }[]; tgl: string; total: number; kapsul?: ReactNode; pesan: ReactNode; polos?: boolean; children?: ReactNode }) {
-  const depan = anak.map((a) => a.nama.trim().split(" ")[0]);
-  const kembar = new Set(depan).size < depan.length; // nama depan sama → tulis lengkap supaya tidak tertukar
-  const judul = anak.length === 1 ? anak[0].nama : (kembar ? anak.map((a) => a.nama) : depan).join(" + ");
+export function KartuTagihan({ anak, hari, total, kapsul, pesan, polos, children }: { anak: { nama: string; kelas: string; total: number }[]; hari: string[]; total: number; kapsul?: ReactNode; pesan: ReactNode; polos?: boolean; children?: ReactNode }) {
   const sisi = polos ? 0 : 16;
   return (
     <div style={{ flex: "1 0 auto", display: "flex", flexDirection: "column", background: t.surface, borderRadius: polos ? 0 : 20, overflow: "hidden" }}>
       <div style={{ flex: "none", padding: `${polos ? 0 : 14}px ${sisi}px 12px` }}>
-        <div style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.35, letterSpacing: "-.01em", color: t.text }}>{judul}</div>
-        <div style={{ fontSize: 14.5, fontWeight: 500, lineHeight: 1.35, color: t.text2 }}>{anak.map((a) => a.kelas).join(" + ")}{tgl && ` · ${tgl}`}</div>
+        {anak.map((a, n) => (
+          <div key={n} className="flex items-baseline justify-between" style={{ gap: 10, marginTop: n ? 4 : 0, lineHeight: 1.35 }}>
+            <span style={{ minWidth: 0, fontSize: 18, fontWeight: 700, letterSpacing: "-.01em", color: t.text }}>{a.nama} <span style={{ fontSize: 15.5, letterSpacing: 0, color: t.text2, whiteSpace: "nowrap" }}>{a.kelas}</span></span>
+            {anak.length > 1 && <span style={{ flex: "none", fontSize: 15.5, fontWeight: 600, color: t.text }}>{rupiah(a.total)}</span>}
+          </div>
+        ))}
+        <div style={{ marginTop: 4, fontSize: 14.5, fontWeight: 500, lineHeight: 1.35, color: t.text2 }}>{tulisHari(hari)}</div>
         <div className="flex items-center justify-between" style={{ gap: 10, marginTop: 10, minHeight: 32 }}>
           <div className="flex items-center flex-wrap" style={{ flex: 1, minWidth: 0, columnGap: 8, rowGap: 8 }}>{kapsul}</div>
           <span style={{ flex: "none", fontSize: 24, fontWeight: 800, lineHeight: 1.35, letterSpacing: "-.02em", color: t.text }}>{rupiah(total)}</span>

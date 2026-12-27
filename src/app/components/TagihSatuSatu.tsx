@@ -181,8 +181,8 @@ export default function TagihSatuSatu({
             <div ref={gulirRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 20px 10px", display: "flex", flexDirection: "column" }}>
               {/* Seperti chat WA: nama + kelas + tanggal, kapsul − / +, jumlah, lalu gelembung pesan. */}
               <KartuTagihan
-                anak={gsAktif.map((g) => ({ nama: g.customer.nama, kelas: g.customer.kelas || g.customer.tingkat || "-" }))}
-                tgl={(() => { const dd = [...new Set(gsAktif.flatMap((g) => g.txs.map(opDate)))].sort(); return dd.length > 3 ? `${dd.length} hari` : dd.map(tglPendek).join(", "); })()}
+                anak={gsAktif.map((g) => ({ nama: g.customer.nama, kelas: g.customer.kelas || g.customer.tingkat || "-", total: g.total }))}
+                hari={[...new Set(gsAktif.flatMap((g) => g.txs.map(opDate)))].sort()}
                 total={gsAktif.reduce((n, g) => n + g.total, 0) + (sertakan ? totalTunggakan : 0)}
                 kapsul={<>
                   {gs.map((g, gi) => {
