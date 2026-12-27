@@ -1,3 +1,4 @@
+import { TombolTutup } from "../components/KepalaSub";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus, Search, X, Utensils, ShoppingCart, Trash2,
@@ -648,8 +649,7 @@ export default function MasterMenu({
                 <div style={{ fontSize: 20, fontWeight: 800 }}>Stok {toTitleCase(stokFor.name)}</div>
                 <div style={{ fontSize: 13.5, color: t.text2, marginTop: 2 }}>{serviceDateLabel(tanggal)}</div>
               </div>
-              <button onClick={() => setStokFor(null)} aria-label="Tutup"
-                style={{ border: `1.5px solid ${t.border}`, background: t.surface, cursor: "pointer", color: t.text, width: 44, height: 44, borderRadius: "50%", display: "grid", placeItems: "center", flex: "none" }}><X size={19} /></button>
+              <TombolTutup onClick={() => setStokFor(null)} />
             </div>
             <div style={{ padding: 20 }}>
               {stokMap?.[stokFor.id] && (
@@ -713,8 +713,7 @@ export default function MasterMenu({
                 <div style={{ fontSize: 20, fontWeight: 800 }}>Menu Tetap</div>
                 <div style={{ fontSize: 13.5, color: t.text2, marginTop: 2 }}>{tetapMenus.length} menu ditandai. Cari nama untuk menambah menu lain.</div>
               </div>
-              <button onClick={() => setTetapSheet(false)} aria-label="Tutup"
-                style={{ border: `1.5px solid ${t.border}`, background: t.surface, cursor: "pointer", color: t.text, width: 44, height: 44, borderRadius: "50%", display: "grid", placeItems: "center", flex: "none" }}><X size={19} /></button>
+              <TombolTutup onClick={() => setTetapSheet(false)} />
             </div>
             <div style={{ overflowY: "auto", flex: 1, padding: "12px 20px 24px" }}>
               {!isPast && tetapMenus.length > 0 && (
@@ -943,10 +942,10 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
           <div className="flex items-center gap-2">
             {/* X keluar — menutup editor tanpa menyentuh apa pun */}
             <button onClick={onClose} aria-label="Keluar"
-              style={{ width: 40, height: 40, borderRadius: "50%", border: `1.5px solid ${t.border}`, background: t.surface, color: t.text2, cursor: "pointer", display: "grid", placeItems: "center", flex: "none" }}>
-              <X size={18} />
+              style={{ width: 44, height: 44, marginLeft: -11, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center", flex: "none" }}>
+              <X size={22} />
             </button>
-            <div style={{ fontSize: 18, fontWeight: 800 }}>{isNew ? "Menu Baru" : "Edit Menu"}</div>
+            <div style={{ fontSize: 20, fontWeight: 800 }}>{isNew ? "Menu Baru" : "Edit Menu"}</div>
           </div>
           <div className="flex items-center gap-2">
             {/* Tombol "Batal" dihapus: X di kiri sudah melakukan hal yang sama */}

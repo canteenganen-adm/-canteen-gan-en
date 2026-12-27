@@ -1,3 +1,4 @@
+import KepalaSub from "../components/KepalaSub";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import RailKategori from "../components/RailKategori";
@@ -142,16 +143,10 @@ export default function CatatanPerubahan({ onBack }: { onBack: () => void }) {
   return (
     <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
       <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 80px" }}>
-        <div className="flex items-center gap-3" style={{ padding: "20px 20px 12px" }}>
-          <button onClick={onBack} aria-label="Kembali"
-            style={{ width: 40, height: 40, borderRadius: 11, border: `1px solid ${t.border}`, background: t.surface, cursor: "pointer", display: "grid", placeItems: "center", color: t.text, flex: "none" }}>
-            <ArrowLeft size={20} />
-          </button>
-          <div style={{ fontSize: 19, fontWeight: 800 }}>Catatan Perubahan</div>
-        </div>
+        <KepalaSub judul="Catatan Perubahan" onBack={onBack} />
 
         <div style={{ padding: "0 20px" }}>
-          <div className="flex items-center gap-2" style={{ height: 44, background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: 12, padding: "0 12px", boxSizing: "border-box" }}>
+          <div className="flex items-center gap-2" style={{ height: 44, background: t.surface, borderRadius: 12, padding: "0 12px", boxSizing: "border-box" }}>
             <Search size={18} color={t.text2} style={{ flex: "none" }} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama atau menu…"
               style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />

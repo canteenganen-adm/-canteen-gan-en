@@ -1,3 +1,4 @@
+import { TombolTutup } from "../components/KepalaSub";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CookingPot, Printer,
@@ -527,7 +528,7 @@ export default function PreOrderAdmin({
 
       {/* Sheets */}
       {sheet === "gantiTanggal" && (
-        <Sheet polos title={pendingDate ? `Pindah ke ${tglKepala(pendingDate).split(",")[0]}, ${tglPanjang(pendingDate)}?` : null} onClose={() => { setSheet(null); setPendingDate(null); }}>
+        <Sheet title={pendingDate ? `Pindah ke ${tglKepala(pendingDate).split(",")[0]}, ${tglPanjang(pendingDate)}?` : null} onClose={() => { setSheet(null); setPendingDate(null); }}>
           {pendingDate ? (
             /* Konfirmasi wajib, dua pilihan eksplisit, TANPA penjelasan (pemilik 26 Des: tulisan sesedikit mungkin). X = batal. */
             <div className="flex flex-col gap-2">
@@ -582,7 +583,7 @@ export default function PreOrderAdmin({
       {sheet === "sesiTutup" && !sesiLalu && (() => {
         const lewat = jamAtur <= currentWIBTime;
         return (
-        <Sheet polos title={`${diperpanjang ? "Buka sampai" : "Buka lagi"}, ${tglKepala(serviceDate).replace(",", "")}`} onClose={() => setSheet(null)}>
+        <Sheet title={`${diperpanjang ? "Buka sampai" : "Buka lagi"}, ${tglKepala(serviceDate).replace(",", "")}`} onClose={() => setSheet(null)}>
           <RodaJam jam={jamAtur} onUbah={setJamAtur} />
           <button onClick={() => { if (!lewat) bukaSampai(jamAtur); }} aria-disabled={lewat}
             style={{ width: "100%", height: 56, marginTop: 18, borderRadius: 16, border: "none", background: lewat ? t.bg : t.primary, color: lewat ? t.text2 : t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
@@ -592,7 +593,7 @@ export default function PreOrderAdmin({
         );
       })()}
       {sheet === "yakinBuka" && (
-        <Sheet polos title={`${tglKepala(serviceDate).split(",")[0]}, ${tglPanjang(serviceDate)}`} onClose={() => setSheet(null)}>
+        <Sheet title={`${tglKepala(serviceDate).split(",")[0]}, ${tglPanjang(serviceDate)}`} onClose={() => setSheet(null)}>
           <div className="flex flex-col gap-2">
             <button onClick={() => { onToggleOpen(); setSheet(null); }}
               style={{ width: "100%", height: 56, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
@@ -606,7 +607,7 @@ export default function PreOrderAdmin({
         </Sheet>
       )}
       {sheet === "jamTutup" && (
-        <Sheet polos title="Jam tutup setiap hari" onClose={() => setSheet(null)}>
+        <Sheet title="Jam tutup setiap hari" onClose={() => setSheet(null)}>
           <RodaJam jam={jamAtur} onUbah={setJamAtur} />
           <button onClick={() => { onAutoCloseTimeChange(jamAtur + ":00"); setSheet(null); }}
             style={{ width: "100%", height: 56, marginTop: 18, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
@@ -664,7 +665,7 @@ export default function PreOrderAdmin({
           <div onClick={() => setMenuDetail(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.4)" }} />
           <div style={{ position: "relative", width: "100%", maxWidth: 330, filter: "drop-shadow(0 12px 30px rgba(47,42,36,.32))" }}>
             <div style={{ background: t.surface, clipPath: STRUK_ZIGZAG, padding: "20px 18px 18px", fontWeight: 600 }}>
-              <div style={{ textAlign: "center", fontSize: 15, fontWeight: 800 }}>{toTitleCase(menuDetail.name)}</div>
+              <div style={{ textAlign: "center", fontSize: 16, fontWeight: 800, padding: "0 30px" }}>{toTitleCase(menuDetail.name)}</div>
               <div style={{ borderTop: `1.5px dashed ${t.border}`, margin: "10px 0" }} />
               {menuDetail.buyers.length === 0 ? (
                 <div style={{ textAlign: "center", fontSize: 13, color: t.text2, padding: "8px 0" }}>Belum ada yang pesan.</div>
@@ -680,7 +681,7 @@ export default function PreOrderAdmin({
               </div>
             </div>
             <button onClick={() => setMenuDetail(null)} aria-label="Tutup rincian menu"
-              style={{ position: "absolute", top: -12, right: -8, width: 42, height: 42, borderRadius: "50%", border: `1.5px solid ${t.border}`, background: t.surface, color: t.text2, cursor: "pointer", display: "grid", placeItems: "center", boxShadow: "0 4px 12px rgba(47,42,36,.2)" }}>
+              style={{ position: "absolute", top: 8, right: 4, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}>
               <X size={19} />
             </button>
           </div>
@@ -815,7 +816,7 @@ function RodaJam({ jam, onUbah }: { jam: string; onUbah: (jam: string) => void }
   );
 }
 
-function Sheet({ title, children, onClose, polos }: { title: React.ReactNode; children: React.ReactNode; onClose: () => void; /** Tanpa garis kepala dan tanpa lingkaran di tombol X. */ polos?: boolean }) {
+function Sheet({ title, children, onClose }: { title: React.ReactNode; children: React.ReactNode; onClose: () => void }) {
   // Pelindung ghost-tap di HP: ketukan yang membuka sheet tidak boleh ikut
   // menekan tombol yang muncul di posisi jari (mis. "Hari Sekolah Berikutnya").
   const [ready, setReady] = useState(false);
@@ -827,12 +828,9 @@ function Sheet({ title, children, onClose, polos }: { title: React.ReactNode; ch
     <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end", pointerEvents: ready ? "auto" : "none" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
       <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
-        {title && <div style={{ position: "sticky", top: 0, background: t.surface, zIndex: 1, padding: polos ? "16px 20px 6px" : "16px 20px 12px", borderBottom: polos ? "none" : `1px solid ${t.divider}` }} className="flex items-center justify-between">
-          <div style={{ fontSize: 18, fontWeight: 800 }}>{title}</div>
-          <button onClick={onClose} aria-label="Tutup"
-            style={polos
-              ? { border: "none", background: "transparent", cursor: "pointer", color: t.text2, width: 44, height: 44, margin: "-4px -11px -4px 0", display: "grid", placeItems: "center" }
-              : { border: `1.5px solid ${t.border}`, background: t.surface, cursor: "pointer", color: t.text, width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", boxShadow: "0 2px 6px rgba(47,42,36,.1)" }}><X size={18} /></button>
+        {title && <div style={{ position: "sticky", top: 0, background: t.surface, zIndex: 1, padding: "16px 20px 6px" }} className="flex items-center justify-between">
+          <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.01em" }}>{title}</div>
+          <TombolTutup onClick={onClose} />
         </div>}
         <div style={{ padding: title ? 20 : "14px 16px 20px" }}>{children}</div>
       </div>

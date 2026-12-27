@@ -1,3 +1,4 @@
+import { TombolTutup } from "./KepalaSub";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronRight, ChevronUp, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { t } from "../../lib/theme";
@@ -49,7 +50,7 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
                 <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>Kesehatan</div>
                 {semua.length > 0 && <div style={{ fontSize: 13.5, fontWeight: 500, color: t.text2, marginTop: 2 }}>{semua.length - belumDicek.length} dari {semua.length} sudah dicek</div>}
               </div>
-              <button onClick={() => setBuka(false)} aria-label="Tutup" style={{ border: "none", background: t.surfaceSoft, cursor: "pointer", color: t.text, width: 44, height: 44, borderRadius: "50%", display: "grid", placeItems: "center" }}><X size={20} /></button>
+              <TombolTutup onClick={() => setBuka(false)} />
             </div>
             <div style={{ padding: "0 20px 28px" }}>
               {semua.length === 0 ? (

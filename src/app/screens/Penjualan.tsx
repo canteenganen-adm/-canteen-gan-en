@@ -1,3 +1,4 @@
+import { TombolTutup } from "../components/KepalaSub";
 import { useMemo, useState, useEffect, useRef } from "react";
 import {
   Search, X, Plus, Minus, Check, Receipt,
@@ -558,9 +559,9 @@ function Sheet({ title, sub, children, onClose }: { title: string; sub?: string;
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
       <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
         <div style={{ position: "sticky", top: 0, background: t.surface, padding: "16px 20px 12px", zIndex: 1 }} className="flex items-center gap-2">
-          <div style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 800 }}>{title}</div>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 20, fontWeight: 800, letterSpacing: "-.01em" }}>{title}</div>
           {sub && <div style={{ fontSize: 17, fontWeight: 700 }}>{sub}</div>}
-          <button onClick={onClose} aria-label="Tutup" style={{ border: "none", background: t.divider, cursor: "pointer", color: t.text, width: 44, height: 44, borderRadius: "50%", display: "grid", placeItems: "center" }}><X size={18} /></button>
+          <TombolTutup onClick={onClose} />
         </div>
         <div style={{ padding: "4px 20px 20px" }}>{children}</div>
       </div>

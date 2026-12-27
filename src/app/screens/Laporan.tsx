@@ -1,6 +1,7 @@
+import KepalaSub from "../components/KepalaSub";
 import { tandaiSudahDiunduh } from "../../lib/cadangan";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ChevronUp, CircleCheck, CircleDashed, Ellipsis, PackageCheck, Repeat, Search, FileSpreadsheet, FileText, RotateCcw, ArrowLeft, TrendingDown, TrendingUp, User, Utensils, ShoppingCart } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronUp, CircleCheck, CircleDashed, Ellipsis, PackageCheck, Repeat, Search, FileSpreadsheet, FileText, RotateCcw, TrendingDown, TrendingUp, User, Utensils, ShoppingCart } from "lucide-react";
 import { t, STRUK_MONO } from "../../lib/theme";
 import { rupiah, toTitleCase } from "../../lib/format";
 import { fetchTransactionsMonth, fetchMasukBulan } from "../../lib/canteenApi";
@@ -562,15 +563,7 @@ export default function Laporan({ onBack, pickupSchedules }: { onBack: () => voi
     <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
       <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 90px" }}>
         {/* Header standar */}
-        <div style={{ padding: "20px 20px 12px" }}>
-          <div className="flex items-center gap-3" style={{ minHeight: 44 }}>
-            <button onClick={onBack} aria-label="Kembali ke Kantin"
-              style={{ width: 44, height: 44, borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, cursor: "pointer", display: "grid", placeItems: "center", flex: "none" }}>
-              <ArrowLeft size={20} />
-            </button>
-            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>Laporan</div>
-          </div>
-        </div>
+        <KepalaSub judul="Laporan" onBack={onBack} />
 
         <div style={{ padding: "0 20px", touchAction: "pan-y" }} {...geserBulan}>
           {err && <div style={{ ...card, background: t.errorBg, borderColor: t.errorBg, color: t.error, fontWeight: 600, fontSize: 14.5, marginBottom: 12 }}>{err}</div>}

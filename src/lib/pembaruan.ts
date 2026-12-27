@@ -10,6 +10,8 @@ export const PEMBARUAN: Pembaruan[] = [
     "Tagih: tombolnya sekarang Salin dan Buka WA, dan ada hitungan huruf dengan cincin: kuning hampir penuh, merah terlalu panjang.",
     "Transaksi dan Menu: ukuran tab, kategori, dan barisnya sekarang sama dengan Pre-order, jadi lebih banyak yang terlihat.",
     "Penjualan: kepalanya lebih bersih. Untuk mencatat di tanggal lain, ketuk ikon kalender di kanan atas. Tanggalnya terlihat selama bukan hari ini, dan tombol Hari ini mengembalikannya.",
+    "Kantin: semua halaman di dalamnya dan semua popup sekarang satu gaya, tanpa kotak di tombol kembali dan tombol tutup.",
+    "Tong Sampah: lebih ringkas, satu baris per pesanan. Hapus permanen sekarang di balik titik tiga supaya tidak salah ketuk.",
     "Pre-order: saklarnya sekarang bertulisan Buka atau Tutup.",
     "Judul di Transaksi, Penjualan, dan Kantin dinaikkan supaya isinya lebih banyak terlihat.",
     "Menu: ikon jual sekarang kotak, dan panci di Preview PO punya tutup. Uap hijau artinya sudah diperbarui.",

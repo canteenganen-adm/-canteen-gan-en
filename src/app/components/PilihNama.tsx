@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X } from "lucide-react";
+import { TombolTutup } from "./KepalaSub";
 import { t } from "../../lib/theme";
 import { bacaSiapa, simpanSiapa } from "../../lib/siapa";
 
@@ -19,7 +19,7 @@ export default function PilihNama({ onDone, bisaTutup }: { onDone: () => void; b
         <div className="flex items-center justify-between" style={{ marginBottom: 6 }}>
           <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.01em" }}>Siapa yang memakai HP ini?</div>
           {bisaTutup && (
-            <button onClick={onDone} aria-label="Tutup" style={{ border: `1.5px solid ${t.border}`, background: t.surface, cursor: "pointer", color: t.text, width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", flex: "none" }}><X size={17} /></button>
+            <TombolTutup onClick={onDone} />
           )}
         </div>
         <div style={{ fontSize: 14.5, color: t.text2, marginBottom: 16 }}>Nama ini ikut tercatat di Catatan Perubahan.</div>
