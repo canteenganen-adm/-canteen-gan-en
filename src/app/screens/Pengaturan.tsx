@@ -841,7 +841,7 @@ export default function Pengaturan({
     <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
       <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 60px" }}>
 
-        <div className="flex items-center justify-between gap-3" style={{ padding: "20px 20px 14px", minHeight: 44 + 32 }}>
+        <div className="flex items-center justify-between gap-3" style={{ padding: "10px 20px 14px", minHeight: 44 + 22 }}>
           {/* Nama kantin = judul halaman (tidak ada lagi tulisan "Kantin" + blok profil yang mengulang nama) */}
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{settings.namaKantin || "Kantin"}</div>
