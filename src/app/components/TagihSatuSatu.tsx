@@ -163,28 +163,28 @@ export default function TagihSatuSatu({
       <div style={{ maxWidth: 460, width: "100%", margin: "0 auto", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
 
         {/* Atas (diam, tidak ikut tergulir): X kiri, "Tagih 0/50" tengah, Cari kanan, tanpa kotak; lalu "n dari N terkirim" dan bar segmen per anak */}
-        <div className="flex items-center" style={{ padding: "10px 20px 0", minHeight: 56, gap: 8 }}>
+        <div className="flex items-center" style={{ padding: "calc(2px + env(safe-area-inset-top, 0px)) 12px 0", minHeight: 46, gap: 8 }}>
           <button onClick={onTutup} aria-label="Tutup" title="Tutup" className="flex items-center justify-center"
-            style={{ flex: "none", width: 44, height: 44, marginLeft: -12, border: "none", background: "transparent", color: t.text, cursor: "pointer" }}>
+            style={{ flex: "none", width: 44, height: 44, marginLeft: -10, border: "none", background: "transparent", color: t.text, cursor: "pointer" }}>
             <X size={23} />
           </button>
           <div style={{ flex: 1, minWidth: 0, height: 44, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "2px 0" }}>
             <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.35 }}>Tagih{total > 0 && <span style={{ fontWeight: 500, color: t.text2, marginLeft: 8 }}>{terkirim}/{total}</span>}</div>
           </div>
           <button onClick={() => { setCariNama(""); setDaftar(true); }} aria-label="Cari anak" title="Cari anak" className="flex items-center justify-center"
-            style={{ flex: "none", width: 44, height: 44, marginRight: -12, border: "none", background: "transparent", color: t.text, cursor: "pointer" }}>
+            style={{ flex: "none", width: 44, height: 44, marginRight: -10, border: "none", background: "transparent", color: t.text, cursor: "pointer" }}>
             <Search size={22} />
           </button>
         </div>
         {total > 0 && (
-          <div style={{ padding: "0 20px 0" }}>
+          <div style={{ padding: "0 12px" }}>
             <BarGeret total={entri.length} i={i} selesai={selesai} kirimIdx={kirimIdx} onPilih={setI} />
           </div>
         )}
 
         {!selesai && gs.length > 0 && (
           <>
-            <div ref={gulirRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 20px 10px", display: "flex", flexDirection: "column" }}>
+            <div ref={gulirRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "0 12px 8px", display: "flex", flexDirection: "column" }}>
               {/* Seperti chat WA: nama + kelas + tanggal, kapsul − / +, jumlah, lalu gelembung pesan. */}
               <KartuTagihan
                 anak={gsAktif.map((g) => ({ nama: g.customer.nama, kelas: g.customer.kelas || g.customer.tingkat || "-", total: g.total }))}
@@ -244,7 +244,7 @@ export default function TagihSatuSatu({
             </div>
 
             {/* Bawah, satu baris ramping 48: [‹] [Salin] [Kirim] [›]. Panah = pindah anak (tanpa tulisan). "Buka WA": pesan pendek terisi sendiri; panjang disalin dulu, tinggal ditempel. */}
-            <div style={{ padding: "8px 20px calc(20px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
+            <div style={{ padding: "4px 12px calc(14px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
               <div className="flex items-center" style={{ gap: 10 }}>
                 <button onClick={() => setI(mundurKe)} disabled={mundurKe < 0} aria-label="Kembali" title="Kembali" className="flex items-center justify-center"
                   style={{ flex: "none", width: 48, height: 48, borderRadius: 14, border: "none", background: t.divider, color: t.text, cursor: mundurKe < 0 ? "default" : "pointer", opacity: mundurKe < 0 ? 0.45 : 1 }}>
