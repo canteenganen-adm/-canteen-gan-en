@@ -966,11 +966,10 @@ export default function Tagihan({
         const HARI3 = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"], BLN3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
         const dd = new Date(opDate(x) + "T00:00:00");
         const tglPendek = isNaN(dd.getTime()) ? "" : `${HARI3[dd.getDay()]}, ${dd.getDate()} ${BLN3[dd.getMonth()]}`;
-        const keterangan = [x.customer.kelas || x.customer.tingkat || "", tglPendek, x.waktuAmbil || ""].filter(Boolean).join(" · ");
         const tutup = () => setDetailTx(null);
         const tab44: React.CSSProperties = { flex: 1, minHeight: 44, border: "none", padding: 0, background: "transparent", color: t.text, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", position: "relative" };
         return (
-          <RincianTransaksi x={x} keterangan={keterangan} onClose={tutup}>
+          <RincianTransaksi x={x} tanggal={tglPendek} onClose={tutup}>
               {batal || x.paid ? null : (
                 <>
                   <button onClick={() => { setDetailTx(null); markPaid(x); }} className="flex items-center justify-center"

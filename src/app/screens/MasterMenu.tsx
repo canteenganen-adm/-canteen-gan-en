@@ -600,24 +600,21 @@ export default function MasterMenu({
 
           {/* Bar Simpan — SATU-SATUNYA tempat mengesahkan menu harian
               (kertas PO murni pratinjau). Muncul saat ada perubahan belum
-              disimpan ATAU tanggal terpilih belum pernah disimpan. */}
-          {view === "menu" && menuHarianReady && !isPast && snapLoaded && (dailyDirty || snapshot === null) && (
+              disimpan, atau tanggal belum pernah disimpan DAN sudah ada menu yang dipilih (tidak pernah "0 item"). */}
+          {view === "menu" && menuHarianReady && !isPast && snapLoaded && (dailyDirty || (snapshot === null && aktifCount > 0)) && (
             /* Bar Simpan = pil putih krem (abu-krem ditolak pemilik 27 Des: "masih gelap"), melayang di atas nav; daftar tetap bisa digulir. */
             <div style={{ position: "fixed", left: 0, right: 0, bottom: NAV_HEIGHT + 10, zIndex: 40, padding: "0 12px", pointerEvents: "none" }}>
-              <div className="flex items-center justify-between" style={{ maxWidth: 436, margin: "0 auto", ...BAR_BAWAH, padding: "8px 8px 8px 20px", gap: 10, pointerEvents: "auto" }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: t.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{serviceDateLabel(tanggal)}</div>
-                  <div style={{ fontSize: 13, color: t.text2 }}>{aktifCount} item belum disimpan</div>
-                </div>
+              <div className="flex items-center justify-between" style={{ maxWidth: 436, margin: "0 auto", ...BAR_BAWAH, padding: "5px 5px 5px 20px", gap: 10, pointerEvents: "auto" }}>
+                <div style={{ minWidth: 0, fontSize: 15, color: t.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><b style={{ fontWeight: 700, color: t.text }}>{tglSingkat(tanggal)}</b> · {aktifCount} menu</div>
                 <div className="flex items-center" style={{ gap: 4, flex: "none" }}>
                   {dailyDirty && (
                     <button onClick={() => { setDraft({ ...seed }); setToast("Perubahan dibuang — menu kembali seperti tersimpan"); }} disabled={saving}
-                      style={{ height: 48, padding: "0 14px", border: "none", background: "transparent", color: t.text2, fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
+                      style={{ height: 44, padding: "0 12px", border: "none", background: "transparent", color: t.text2, fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
                       Batal
                     </button>
                   )}
                   <button onClick={doSave} disabled={saving}
-                    style={{ height: 48, padding: "0 24px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", opacity: saving ? 0.7 : 1, fontFamily: "inherit" }}>
+                    style={{ height: 44, padding: "0 22px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", opacity: saving ? 0.7 : 1, fontFamily: "inherit" }}>
                     {saving ? "Menyimpan…" : "Simpan"}
                   </button>
                 </div>
