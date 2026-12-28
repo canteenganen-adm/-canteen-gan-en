@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronDown, ChevronRight, Search, X } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, Search, UserRound, X } from "lucide-react";
 import { rupiah } from "../../lib/format";
 import { t } from "../../lib/theme";
 import { bacaNamaCatatan } from "../../lib/siapa";
@@ -24,18 +24,15 @@ const baca = (c: Catatan): [string, string, string] => {
   return [JENIS_PANJANG[jenis] ?? jenis, c.tabel === "menu" || c.tabel === "menu_stok" || c.tabel === "menu_tetap" ? ket.split(" · ")[0] : "", ""];
 };
 
-/** Kalimat di garis waktu: apa yang terjadi dan siapa yang melakukannya, plus warna titiknya. */
-const TULIS: Record<string, string> = { "#F2C230": "#8A6100", "#5BAF4E": t.successText, "#B98A4A": "#8A5A1E", [t.error]: t.error }; // warna titik versi tulisan (cukup gelap)
-const cerita = (c: Catatan): [string, string] => {
-  const [jenis] = ringkas(c), [, kerja, uang] = baca(c), siapa = bacaNamaCatatan(c.siapa), oleh = siapa ? ` oleh ${siapa}` : "";
-  if (c.tabel === "login") return [kerja, "#CFC5B1"];
-  if (c.tabel !== "transaksi") return [`${kerja ? kerja + ", " : ""}${siapa ? "diubah " + siapa : "diubah"}`, "#CFC5B1"];
-  const dari = /· *preorder/.test(c.ket ?? "") ? "Pre-order" : /· *penjualan/.test(c.ket ?? "") ? "Penjualan" : "", isi = [dari, uang].filter(Boolean).join(" ");
-  if (jenis === "Pesan") return [`Pesan ${isi}${siapa && siapa !== "Pemesan" ? `, dicatat ${siapa}` : ""}`, "#F2C230"];
-  if (jenis === "Jual") return [`Beli ${uang}${siapa ? `, dicatat ${siapa}` : ""}`, "#F2C230"];
-  if (jenis === "Lunas") return [`Bayar ${isi}${siapa ? `, dicentang ${siapa}` : ""}`, "#5BAF4E"];
-  if (jenis === "Tagih") return [`Ditagih ${isi}${oleh}`, "#B98A4A"];
-  return [`${JENIS_PANJANG[jenis] ?? jenis} ${isi}${oleh}`, ["Batal", "Batal Lunas", "HAPUS", "Sampah"].includes(jenis) ? t.error : "#CFC5B1"];
+/** Satu baris garis waktu, sependek mungkin ("Batal Rp142.000", bukan kalimat): kata, uang/keterangan, warna titik, warna tulisan. Siapa yang melakukan = ikon orang di kanan. */
+const PENDEK: Record<string, string> = { Pesan: "Pesan", Jual: "Beli", Lunas: "Bayar", Tagih: "Ditagih", Batal: "Batal", "Batal Lunas": "Batal lunas", HAPUS: "Hapus", Sampah: "Sampah", Pulih: "Pulih", Isi: "Isi diubah", Tanggal: "Tanggal diubah", Pembeli: "Data diubah" };
+const baris1 = (c: Catatan): [string, string, string, string] => {
+  const [jenis] = ringkas(c), [, kerja, uang] = baca(c);
+  if (c.tabel === "login") return [c.aksi === "keluar" ? "Keluar" : "Masuk", "", "#CFC5B1", t.text2];
+  if (c.tabel !== "transaksi") return ["", kerja, "#CFC5B1", t.text2];
+  const [titik, tulis] = jenis === "Lunas" ? ["#5BAF4E", t.successText] : jenis === "Pesan" || jenis === "Jual" ? ["#F2C230", "#8A6100"] : jenis === "Tagih" ? ["#B98A4A", "#8A5A1E"]
+    : ["Batal", "Batal Lunas", "HAPUS", "Sampah"].includes(jenis) ? [t.error, t.error] : ["#CFC5B1", t.text2];
+  return [PENDEK[jenis] ?? "Diubah", uang, titik, tulis];
 };
 
 export default function CatatanHidup({ onBuka, onBayar }: { onBuka: () => void; onBayar: () => void }) {
@@ -79,7 +76,7 @@ const Daftar = ({ label, nilai, onPilih, isi }: { label: string; nilai: string; 
   <select aria-label={label} value={nilai} onChange={(e) => onPilih(e.target.value)}>{isi.map(([v, a]) => <option key={v} value={v}>{a}</option>)}</select>
 );
 
-/** Popup Catatan: semua kejadian per hari, satu bar cari (kalender di dalamnya) + orang (lebar tetap) + rel jenis; yang sedang dipilih tampil sebagai pil dengan x, tanpa warna kuning. Isi = GARIS WAKTU: nama, lalu "Bayar Pre-order Rp27.000, dicentang Mama". Isi sebelum/sesudah = layar Catatan Perubahan (onLengkap). */
+/** Popup Catatan: semua kejadian per hari, satu bar cari (kalender di dalamnya) + orang (lebar tetap) + rel jenis; yang dipilih tampil DI TEMPATNYA ("27 Des" menggantikan ikon kalender, "Papa" menggantikan "Siapa"), tanpa baris pil tambahan. Isi sebelum/sesudah = layar Catatan Perubahan (onLengkap). */
 export function SemuaCatatan({ onClose, onLengkap }: { onClose: () => void; onLengkap: () => void }) {
   const [baris, setBaris] = useState<Catatan[]>([]), [status, setStatus] = useState("memuat"), [habis, setHabis] = useState(true);
   const [jenis, setJenis] = useState<FilterCatatan>("semua"), [pilihHari, setPilihHari] = useState(""), [orang, setOrang] = useState(""), [q, setQ] = useState("");
@@ -104,18 +101,12 @@ export function SemuaCatatan({ onClose, onLengkap }: { onClose: () => void; onLe
             <Search size={18} color={t.text2} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama" aria-label="Cari nama" />
             {q && <button aria-label="Hapus pencarian" onClick={() => setQ("")}><X size={17} /></button>}
-            <span className="kantin-kalender"><CalendarDays size={19} strokeWidth={1.8} /><Daftar label="Pilih hari" nilai={pilihHari} onPilih={setPilihHari} isi={daftarHari} /></span>
+            <span className="kantin-kalender">{pilihHari ? <b>{Number(pilihHari.slice(8))} {BLN[Number(pilihHari.slice(5, 7)) - 1]}</b> : <CalendarDays size={19} strokeWidth={1.8} />}<Daftar label="Pilih hari" nilai={pilihHari} onPilih={setPilihHari} isi={daftarHari} /></span>
           </div>
-          <span className="kantin-pilih" style={{ width: 104, justifyContent: "space-between" }}>Siapa<ChevronDown size={15} strokeWidth={2.2} /><Daftar label="Pilih orang" nilai={orang} onPilih={setOrang} isi={[["", "Semua"], ...ORANG.map((o): [string, string] => [o, o])]} /></span>
+          <span className="kantin-pilih" style={{ width: 104, justifyContent: "space-between" }}>{orang || "Siapa"}<ChevronDown size={15} strokeWidth={2.2} /><Daftar label="Pilih orang" nilai={orang} onPilih={setOrang} isi={[["", "Semua"], ...ORANG.map((o): [string, string] => [o, o])]} /></span>
         </div>
         <div style={{ margin: "8px -10px 0" }}><RailKategori<FilterCatatan> kecil pilihan={SARING} nilai={jenis} onPilih={setJenis} /></div>
-        {(pilihHari || orang) && (
-          <div className="flex" style={{ gap: 8, marginTop: 10, color: t.text }}>
-            {pilihHari && <button className="kantin-pilih" aria-label="Hapus pilihan hari" onClick={() => setPilihHari("")}>{daftarHari.find(([v]) => v === pilihHari)?.[1]}<X size={15} strokeWidth={2.2} /></button>}
-            {orang && <button className="kantin-pilih" aria-label="Hapus pilihan orang" onClick={() => setOrang("")}>{orang}<X size={15} strokeWidth={2.2} /></button>}
-          </div>
-        )}
-        {hari.map((h) => <section key={h}><h3>{namaHari(h)}</h3>{baris.filter((c) => hariWib(c.waktu) === h).map((c) => { const [kalimat, warna] = cerita(c); return <div key={c.id}><i style={{ background: warna }} /><span><b>{baca(c)[0]}</b><time>{jamMenit(c.waktu)}</time></span><p>{TULIS[warna] ? <><strong style={{ color: TULIS[warna] }}>{kalimat.split(" ")[0]}</strong> {kalimat.split(" ").slice(1).join(" ")}</> : kalimat}</p></div>; })}</section>)}
+        {hari.map((h) => <section key={h}><h3>{namaHari(h)}</h3>{baris.filter((c) => hariWib(c.waktu) === h).map((c) => { const [kata, isi, titik, tulis] = baris1(c), siapa = c.tabel === "login" ? "" : bacaNamaCatatan(c.siapa); return <div key={c.id}><i style={{ background: titik }} /><span><b>{baca(c)[0]}</b><time>{jamMenit(c.waktu)}</time></span><p><span>{kata && <strong style={{ color: tulis }}>{kata}</strong>} {isi}</span>{siapa && <small><UserRound size={14} strokeWidth={2} />{siapa}</small>}</p></div>; })}</section>)}
         {status === "memuat" && <p style={{ padding: "16px 0" }}>Memuat…</p>}
         {status === "galat" && <p role="alert" style={{ padding: "16px 0", color: t.error }}>Gagal memuat. Periksa koneksi.</p>}
         {status === "ok" && !baris.length && <p style={{ padding: "16px 0" }}>Tidak ada catatan.</p>}

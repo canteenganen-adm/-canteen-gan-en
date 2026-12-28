@@ -31,7 +31,9 @@
 .kantin-semua section i{position:absolute;left:0;top:13px;width:13px;height:13px;box-sizing:border-box;border-radius:7px;border:2.5px solid #FAF6EE;box-shadow:0 0 0 0 #FAF6EE}
 .kantin-semua section span{display:flex;justify-content:space-between;gap:12px;font-size:15.5px}
 .kantin-semua section time{flex:none;font-size:13.5px}
-.kantin-semua section p{margin:0;font-size:14.5px}
+.kantin-semua section p{margin:0;display:flex;justify-content:space-between;gap:12px;font-size:14.5px}
+.kantin-semua section p span{display:block;font-size:inherit}
+.kantin-semua section small{flex:none;display:flex;align-items:center;gap:5px;max-width:none;font-size:13.5px}
 .kantin-semua section strong{font-weight:700}
 
 .kantin-pilih{position:relative;display:flex;align-items:center;gap:5px;width:max-content;height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:22px;background:#F1EBE0;color:inherit;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -40,7 +42,8 @@
 .kantin-cari>svg{flex:none}
 .kantin-cari input{flex:1;min-width:0;width:0;border:0;outline:0;background:none;color:inherit;font-family:inherit;font-size:16px}
 .kantin-cari button{flex:none;width:30px;height:44px;border:0;background:none;color:inherit;padding:0;display:grid;place-items:center;cursor:pointer}
-.kantin-kalender{position:relative;flex:none;width:38px;height:36px;border-radius:18px;display:grid;place-items:center}
+.kantin-kalender b{font-size:14px;font-weight:700;padding:0 8px;white-space:nowrap}
+.kantin-kalender{position:relative;flex:none;min-width:38px;height:36px;border-radius:18px;display:grid;place-items:center}
 .kantin-cari:focus-within,.kantin-pilih:focus-within{outline:2px solid #2A2820;outline-offset:2px}
 
 .kantin-kapsul{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:26px}
