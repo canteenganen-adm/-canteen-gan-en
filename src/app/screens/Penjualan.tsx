@@ -437,7 +437,7 @@ export default function Penjualan({
           <div style={{ padding: "0 20px" }}>
             {/* Tanggal susulan WAJIB terlihat di sini: uang bisa masuk hari yang salah */}
             <div className="flex items-center justify-between" style={{ minHeight: 40, fontSize: 14, color: t.text2 }}>
-              <span>{isBackdate && <><b style={{ fontWeight: 700, color: t.warnText }}>Untuk {tglPil}</b> · </>}{count} item</span>
+              <span><b style={{ fontWeight: 700, color: isBackdate ? t.warnText : t.text }}>{tglPil.split(", ")[1]} <JamJalan /></b> · {count} item</span>
               {cart.length > 1 && <button onClick={clearCart} aria-label="Kosongkan semua" style={{ minHeight: 40, padding: 0, border: "none", background: "transparent", color: t.error, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Kosongkan</button>}
             </div>
             <div style={{ background: t.surface, borderRadius: 20, padding: "6px 10px 6px 16px" }}>
@@ -571,6 +571,13 @@ function Sheet({ title, sub, children, onClose }: { title: string; sub?: string;
       </div>
     </div>
   );
+}
+/** Jam WIB berjalan "11:30:00" (komponen sendiri supaya layar kasir tidak dirender ulang tiap detik). */
+const jamWIB = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(11, 19);
+function JamJalan() {
+  const [jam, setJam] = useState(jamWIB);
+  useEffect(() => { const id = setInterval(() => setJam(jamWIB()), 1000); return () => clearInterval(id); }, []);
+  return <>{jam}</>;
 }
 /** Satu kapsul: − jumlah +. Jumlah 1 = tong sampah (hapus, bisa diurungkan). */
 function Stepper({ onMinus, onPlus, val }: { onMinus: () => void; onPlus: () => void; val: number }) {
