@@ -22,7 +22,7 @@ export default function PaperTabs<T extends string>({ tabs, value, onChange, war
           return (
             <button key={id} onClick={() => onChange(id)} aria-pressed={on}
               className="flex items-center justify-center"
-              style={{ flex: 1, minHeight: 46, whiteSpace: "nowrap", fontSize: 14.5, fontWeight: on ? 700 : 600, cursor: "pointer", border: "none", fontFamily: "inherit",
+              style={{ flex: 1, minHeight: 50, whiteSpace: "nowrap", fontSize: 15, fontWeight: on ? 700 : 600, cursor: "pointer", border: "none", fontFamily: "inherit",
                 borderTopLeftRadius: 18, borderTopRightRadius: 18, background: on ? (warna ?? t.surface) : "transparent", color: on ? t.text : "#756B5D" }}>
               {label}
             </button>

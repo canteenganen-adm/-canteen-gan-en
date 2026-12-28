@@ -54,7 +54,7 @@ export function PilihBulan({ ym, kini, awal, onPilih, onClose }: { ym: Ym; kini:
   const [th, setTh] = useState(ym.y);
   const tahun = Array.from({ length: kini.y - awal.y + 1 }, (_, i) => awal.y + i);
   return (
-    <Lembar judul={tahun.length > 1 ? "Pilih bulan" : `Bulan ${th}`} onClose={onClose}>
+    <Lembar judul={tahun.length > 1 ? "Pilih bulan" : String(th)} onClose={onClose}>
       <div style={{ padding: "0 20px" }}>
         {tahun.length > 1 && (
           <div style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 12 }}>

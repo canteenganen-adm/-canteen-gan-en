@@ -6,9 +6,10 @@ import { Lembar } from "./LembarKantin";
 
 const jam = (iso?: string | null) => { if (!iso) return ""; const d = new Date(iso); return `${tglBulan(iso)} · ${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}`; };
 
-/** Popup satu transaksi: nama, jumlah + status, isi pesanan, lalu PERJALANANNYA (Pesan, Ditagih, Lunas).
+const rata = (i: number, n: number): "left" | "center" | "right" => (i === 0 ? "left" : i === n - 1 ? "right" : "center");
+/** Popup satu transaksi: nama, tiga keterangan, PERJALANANNYA (Pesan, Ditagih, Lunas) selebar layar, lalu satu nota: kode, isi, total.
  * Tanpa bentuk karcis/struk (pemilik 28 Des). Tombol aksinya dikirim lewat children. */
-export default function RincianTransaksi({ x, keterangan, onClose, children }: { x: Transaction; keterangan: string; onClose: () => void; children?: React.ReactNode }) {
+export default function RincianTransaksi({ x, fakta, onClose, children }: { x: Transaction; /** [label, isi]: Kelas, Tanggal, Ambil */ fakta: [string, string][]; onClose: () => void; children?: React.ReactNode }) {
   const batal = !!x.cancelledAt, pre = x.source === "preorder", Ikon = pre ? Utensils : ShoppingCart;
   const [status, warna] = batal ? ["Dibatalkan", t.text2] : x.paid ? ["Lunas", t.successText] : ["Belum dibayar", t.error];
   /* [nama, waktu, sudah terjadi]. Lunas tanpa pernah ditagih (tunai) = langkah Ditagih tidak ditampilkan. */
@@ -21,11 +22,33 @@ export default function RincianTransaksi({ x, keterangan, onClose, children }: {
   return (
     <Lembar judul={x.customer.nama} onClose={onClose} z={85}>
       <div style={{ padding: "0 20px" }}>
-        <div style={{ fontSize: 14, color: t.text2 }}>{keterangan}</div>
-        <div style={{ marginTop: 12, fontSize: 32, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.2, color: batal ? t.text2 : t.text, textDecoration: batal ? "line-through" : "none" }}>{rupiah(x.total)}</div>
-        <div style={{ fontSize: 15, fontWeight: 700, color: warna }}>{status}</div>
+        <div className="flex" style={{ paddingTop: 8 }}>
+          {fakta.map(([label, isi], i) => (
+            <div key={label} style={{ flex: 1, minWidth: 0, textAlign: rata(i, fakta.length) }}>
+              <div style={{ fontSize: 13, color: t.text2 }}>{label}</div>
+              <div style={{ marginTop: 2, fontSize: 16, fontWeight: 700, whiteSpace: "nowrap" }}>{isi}</div>
+            </div>
+          ))}
+        </div>
 
-        <div style={{ marginTop: 16, background: t.surface, borderRadius: 20, padding: "8px 16px 12px" }}>
+        <div className="flex" style={{ marginTop: 26 }}>
+          {langkah.map(([nama, kapan, sudah], i) => {
+            const n = langkah.length, w = !sudah ? t.borderStrong : nama === "Dibatalkan" ? t.text2 : t.success, sebelum = i > 0, r = rata(i, n);
+            /* garis dari titik sebelumnya ke titik ini: kolom sama lebar, titik di kiri / tengah / kanan kolomnya */
+            return (
+              <div key={nama} style={{ flex: 1, minWidth: 0, position: "relative", textAlign: r }}>
+                {sebelum && <div aria-hidden style={{ position: "absolute", top: 11, height: 3, borderRadius: 2, background: sudah ? w : t.border,
+                  ...(r === "center" ? { left: "calc(-100% + 32px)", right: "calc(50% + 20px)" } : { right: 32, left: n === 2 ? "calc(-100% + 32px)" : "calc(-50% + 20px)" }) }} />}
+                <span aria-hidden style={{ display: "inline-grid", verticalAlign: "top", placeItems: "center", width: 24, height: 24, boxSizing: "border-box", borderRadius: 12, border: `2px solid ${w}`, background: sudah ? w : "transparent", color: t.surface }}>{sudah && <Check size={14} strokeWidth={3.5} />}</span>
+                <div style={{ marginTop: 6, fontSize: 14.5, fontWeight: sudah ? 700 : 500, color: sudah ? t.text : t.text2 }}>{nama}</div>
+                <div style={{ marginTop: 1, fontSize: 13, color: t.text2, whiteSpace: "nowrap" }}>{kapan || (sudah ? "" : "Belum")}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ marginTop: 24, background: t.surface, borderRadius: 20, padding: "14px 18px 16px" }}>
+          <div className="flex items-center" style={{ gap: 7, fontSize: 14, color: t.text2, paddingBottom: 8 }}><Ikon size={15} style={{ flex: "none" }} />{pre ? "Pre-order" : "Penjualan"}<span style={{ marginLeft: "auto" }}>{x.orderNo}</span></div>
           {x.items.map((it, i) => (
             <div key={i} style={{ padding: "8px 0", fontSize: 15.5, lineHeight: 1.4 }}>
               <div className="flex justify-between" style={{ gap: 12 }}>
@@ -35,21 +58,10 @@ export default function RincianTransaksi({ x, keterangan, onClose, children }: {
               {it.note && <div style={{ fontSize: 13.5, color: t.text2 }}>{it.note}</div>}
             </div>
           ))}
-          <div className="flex items-center" style={{ gap: 6, marginTop: 4, fontSize: 13, color: t.text2 }}><Ikon size={14} style={{ flex: "none" }} />{pre ? "Pre-order" : "Penjualan"}{x.orderNo ? ` · ${x.orderNo}` : ""}</div>
-        </div>
-
-        <div className="flex" style={{ marginTop: 20 }}>
-          {langkah.map(([nama, kapan, sudah], i) => {
-            const w = !sudah ? t.border : nama === "Dibatalkan" ? t.text2 : t.success, lanjut = langkah[i + 1];
-            return (
-              <div key={nama} style={{ flex: 1, minWidth: 0, position: "relative" }}>
-                {lanjut && <div aria-hidden style={{ position: "absolute", top: 9, left: 26, right: 6, height: 2, borderRadius: 1, background: lanjut[2] ? w : t.border }} />}
-                <span aria-hidden style={{ display: "grid", placeItems: "center", width: 20, height: 20, boxSizing: "border-box", borderRadius: 10, border: `2px solid ${w}`, background: sudah ? w : "transparent", color: t.surface }}>{sudah && <Check size={12} strokeWidth={3.5} />}</span>
-                <div style={{ marginTop: 6, fontSize: 14, fontWeight: sudah ? 700 : 500, color: sudah ? t.text : t.text2 }}>{nama}</div>
-                <div style={{ fontSize: 13, color: t.text2, whiteSpace: "nowrap" }}>{kapan || (sudah ? "" : "Belum")}</div>
-              </div>
-            );
-          })}
+          <div className="flex items-baseline justify-between" style={{ marginTop: 8, paddingTop: 14, borderTop: `1px solid ${t.border}` }}>
+            <span style={{ fontSize: 15, fontWeight: 700, color: warna }}>{status}</span>
+            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.2, color: batal ? t.text2 : t.text, textDecoration: batal ? "line-through" : "none" }}>{rupiah(x.total)}</span>
+          </div>
         </div>
         {children && <div style={{ marginTop: 22, display: "flex", flexDirection: "column", gap: 10 }}>{children}</div>}
       </div>

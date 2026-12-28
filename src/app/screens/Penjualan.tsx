@@ -419,16 +419,16 @@ export default function Penjualan({
               </div>
             )}
             <div className="flex items-baseline justify-between" style={{ padding: "12px 0 14px" }}>
-              <span style={{ fontSize: 15, color: t.text2 }}>Total</span>
+              <span style={{ fontSize: 15, color: t.text2 }}>Total {count} item</span>
               <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.2 }}>{rupiah(total)}</span>
             </div>
             <div className="flex" style={{ gap: 10 }}>
               <button onClick={() => { setForm({ nama: "", tingkat: "", kelas: "", wa: "" }); setTried(false); setSaranTertutup(false); setBilling("baru"); }} className="flex items-center justify-center"
-                style={{ flex: 1, height: 56, gap: 8, borderRadius: 18, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ flex: 1, height: 50, gap: 8, borderRadius: 16, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
                 <Receipt size={20} strokeWidth={1.8} /> Tagihan
               </button>
               <button onClick={() => commit(true)} className="flex items-center justify-center"
-                style={{ flex: 1.35, height: 56, gap: 8, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ flex: 1.35, height: 50, gap: 8, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
                 <Wallet size={20} /> Tunai
               </button>
             </div>
@@ -437,7 +437,7 @@ export default function Penjualan({
           <div style={{ padding: "0 20px" }}>
             {/* Tanggal susulan WAJIB terlihat di sini: uang bisa masuk hari yang salah */}
             <div className="flex items-center justify-between" style={{ minHeight: 40, fontSize: 14, color: t.text2 }}>
-              <span><b style={{ fontWeight: 700, color: isBackdate ? t.warnText : t.text }}>{tglPil.split(", ")[1]} <JamJalan /></b> · {count} item</span>
+              <span><b style={{ fontWeight: 700, color: isBackdate ? t.warnText : t.text }}>{tglPil.split(", ")[1]} <JamJalan /></b></span>
               {cart.length > 1 && <button onClick={clearCart} aria-label="Kosongkan semua" style={{ minHeight: 40, padding: 0, border: "none", background: "transparent", color: t.error, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Kosongkan</button>}
             </div>
             <div style={{ background: t.surface, borderRadius: 20, padding: "6px 10px 6px 16px" }}>

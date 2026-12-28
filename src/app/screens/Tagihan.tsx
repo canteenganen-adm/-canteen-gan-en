@@ -800,7 +800,7 @@ export default function Tagihan({
         </div>
 
         {/* Tab menyatu dengan LEMBAR (pemilik 7 Nov: warna latar tab aktif tadi sudah bagus) */}
-        <div style={{ padding: "12px 16px 0", position: "sticky", top: 0, background: t.bg, zIndex: 5 }}>
+        <div style={{ padding: "12px 10px 0", position: "sticky", top: 0, background: t.bg, zIndex: 5 }}>
           <PaperTabs
             tabs={[
               { id: "unpaid", label: "Utang" },
@@ -813,7 +813,7 @@ export default function Tagihan({
             lembar
           />
         </div>
-        <div style={{ margin: "0 16px", background: t.surface, borderRadius: `${ixTab === 0 ? 0 : 22}px ${ixTab === 2 ? 0 : 22}px 22px 22px`, minHeight: "62vh", paddingBottom: 24 }}>
+        <div style={{ margin: "0 10px", background: t.surface, borderRadius: `${ixTab === 0 ? 0 : 22}px ${ixTab === 2 ? 0 : 22}px 22px 22px`, minHeight: "62vh", paddingBottom: 24 }}>
         <div style={{ padding: "16px 20px 0" }}>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-2" style={{ flex: 1, minWidth: 0, background: t.bg, borderRadius: 12, padding: "0 12px", height: 44 }}>
@@ -991,11 +991,11 @@ export default function Tagihan({
         const dd = new Date(opDate(x) + "T00:00:00");
         const tglPendek = isNaN(dd.getTime()) ? "" : `${HARI3[dd.getDay()]}, ${dd.getDate()} ${BLN3[dd.getMonth()]}`;
         const ambil = x.waktuAmbil ? x.waktuAmbil.replace(/^istirahat\s*/i, "Ist. ").replace(/^pulang.*/i, "Pulang") : "";
-        const baris = [x.customer.kelas || x.customer.tingkat || "", tglPendek, ambil].filter(Boolean).join(" · ");
+        const fakta = ([["Kelas", x.customer.kelas || x.customer.tingkat || ""], ["Tanggal", tglPendek], ["Ambil", ambil]] as [string, string][]).filter(([, v]) => v);
         const tutup = () => setDetailTx(null);
-        const tab44: React.CSSProperties = { flex: 1, minHeight: 44, borderRadius: 14, border: "none", background: t.divider, color: t.text, fontSize: 13.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", position: "relative" };
+        const tab44: React.CSSProperties = { flex: 1, minHeight: 44, border: "none", padding: 0, background: "transparent", color: t.text, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", position: "relative" };
         return (
-          <RincianTransaksi x={x} keterangan={baris} onClose={tutup}>
+          <RincianTransaksi x={x} fakta={fakta} onClose={tutup}>
               {!x.paid && !batal && (
                 <>
                   <button onClick={() => { setDetailTx(null); markPaid(x); }} className="flex items-center justify-center"

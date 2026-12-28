@@ -398,7 +398,7 @@ export default function MasterMenu({
               <DerekTanggal nilai={tanggal} hariIni={todayISO()} awal={AWAL_OPERASIONAL} onPilih={setTanggal}
                 kanan={tanggal !== tanggalBawaan() ? (
                   <button onClick={() => setTanggal(tanggalBawaan())} aria-label="Kembali ke tanggal menu bawaan"
-                    style={{ flex: "none", height: 36, padding: "0 12px", borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 700, whiteSpace: "nowrap" }}>
+                    style={{ flex: "none", height: 40, padding: "0 14px", borderRadius: 14, border: "none", background: t.primaryLight, color: t.text, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 700, whiteSpace: "nowrap" }}>
                     {tanggalBawaan() === todayISO() ? "Hari ini" : "Kembali"}
                   </button>
                 ) : undefined} />
@@ -409,7 +409,7 @@ export default function MasterMenu({
               ada di chip di bawah judul (di atas kertas ini). */}
         </div>
         {/* Hanya TAB yang menempel di atas (judul + deretan hari ikut tergulir supaya tidak memakan separuh layar HP) */}
-        <div style={{ position: "sticky", top: 0, background: t.bg, zIndex: 5, padding: "12px 16px 0", marginTop: -6 }}>
+        <div style={{ position: "sticky", top: 0, background: t.bg, zIndex: 5, padding: "14px 10px 0" }}>
           <PaperTabs
             tabs={[{ id: "menu", label: "Buku Menu" }, { id: "po", label: "Preview PO" }]}
             value={view}
@@ -419,8 +419,8 @@ export default function MasterMenu({
           />
         </div>
         {/* Lembar: tab aktif SEWARNA dengan lembar di bawahnya (sama dengan tab Transaksi) */}
-        <div style={{ margin: "0 16px", background: t.surface, borderRadius: view === "menu" ? "0 22px 22px 22px" : "22px 0 22px 22px", minHeight: "62vh", paddingBottom: 24 }}>
-        <div style={{ padding: "10px 12px 4px" }}>
+        <div style={{ margin: "0 10px", background: t.surface, borderRadius: view === "menu" ? "0 22px 22px 22px" : "22px 0 22px 22px", minHeight: "62vh", paddingBottom: 24 }}>
+        <div style={{ padding: "10px 16px 4px" }}>
           {view === "menu" && (
             <>
               {/* Cari + tombol plus (membuka menu melayang: Tambah menu / Menu Tetap) */}
@@ -470,7 +470,7 @@ export default function MasterMenu({
         </div>
 
         {/* List */}
-        <div style={{ padding: "6px 12px 4px" }}>
+        <div style={{ padding: "6px 16px 4px" }}>
           {/* Banner item belum dikategorikan — hilang otomatis saat 0 */}
           {view === "menu" && uncategorized.length > 0 && (
             <button onClick={() => setShowUncategorized((v) => !v)}
@@ -829,7 +829,7 @@ function MenuCard({ m, onEdit, onToggle, stok, onStok }: {
       <div className="flex items-center justify-between" style={{ gap: 12 }}>
         <div style={{ minWidth: 0 }}>
           <div className="flex items-center gap-2">
-            <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{toTitleCase(m.name)}</div>
+            <div style={{ fontSize: 15.5, fontWeight: 600, lineHeight: 1.35 }}>{toTitleCase(m.name)}</div>
           </div>
           {/* Satu baris redup: kategori · harga (menu berukuran = rentang harga) */}
           <div style={{ marginTop: 1, fontSize: 13.5, fontWeight: 500, color: t.text2, lineHeight: 1.4 }}>
