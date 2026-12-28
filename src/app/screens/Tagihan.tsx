@@ -972,7 +972,7 @@ export default function Tagihan({
                   </button>
                   <div className="flex" style={{ gap: 8 }}>
                     <button onClick={() => { setDetailTx(null); shareWA({ customer: x.customer, txs: [x], total: x.total }, [], undefined); }} style={tab44}>Tagih</button>
-                    <div style={tab44}>
+                    <div data-sorot="ubah" style={tab44}>
                       <span className="flex items-center" style={{ gap: 6 }}>Ubah</span>
                       <input type="date" defaultValue={opDate(x)} max={todayISO()}
                         onChange={(e) => {

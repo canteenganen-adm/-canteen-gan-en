@@ -813,7 +813,7 @@ function MenuCard({ m, onEdit, onToggle, stok, onStok }: {
     <div onClick={onEdit}
       style={{ borderBottom: `1px solid ${t.divider}`, padding: "10px 4px 10px 8px", cursor: "pointer" }}>
       <div className="flex items-center justify-between" style={{ gap: 12 }}>
-        <div style={{ minWidth: 0 }}>
+        <div data-sorot="menu" style={{ minWidth: 0 }}>
           <div className="flex items-center gap-2">
             <div style={{ ...NAMA_DAFTAR }}>{toTitleCase(m.name)}</div>
           </div>

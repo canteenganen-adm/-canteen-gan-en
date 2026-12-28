@@ -30,7 +30,7 @@ export default function RailGeser({ children, style, bawah = 0, pudar = false }:
     boxShadow: "0 1px 4px rgba(60,48,20,.12)", display: "grid", placeItems: "center",
   };
   return (
-    <div style={{ position: "relative" }}>
+    <div data-sorot="rel" style={{ position: "relative" }}>
       <div ref={ref} onScroll={update} className="flex hscroll" style={{ overflowX: "auto", ...(pudar ? { WebkitMaskImage: `linear-gradient(to right, ${kiri ? "transparent 0, #000 36px" : "#000 0"}, ${kanan ? "#000 calc(100% - 48px), transparent 100%" : "#000 100%"})`, maskImage: `linear-gradient(to right, ${kiri ? "transparent 0, #000 36px" : "#000 0"}, ${kanan ? "#000 calc(100% - 48px), transparent 100%" : "#000 100%"})` } : null), ...style }}>{children}</div>
       {!pudar && kiri && (
         <button onClick={() => ref.current?.scrollBy({ left: -160, behavior: "smooth" })} aria-label="Geser ke kiri" style={panah("left")}>

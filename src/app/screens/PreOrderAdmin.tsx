@@ -435,7 +435,7 @@ export default function PreOrderAdmin({
           </div>
 
           {/* Tiga angka = saring cepat: SATU kapsul terang, angka di atas nama, yang aktif di bagian putih. Sengaja lebih kecil dari tanggal. */}
-          <div className="flex" style={{ marginTop: 10, background: t.primaryLight, borderRadius: 16, padding: 3 }}>
+          <div data-sorot="angka" className="flex" style={{ marginTop: 10, background: t.primaryLight, borderRadius: 16, padding: 3 }}>
             {([["semua", "Pesanan", orders.length, t.text], ["sudah", "Sudah", packed, t.successText], ["belum", "Belum", belum, t.error]] as const).map(([id, l, n, w]) => {
               const on = packedFilter === id;
               return (

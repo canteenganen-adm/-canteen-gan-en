@@ -19,7 +19,7 @@ export default function RincianTransaksi({ x, tanggal, onClose, children }: { x:
   ] as [string, string][]).filter(([, v]) => v);
   return (
     <Lembar judul={x.customer.nama || "Penjualan"} tanpaJudul onClose={onClose} z={85} kaki={batal || !x.paid ? <div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>{children}</div> : undefined}>
-      <div style={{ padding: "0 20px 6px" }}>
+      <div data-sorot={batal ? "struk-batal" : "struk"} style={{ padding: "0 20px 6px" }}>
         <div style={{ filter: "drop-shadow(0 1px 3px rgba(60,48,20,.14))" }}>
           <div style={{ background: t.surface, borderRadius: "12px 12px 0 0", padding: "22px 20px 30px", WebkitMask: GERIGI, mask: GERIGI }}>
             <div style={{ textAlign: "center", color: t.text2, fontSize: 15, lineHeight: 1.5 }}>

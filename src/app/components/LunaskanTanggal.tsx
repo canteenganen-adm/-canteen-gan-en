@@ -30,10 +30,10 @@ export default function LunaskanTanggal({ nama, txs, onLunas, onClose }: { nama:
             style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", color: t.text, fontSize: 14.5, fontWeight: 700, fontFamily: "inherit", cursor: "pointer" }}>{pilih.length ? "Lepas semua" : "Centang semua"}</button>
         </div>
         <div style={{ background: t.surface, borderRadius: 20, padding: "4px 16px" }}>
-          {urut.map((x) => {
+          {urut.map((x, i) => {
             const on = !lepas.has(x.id);
             return (
-              <button key={x.id} role="checkbox" aria-checked={on} onClick={() => ganti(x.id)} className="flex items-center"
+              <button key={x.id} data-sorot={i ? undefined : "lunaskan"} role="checkbox" aria-checked={on} onClick={() => ganti(x.id)} className="flex items-center"
                 style={{ width: "100%", minHeight: 54, gap: 14, padding: 0, border: "none", background: "transparent", color: on ? t.text : t.text2, fontFamily: "inherit", fontSize: 16, textAlign: "left", cursor: "pointer" }}>
                 <span aria-hidden style={{ flex: "none", width: 26, height: 26, boxSizing: "border-box", borderRadius: 13, display: "grid", placeItems: "center", border: `2px solid ${on ? t.success : t.borderStrong}`, background: on ? t.success : "transparent", color: t.surface }}>{on && <Check size={15} strokeWidth={3.5} />}</span>
                 <span style={{ flex: 1, fontWeight: 600 }}>{label(tgl(x))}</span>
