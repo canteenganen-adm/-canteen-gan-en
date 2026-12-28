@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Download, ShoppingCart, Utensils } from "lucide-react";
 import { TombolTutup } from "./KepalaSub";
 import { rupiah } from "../../lib/format";
 import { t } from "../../lib/theme";
@@ -26,7 +26,7 @@ export function Lembar({ judul, onClose, children, terang }: { judul: string; on
 }
 
 const kotak = (on: boolean, mati = false): React.CSSProperties => ({
-  minHeight: 54, border: "none", borderRadius: 18, fontFamily: "inherit", fontSize: 16.5, fontWeight: on ? 800 : 600, color: t.text,
+  minHeight: 54, border: "none", borderRadius: 18, fontFamily: "inherit", fontSize: 15.5, fontWeight: on ? 800 : 600, color: t.text,
   background: on ? t.primary : BEIGE, opacity: mati ? 0.38 : 1, cursor: mati ? "default" : "pointer", padding: "0 6px",
 });
 
@@ -55,22 +55,10 @@ export function PilihBulan({ ym, kini, awal, onPilih, onClose }: { ym: Ym; kini:
 export function RincianBulan({ ym, data, hariIni, onClose }: { ym: Ym; data: RingkasBulan | null; hariIni: string; onClose: () => void }) {
   const rel = useRef<HTMLDivElement>(null);
   const hari = data ? data.hari : [];
-  const [aktif, setAktif] = useState(-1);
   const [sibuk, setSibuk] = useState<"pdf" | "xlsx" | null>(null);
   const [galat, setGalat] = useState(false);
-  const pusat = (i: number, halus: boolean) => {
-    const el = rel.current, k = el?.children[i] as HTMLElement | undefined;
-    if (el && k) el.scrollTo({ left: k.offsetLeft - (el.clientWidth - k.offsetWidth) / 2, behavior: halus ? "smooth" : "auto" });
-  };
-  /* mulai dari hari ini; kalau hari ini tidak ada uang masuk → hari terakhir yang ada */
-  useEffect(() => { if (!hari.length) return; const i = hari.findIndex((h) => h.tgl === hariIni); const j = i < 0 ? hari.length - 1 : i; setAktif(j); pusat(j, false); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
-  const gulir = () => {
-    const el = rel.current; if (!el) return;
-    const c = el.scrollLeft + el.clientWidth / 2; let dekat = 0, jarak = Infinity;
-    [...el.children].forEach((k, i) => { const h = k as HTMLElement, d = Math.abs(h.offsetLeft + h.offsetWidth / 2 - c); if (d < jarak) { jarak = d; dekat = i; } });
-    if (dekat !== aktif) setAktif(dekat);
-  };
+  /* urut tanggal, mulai dari hari terakhir di tepi kanan (usap ke kanan = hari sebelumnya, sama seperti bulan) */
+  useLayoutEffect(() => { const el = rel.current; if (el) el.scrollLeft = el.scrollWidth; }, [data]);
   const unduh = async (jenis: "pdf" | "xlsx") => {
     if (sibuk) return;
     setSibuk(jenis); setGalat(false);
@@ -83,17 +71,15 @@ export function RincianBulan({ ym, data, hariIni, onClose }: { ym: Ym; data: Rin
       {!data ? <div style={{ padding: "44px 20px", textAlign: "center", fontSize: 16, color: t.text2 }}>Memuat…</div>
         : !hari.length ? <div style={{ padding: "44px 20px", textAlign: "center", fontSize: 16, color: t.text2 }}>Belum ada uang masuk.</div>
         : (
-          <div ref={rel} onScroll={gulir} role="group" aria-label="Uang masuk per hari" style={{ position: "relative", display: "flex", gap: 10, overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none", padding: "0 calc(50% - 113px)" }}>
+          <div ref={rel} role="group" aria-label="Uang masuk per hari" style={{ display: "flex", gap: 9, overflowX: "auto", scrollSnapType: "x mandatory", scrollPadding: "0 16px", scrollbarWidth: "none", padding: "0 16px" }}>
             {hari.map((h, i) => {
               const [y, m, d] = h.tgl.split("-").map(Number);
               return (
-                <button key={h.tgl} onClick={() => pusat(i, true)} style={{ flex: "none", width: 226, scrollSnapAlign: "center", border: "none", borderRadius: 26, padding: "14px 18px 15px", textAlign: "left", fontFamily: "inherit", color: t.text, cursor: "pointer", background: i === aktif ? KREM : BEIGE, transition: "background .15s" }}>
-                  <div style={{ fontSize: 15, fontWeight: 500 }}>{HARI[new Date(y, m - 1, d).getDay()]}, {d} {BULAN[m - 1].slice(0, 3)}</div>
-                  <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.35, whiteSpace: "nowrap" }}>{rupiah(h.po + h.pj)}</div>
-                  <div style={{ display: "flex", gap: 20, marginTop: 6 }}>
-                    {([["Pre-order", h.po], ["Penjualan", h.pj]] as const).map(([a, n]) => <div key={a}><div style={{ fontSize: 14, fontWeight: 500, color: t.text2 }}>{a}</div><div style={{ fontSize: 15.5, fontWeight: 700 }}>{angka(n)}</div></div>)}
-                  </div>
-                </button>
+                <div key={h.tgl} style={{ flex: "none", width: "calc((100% - 9px) / 2)", boxSizing: "border-box", scrollSnapAlign: "end", borderRadius: 22, padding: "13px 15px 14px", background: i === hari.length - 1 ? KREM : BEIGE }}>
+                  <div style={{ fontSize: 14.5, fontWeight: 500 }}>{h.tgl === hariIni ? "Hari ini" : `${HARI[new Date(y, m - 1, d).getDay()]}, ${d} ${BULAN[m - 1].slice(0, 3)}`}</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.35, whiteSpace: "nowrap", marginBottom: 5 }}>{rupiah(h.po + h.pj)}</div>
+                  {([["Pre-order", h.po, Utensils], ["Penjualan", h.pj, ShoppingCart]] as const).map(([a, n, Ic]) => <div key={a} className="flex items-center" style={{ gap: 9, fontSize: 14, fontWeight: 600, lineHeight: 1.7 }}><Ic size={16} strokeWidth={1.9} color={t.text2} aria-label={a} role="img" />{angka(n)}</div>)}
+                </div>
               );
             })}
           </div>
@@ -117,7 +103,7 @@ export function PilihGaya({ gaya, onPilih, onClose }: { gaya: string; onPilih: (
     <Lembar judul="Tampilan" onClose={onClose} terang>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, padding: "0 16px" }}>
         {GAYA.map((g) => <button key={g} aria-pressed={g === gaya} onClick={() => onPilih(g)} style={{ ...kotak(g === gaya), minHeight: 48, fontSize: 15.5 }}>{g}</button>)}
-        <button aria-pressed={gaya === GAYA_BERGANTI} onClick={() => onPilih(GAYA_BERGANTI)} style={{ ...kotak(gaya === GAYA_BERGANTI), minHeight: 48, fontSize: 15.5, gridColumn: "span 2" }}>{GAYA_BERGANTI}</button>
+        <button aria-pressed={gaya === GAYA_BERGANTI} onClick={() => onPilih(GAYA_BERGANTI)} style={{ ...kotak(gaya === GAYA_BERGANTI), minHeight: 48, fontSize: 15.5, gridColumn: "1 / -1" }}>{GAYA_BERGANTI}</button>
       </div>
     </Lembar>
   );

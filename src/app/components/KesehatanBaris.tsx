@@ -2,6 +2,7 @@ import { TombolTutup } from "./KepalaSub";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronRight, ChevronUp, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { t } from "../../lib/theme";
+import { KREM } from "./KantinAtas";
 import { hitungKesehatan, jumlahPerlu, type Masalah } from "../../lib/kesehatan";
 import type { MenuItem, Transaction } from "../../types";
 
@@ -25,21 +26,16 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
   const sudahDicek = (m: Masalah) => ok.includes(kunciMasalah(m));
   const ganti = (m: Masalah) => setOk((prev) => { const k = kunciMasalah(m); const n = prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]; simpanOk(n); return n; });
   const baik = perlu === 0;
-  if (baik && !buka) return null; // hanya muncul bila ada yang perlu dicek (28 Des)
 
   return (
     <>
-      <button onClick={() => setBuka(true)} aria-label="Kesehatan sistem"
-        className="flex items-center gap-3"
-        style={{ width: "100%", minHeight: 60, padding: "0 4px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
-        <span style={{ display: "grid", placeItems: "center", flex: "none", width: 24, color: baik ? t.successText : t.amberText }}>
-          {baik ? <ShieldCheck size={20} /> : <TriangleAlert size={20} />}
+      <button onClick={() => setBuka(true)} aria-label={`Kesehatan, ${baik ? "semua baik" : `${perlu} perlu dicek`}`}
+        style={{ gridRow: "span 2", display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-start", padding: "15px 16px", border: "none", borderRadius: 20, background: KREM, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
+        {baik ? <ShieldCheck size={24} strokeWidth={1.9} /> : <TriangleAlert size={24} strokeWidth={1.9} />}
+        <span>
+          <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Kesehatan</span>
+          <span style={{ display: "block", fontSize: 13, fontWeight: 500, lineHeight: 1.35, color: baik ? t.text2 : t.warnText }}>{baik ? "Semua baik" : `${perlu} perlu dicek`}</span>
         </span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>Kesehatan</span>
-          <span style={{ display: "block", fontSize: 13.5, fontWeight: 500, marginTop: 1, color: baik ? t.successText : t.warnText }}>{baik ? "Semua baik" : `${perlu} perlu dicek`}</span>
-        </span>
-        <ChevronRight size={18} color={t.text2} />
       </button>
 
       {buka && (
