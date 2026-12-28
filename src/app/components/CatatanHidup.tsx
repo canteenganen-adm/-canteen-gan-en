@@ -25,6 +25,7 @@ const baca = (c: Catatan): [string, string, string] => {
 };
 
 /** Kalimat di garis waktu: apa yang terjadi dan siapa yang melakukannya, plus warna titiknya. */
+const TULIS: Record<string, string> = { "#F2C230": "#8A6100", "#5BAF4E": t.successText, "#B98A4A": "#8A5A1E", [t.error]: t.error }; // warna titik versi tulisan (cukup gelap)
 const cerita = (c: Catatan): [string, string] => {
   const [jenis] = ringkas(c), [, kerja, uang] = baca(c), siapa = bacaNamaCatatan(c.siapa), oleh = siapa ? ` oleh ${siapa}` : "";
   if (c.tabel === "login") return [kerja, "#CFC5B1"];
@@ -114,7 +115,7 @@ export function SemuaCatatan({ onClose, onLengkap }: { onClose: () => void; onLe
             {orang && <button className="kantin-pilih" aria-label="Hapus pilihan orang" onClick={() => setOrang("")}>{orang}<X size={15} strokeWidth={2.2} /></button>}
           </div>
         )}
-        {hari.map((h) => <section key={h}><h3>{namaHari(h)}</h3>{baris.filter((c) => hariWib(c.waktu) === h).map((c) => { const [kalimat, warna] = cerita(c); return <div key={c.id}><i style={{ background: warna }} /><span><b>{baca(c)[0]}</b><time>{jamMenit(c.waktu)}</time></span><p>{kalimat}</p></div>; })}</section>)}
+        {hari.map((h) => <section key={h}><h3>{namaHari(h)}</h3>{baris.filter((c) => hariWib(c.waktu) === h).map((c) => { const [kalimat, warna] = cerita(c); return <div key={c.id}><i style={{ background: warna }} /><span><b>{baca(c)[0]}</b><time>{jamMenit(c.waktu)}</time></span><p>{TULIS[warna] ? <><strong style={{ color: TULIS[warna] }}>{kalimat.split(" ")[0]}</strong> {kalimat.split(" ").slice(1).join(" ")}</> : kalimat}</p></div>; })}</section>)}
         {status === "memuat" && <p style={{ padding: "16px 0" }}>Memuat…</p>}
         {status === "galat" && <p role="alert" style={{ padding: "16px 0", color: t.error }}>Gagal memuat. Periksa koneksi.</p>}
         {status === "ok" && !baris.length && <p style={{ padding: "16px 0" }}>Tidak ada catatan.</p>}

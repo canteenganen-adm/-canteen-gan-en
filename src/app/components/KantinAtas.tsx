@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ShoppingCart, Utensils } from "lucide-react";
+import { ChevronDown, ChevronRight, ShoppingCart, Utensils } from "lucide-react";
 import { rupiah } from "../../lib/format";
 import { t } from "../../lib/theme";
 import "./kantin.css";
@@ -81,11 +81,13 @@ export default function KantinAtas({ koin, ym, kini, awal, angkaDari, onYm, onPi
     const kotak: React.CSSProperties = { position: "relative", margin: "0 20px", background: warnaBulan(a, kini), borderRadius: 26, padding: 20 };
     return (
       <div style={kotak}>
-        {bulan}
-        <div key={koin} aria-label="Uang masuk" className={koin ? "kantin-uang kantin-uang-baru" : "kantin-uang"}>{d ? rupiah(d.sudah) : "…"}</div>
-        <div className="flex justify-between" style={{ alignItems: "flex-end", gap: 12, marginTop: 8 }}>
-          <div style={{ fontSize: 15.5, fontWeight: 500, lineHeight: "26px", color: t.text2 }}>{baris}</div>
-          <button onClick={onRincian} style={{ ...tekan, height: 44, margin: "-4px 0", display: "flex", alignItems: "center" }}><span className="flex items-center" style={{ height: 36, padding: "0 16px", borderRadius: 18, background: "rgba(255,252,247,.5)", border: "1px solid rgba(120,95,30,.2)", fontSize: 14, fontWeight: 600 }}>Rincian</span></button>
+        {/* seluruh kartu = tombol Rincian (tombol tersendiri terasa nyempil); nama bulan di atasnya tetap memilih bulan */}
+        <button onClick={onRincian} aria-label={`Rincian ${BULAN[a.m]} ${a.y}`} style={{ ...tekan, position: "absolute", inset: 0, width: "100%", borderRadius: 26 }} />
+        <div style={{ position: "relative", width: "max-content" }}>{bulan}</div>
+        <div style={{ position: "relative", pointerEvents: "none" }}>
+          <div key={koin} aria-label="Uang masuk" className={koin ? "kantin-uang kantin-uang-baru" : "kantin-uang"}>{d ? rupiah(d.sudah) : "…"}</div>
+          <div style={{ fontSize: 15.5, fontWeight: 500, lineHeight: "26px", color: t.text2, marginTop: 8 }}>{baris}</div>
+          <ChevronRight size={20} strokeWidth={2} color={t.text2} aria-hidden style={{ position: "absolute", right: -4, bottom: 3 }} />
         </div>
       </div>
     );

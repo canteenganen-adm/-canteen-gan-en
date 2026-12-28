@@ -32,6 +32,7 @@
 .kantin-semua section span{display:flex;justify-content:space-between;gap:12px;font-size:15.5px}
 .kantin-semua section time{flex:none;font-size:13.5px}
 .kantin-semua section p{margin:0;font-size:14.5px}
+.kantin-semua section strong{font-weight:700}
 
 .kantin-pilih{position:relative;display:flex;align-items:center;gap:5px;width:max-content;height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:22px;background:#F1EBE0;color:inherit;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
 .kantin-pilih select,.kantin-kalender select{position:absolute;top:0;left:0;width:100%;height:44px;opacity:0;font-size:16px;cursor:pointer}
