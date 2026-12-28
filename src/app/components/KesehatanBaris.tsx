@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react";
-import { BookOpen, Check, ShieldAlert, ShieldCheck, ShoppingBag, Wallet, X } from "lucide-react";
+import { Check, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { t } from "../../lib/theme";
-import { KREM, OAT } from "./KantinAtas";
+import RailKategori from "./RailKategori";
 import { Lembar } from "./LembarKantin";
 import { hitungKesehatan, jumlahPerlu, type Masalah } from "../../lib/kesehatan";
 import type { MenuItem, Transaction } from "../../types";
 
 /* Kesehatan di tab Kantin = TAMENG di kanan atas (pemilik 28 Des): hijau = aman; merah + gelembung "N perlu dicek" (bisa ditutup, muncul lagi hanya bila ada masalah BARU).
-   Ketuk = popup TIGA bagian (Pesanan, Bayar, Menu; daftar bergaris dengan tombol berbingkai ditolak): tiap bagian menunjukkan jumlah yang perlu dicek atau "Aman";
+   Ketuk = popup TIGA bagian (Pesanan, Bayar, Menu) memakai rel yang sama dengan layar lain, TANPA kotak; angka di rel = yang belum dicek; tulisan besar dan lega;
    isi bagian terpilih langsung terlihat, "Sudah dicek" = tandai (ketuk lagi = batal). Tarik ke atas = lebih banyak.
    Hanya MEMBACA data yang sudah dimuat (tanpa permintaan baru, tanpa menulis). */
-const BAGIAN = [["Pesanan", ShoppingBag, ["total-nol", "item-murah", "kembar", "akhir-pekan"]], ["Bayar", Wallet, ["belum-lama"]], ["Menu", BookOpen, ["menu-ukuran", "menu-murah"]]] as const;
+const BAGIAN = [["Pesanan", ["total-nol", "item-murah", "kembar", "akhir-pekan"]], ["Bayar", ["belum-lama"]], ["Menu", ["menu-ukuran", "menu-murah"]]] as const;
 const KUNCI_GELEMBUNG = "ganen_kesehatan_gelembung";
 const KUNCI = "ganen_kesehatan_ok";
 const bacaOk = (): string[] => { try { return JSON.parse(localStorage.getItem(KUNCI) || "[]"); } catch { return []; } };
@@ -34,7 +34,7 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
   const [tutupTanda, setTutupTanda] = useState(() => { try { return localStorage.getItem(KUNCI_GELEMBUNG) || ""; } catch { return ""; } });
   const tutupGelembung = () => { setTutupTanda(tanda); try { localStorage.setItem(KUNCI_GELEMBUNG, tanda); } catch { /* tanpa penyimpanan: muncul lagi, tidak masalah */ } };
   const gelembung = !baik && belumDicek.some((m) => !tutupTanda.split("|").includes(kunciMasalah(m)));
-  const milik = (i: number, dari: Masalah[]) => dari.filter((m) => (BAGIAN[i][2] as readonly string[]).includes(m.id));
+  const milik = (i: number, dari: Masalah[]) => dari.filter((m) => (BAGIAN[i][1] as readonly string[]).includes(m.id));
   const bukaLembar = () => { tutupGelembung(); setBagian(Math.max(0, BAGIAN.findIndex((_, i) => milik(i, belumDicek).length > 0))); setBuka(true); };
 
   return (
@@ -51,38 +51,27 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
       {buka && (
         <Lembar judul="Kesehatan" onClose={() => setBuka(false)}>
           <div style={{ padding: "0 20px", minHeight: "46dvh" }}>
-            <div role="tablist" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-              {BAGIAN.map(([label, Ic], i) => { const n = milik(i, belumDicek).length, on = i === bagian; return (
-                <button key={label} role="tab" aria-selected={on} onClick={() => setBagian(i)}
-                  style={{ border: "none", borderRadius: 22, padding: "14px 14px 13px", background: on ? KREM : OAT, color: t.text, fontFamily: "inherit", textAlign: "left", cursor: "pointer" }}>
-                  <Ic size={21} strokeWidth={1.7} />
-                  <span style={{ display: "block", fontSize: 14.5, fontWeight: 700, marginTop: 10, lineHeight: 1.35 }}>{label}</span>
-                  <span style={{ display: "block", fontSize: 13, fontWeight: 500, color: n ? t.text2 : "#3F7F37" }}>{n ? `${n} temuan` : "Aman"}</span>
-                </button>
-              ); })}
-            </div>
-            {milik(bagian, semua).length === 0 && <div style={{ fontSize: 14, color: t.text2, padding: "22px 0" }}>Tidak ada yang perlu dicek.</div>}
+            <div style={{ margin: "-4px -10px 0" }}><RailKategori<string> pilihan={BAGIAN.map(([label], i) => { const n = milik(i, belumDicek).length; return { id: String(i), label: n ? `${label} ${n}` : label }; })} nilai={String(bagian)} onPilih={(v) => setBagian(Number(v))} /></div>
+            {milik(bagian, semua).length === 0 && <div className="flex items-center" style={{ gap: 10, fontSize: 16, color: t.text2, padding: "26px 0" }}><ShieldCheck size={22} strokeWidth={1.7} color="#4E9A43" />Aman</div>}
             {milik(bagian, semua).map((m) => {
               const dicek = sudahDicek(m), penuh = rinci.includes(m.id), tampil = penuh ? m.rincian : m.rincian.slice(0, 3);
               return (
-                <section key={m.id} style={{ paddingTop: 20 }}>
-                  <div className="flex items-center justify-between" style={{ gap: 12 }}>
-                    <div style={{ minWidth: 0, fontSize: 15, fontWeight: 700, lineHeight: 1.35 }}>{m.judul}</div>
-                    <button onClick={() => ganti(m)} role="checkbox" aria-checked={dicek} aria-label={`Sudah dicek: ${m.judul}`} className="flex items-center"
-                      style={{ flex: "none", height: 44, gap: 8, padding: 0, border: "none", background: "transparent", color: dicek ? "#3F7F37" : t.text2, fontFamily: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-                      Sudah dicek<span style={{ width: 24, height: 24, borderRadius: 12, boxSizing: "border-box", display: "grid", placeItems: "center", border: dicek ? "none" : "2px solid #C9BEA8", background: dicek ? "#4E9A43" : "transparent", color: "#fff" }}>{dicek && <Check size={15} strokeWidth={3} />}</span>
-                    </button>
-                  </div>
-                  <div style={{ opacity: dicek ? 0.5 : 1 }}>
+                <section key={m.id} style={{ padding: "22px 0 10px" }}>
+                  <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-.01em", lineHeight: 1.35 }}>{m.judul}</div>
+                  <div style={{ fontSize: 15, color: t.text2, lineHeight: 1.5, marginTop: 4 }}>{m.langkah}</div>
+                  <div style={{ display: "grid", gap: 20, padding: "20px 0 6px", opacity: dicek ? 0.5 : 1 }}>
                     {tampil.map((r, i) => (
-                      <div key={i} style={{ padding: "7px 0" }}>
-                        <div style={{ fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }}>{r.judul}</div>
-                        {r.garis.map((g, k) => <div key={k} style={{ fontSize: 13, color: t.text2, lineHeight: 1.5, overflowWrap: "anywhere" }}>{g}</div>)}
+                      <div key={i} style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.4, overflowWrap: "anywhere" }}>{r.judul}</div>
+                        {r.garis.map((g, k) => <div key={k} style={{ fontSize: 15, color: t.text2, lineHeight: 1.55, marginTop: 2, overflowWrap: "anywhere" }}>{g}</div>)}
                       </div>
                     ))}
-                    {m.rincian.length > 3 && <button onClick={() => setRinci((x) => (penuh ? x.filter((y) => y !== m.id) : [...x, m.id]))} style={{ height: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, color: t.text, cursor: "pointer" }}>{penuh ? "Tampilkan sedikit" : `${m.jumlah - 3} lainnya`}</button>}
-                    {penuh && m.jumlah > m.rincian.length && <div style={{ fontSize: 13, color: t.text2 }}>…dan {m.jumlah - m.rincian.length} lainnya</div>}
-                    <div style={{ fontSize: 13, color: t.text2, lineHeight: 1.45, paddingTop: 4 }}>{m.langkah}</div>
+                  </div>
+                  {penuh && m.jumlah > m.rincian.length && <div style={{ fontSize: 15, color: t.text2, paddingTop: 12 }}>…dan {m.jumlah - m.rincian.length} lainnya</div>}
+                  <div className="flex items-center justify-between" style={{ gap: 12, marginTop: 14 }}>
+                    <button className="kantin-pilih" onClick={() => ganti(m)} role="checkbox" aria-checked={dicek} aria-label={`Sudah dicek: ${m.judul}`}
+                      style={{ padding: "0 18px", fontSize: 15, background: dicek ? t.successBg : t.primary, color: dicek ? t.successText : t.text }}>{dicek && <Check size={17} strokeWidth={2.6} />}Sudah dicek</button>
+                    {m.rincian.length > 3 && <button className="kantin-pilih" style={{ background: "none", padding: 0, fontSize: 15 }} onClick={() => setRinci((x) => (penuh ? x.filter((y) => y !== m.id) : [...x, m.id]))}>{penuh ? "Tutup sebagian" : `${m.jumlah - 3} lainnya`}</button>}
                   </div>
                 </section>
               );

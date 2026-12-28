@@ -828,7 +828,7 @@ export default function Pengaturan({
 
       {lembar === "bulan" && <PilihBulan ym={ym} kini={kini} awal={AWAL_DATA} onPilih={setYm} onClose={() => setLembar(null)} />}
       {lembar === "rincian" && <RincianBulan ym={ym} warna={warnaBulan(ym, kini)} data={dataIni} hariIni={nowWib.toISOString().slice(0, 10)} onClose={() => setLembar(null)} />}
-      {lembar === "catatan" && <SemuaCatatan onClose={() => setLembar(null)} onCari={() => { setLembar(null); setCatatanOpen(true); }} />}
+      {lembar === "catatan" && <SemuaCatatan onClose={() => setLembar(null)} onLengkap={() => { setLembar(null); setCatatanOpen(true); }} />}
       {lembar === "akun" && (
         <Lembar judul="Akun" onClose={() => setLembar(null)}>
           <div className="kantin-daftar">
