@@ -106,7 +106,7 @@ export function SemuaCatatan({ onClose, onLengkap }: { onClose: () => void; onLe
             {q && <button aria-label="Hapus pencarian" onClick={() => setQ("")}><X size={17} /></button>}
             <span className="kantin-kalender"><CalendarDays size={19} strokeWidth={1.8} /><Daftar label="Pilih hari" nilai={pilihHari} onPilih={setPilihHari} isi={daftarHari} /></span>
           </div>
-          <span className="kantin-pilih" style={{ width: 104, justifyContent: "space-between" }}>Orang<ChevronDown size={15} strokeWidth={2.2} /><Daftar label="Pilih orang" nilai={orang} onPilih={setOrang} isi={[["", "Semua orang"], ...ORANG.map((o): [string, string] => [o, o])]} /></span>
+          <span className="kantin-pilih" style={{ width: 104, justifyContent: "space-between" }}>Siapa<ChevronDown size={15} strokeWidth={2.2} /><Daftar label="Pilih orang" nilai={orang} onPilih={setOrang} isi={[["", "Semua"], ...ORANG.map((o): [string, string] => [o, o])]} /></span>
         </div>
         <div style={{ margin: "8px -10px 0" }}><RailKategori<FilterCatatan> kecil pilihan={SARING} nilai={jenis} onPilih={setJenis} /></div>
         {(pilihHari || orang) && (
