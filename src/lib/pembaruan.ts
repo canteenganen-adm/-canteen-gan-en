@@ -4,6 +4,7 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-28", butir: [
+    "Penjualan: lembar Pesanan tampil baru. Kalau mencatat untuk hari lain, tanggalnya terlihat di atas. Total dan tombol Tunai selalu terlihat.",
     "Rekap Masak: ketuk nama menu, daftar yang pesan terbuka tepat di bawahnya.",
     "Transaksi: popup satu pesanan tampil baru. Terlihat sudah sampai mana: Pesan, Ditagih, Lunas.",
     "Lunas: di atas tertulis bulan dan uang masuknya, misalnya Des · Masuk. Angkanya sekarang sama dengan kartu di Kantin.",

@@ -4,6 +4,7 @@ import {
   Search, X, Plus, Minus, Check, Receipt,
   Layers, Wallet, Trash2, Undo2, Calendar, ChevronDown,
 } from "lucide-react";
+import { Lembar } from "../components/LembarKantin";
 import RailKategori from "../components/RailKategori";
 import { t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH } from "../../lib/theme";
 import { rupiah, uid, nowLabel, todayISO, serviceDateLabel, toTitleCase } from "../../lib/format";
@@ -134,7 +135,6 @@ export default function Penjualan({
   /* Bar ringkas (badge) di atas nav; rincian pesanan = lembar yang naik dari bawah saat "Lihat Pesanan" diketuk. */
   const [lihatPesanan, setLihatPesanan] = useState(false);
   const panelH = kosong ? 0 : 84;
-  const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (kosong) setLihatPesanan(false); }, [kosong]);
 
   const filtered = useMemo(
@@ -408,54 +408,52 @@ export default function Penjualan({
         </div>
       )}
 
-      {/* Lembar pesanan: naik dari bawah */}
-      <div style={{ position: "fixed", inset: 0, zIndex: 45, display: !kosong && lihatPesanan ? "flex" : "none", flexDirection: "column", justifyContent: "flex-end" }}>
-        <div onClick={() => setLihatPesanan(false)} style={{ position: "absolute", inset: 0, background: "rgba(42,40,32,.45)", animation: "ganen-sheet-gelap .25s ease-out" }} />
-        <div ref={panelRef} style={{ position: "relative", width: "100%", maxWidth: 460, margin: "0 auto", background: t.surface, borderRadius: "24px 24px 0 0", padding: "10px 20px calc(18px + env(safe-area-inset-bottom, 0px))", animation: "ganen-sheet-naik .3s cubic-bezier(.22,.8,.3,1)" }}>
-          <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 999, background: t.border, margin: "0 auto 6px" }} />
-          {kosong ? (
-            <div className="flex items-center justify-between" style={{ minHeight: 40 }}>
-              <span style={{ fontSize: 15, color: t.text2 }}>Ketuk menu untuk mulai</span>
+      {/* Lembar pesanan: daftar bergulir, total dan tombol selalu terlihat. Kuning HANYA di Tunai. */}
+      {!kosong && lihatPesanan && (
+        <Lembar judul="Pesanan" z={45} onClose={() => setLihatPesanan(false)} kaki={
+          <>
+            {cartUndo?.type === "line" && (
+              <div className="flex items-center justify-between" style={{ gap: 12, minHeight: 44, fontSize: 14, color: t.text2 }}>
+                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{toTitleCase(cartUndo.line.name)} dihapus</span>
+                <button onClick={undoCart} style={{ flex: "none", minHeight: 44, padding: 0, border: "none", background: "transparent", color: t.text, fontSize: 14, fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer", fontFamily: "inherit" }}>Urungkan</button>
+              </div>
+            )}
+            <div className="flex items-baseline justify-between" style={{ padding: "12px 0 14px" }}>
+              <span style={{ fontSize: 15, color: t.text2 }}>Total</span>
+              <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.2 }}>{rupiah(total)}</span>
             </div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between" style={{ minHeight: 36 }}>
-                <span style={{ fontSize: 13, color: t.text2, fontWeight: 500 }}>{count} item</span>
-                <button onClick={clearCart} aria-label="Kosongkan semua" className="flex items-center gap-1"
-                  style={{ minHeight: 36, padding: "0 4px", background: "transparent", border: "none", color: t.error, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-                  <Trash2 size={15} /> Kosongkan
-                </button>
-              </div>
-              <div className="pos-scroll" style={{ maxHeight: 156, overflowY: "auto", scrollbarWidth: "none" }}>
-                {cart.map((l) => (
-                  <div key={l.key} className="flex items-center gap-2" style={{ minHeight: 52 }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 15, fontWeight: 600, overflowWrap: "anywhere" }}>{toTitleCase(l.name)}{l.variant ? ` · ${l.variant}` : ""} <span style={{ color: t.text2, fontWeight: 500 }}>×{l.qty}</span></div>
-                      <div style={{ fontSize: 13, color: t.text2 }}>{rupiah(l.price * l.qty)}</div>
-                    </div>
-                    <Stepper onMinus={() => changeQty(l.key, -1)} onPlus={() => changeQty(l.key, 1)} val={l.qty} />
+            <div className="flex" style={{ gap: 10 }}>
+              <button onClick={() => { setForm({ nama: "", tingkat: "", kelas: "", wa: "" }); setTried(false); setSaranTertutup(false); setBilling("baru"); }} className="flex items-center justify-center"
+                style={{ flex: 1, height: 56, gap: 8, borderRadius: 18, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                <Receipt size={20} strokeWidth={1.8} /> Tagihan
+              </button>
+              <button onClick={() => commit(true)} className="flex items-center justify-center"
+                style={{ flex: 1.35, height: 56, gap: 8, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+                <Wallet size={20} /> Tunai
+              </button>
+            </div>
+          </>
+        }>
+          <div style={{ padding: "0 20px" }}>
+            {/* Tanggal susulan WAJIB terlihat di sini: uang bisa masuk hari yang salah */}
+            <div className="flex items-center justify-between" style={{ minHeight: 40, fontSize: 14, color: t.text2 }}>
+              <span>{isBackdate && <><b style={{ fontWeight: 700, color: t.warnText }}>Untuk {tglPil}</b> · </>}{count} item</span>
+              {cart.length > 1 && <button onClick={clearCart} aria-label="Kosongkan semua" style={{ minHeight: 40, padding: 0, border: "none", background: "transparent", color: t.error, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Kosongkan</button>}
+            </div>
+            <div style={{ background: t.surface, borderRadius: 20, padding: "6px 10px 6px 16px" }}>
+              {cart.map((l) => (
+                <div key={l.key} className="flex items-center" style={{ minHeight: 64, gap: 12, padding: "9px 0", boxSizing: "border-box" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 15.5, fontWeight: 600, lineHeight: 1.3, overflowWrap: "anywhere" }}>{toTitleCase(l.name)}{l.variant ? ` ${l.variant}` : ""}</div>
+                    <div style={{ marginTop: 1, fontSize: 14, color: t.text2 }}>{rupiah(l.price * l.qty)}</div>
                   </div>
-                ))}
-              </div>
-              <div style={{ borderTop: `1px solid ${t.divider}`, margin: "6px 0 8px" }} />
-            </>
-          )}
-          <div className="flex items-baseline justify-between" style={{ marginBottom: 10 }}>
-            <span style={{ fontSize: 14, color: t.text2, fontWeight: 500 }}>Total</span>
-            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-.02em" }}>{rupiah(total)}</span>
+                  <Stepper onMinus={() => changeQty(l.key, -1)} onPlus={() => changeQty(l.key, 1)} val={l.qty} />
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="flex gap-3">
-            <button disabled={kosong} onClick={() => { setForm({ nama: "", tingkat: "", kelas: "", wa: "" }); setTried(false); setSaranTertutup(false); setBilling("baru"); }} className="flex items-center justify-center gap-2"
-              style={{ flex: 1, height: 56, borderRadius: 14, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 15, cursor: kosong ? "default" : "pointer", opacity: kosong ? 0.45 : 1, fontFamily: "inherit" }}>
-              <Receipt size={20} /> Tagihan
-            </button>
-            <button disabled={kosong} onClick={() => commit(true)} className="flex items-center justify-center gap-2"
-              style={{ flex: 1, height: 56, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: kosong ? "default" : "pointer", opacity: kosong ? 0.45 : 1, fontFamily: "inherit" }}>
-              <Wallet size={20} /> Tunai
-            </button>
-          </div>
-        </div>
-      </div>
+        </Lembar>
+      )}
 
       {/* Pilih ukuran */}
       {variantFor && (
@@ -536,7 +534,7 @@ export default function Penjualan({
       )}
 
       {/* Toast gelap: Urungkan keranjang, atau hasil Tunai/Tagihan */}
-      {(cartUndo || snack) && (
+      {(cartUndo || snack) && !(lihatPesanan && !kosong) && (
         <div style={{ position: "fixed", left: 20, right: 20, bottom: NAV_HEIGHT + panelH + 12, zIndex: 60, display: "flex", justifyContent: "center" }}>
           <div className="flex items-center gap-3" style={{ maxWidth: 420, width: "100%", ...BAR_BAWAH, padding: "8px 8px 8px 20px" }}>
             {!cartUndo && snack && (
@@ -574,13 +572,14 @@ function Sheet({ title, sub, children, onClose }: { title: string; sub?: string;
     </div>
   );
 }
+/** Satu kapsul: − jumlah +. Jumlah 1 = tong sampah (hapus, bisa diurungkan). */
 function Stepper({ onMinus, onPlus, val }: { onMinus: () => void; onPlus: () => void; val: number }) {
-  const b = (bg: string): React.CSSProperties => ({ width: 40, height: 40, borderRadius: 999, border: "none", background: bg, color: t.text, cursor: "pointer", display: "grid", placeItems: "center" });
+  const b: React.CSSProperties = { width: 44, height: 44, border: "none", background: "transparent", color: t.text, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 };
   return (
-    <div className="flex items-center gap-1" style={{ flex: "none" }}>
-      <button onClick={onMinus} aria-label="Kurangi" style={b(t.divider)}><Minus size={16} /></button>
-      <span style={{ minWidth: 28, textAlign: "center", fontWeight: 700, fontSize: 16 }}>{val}</span>
-      <button onClick={onPlus} aria-label="Tambah" style={b(t.primary)}><Plus size={16} /></button>
+    <div className="flex items-center" style={{ flex: "none", background: t.divider, borderRadius: 22 }}>
+      <button onClick={onMinus} aria-label={val > 1 ? "Kurangi" : "Hapus"} style={b}>{val > 1 ? <Minus size={18} /> : <Trash2 size={17} strokeWidth={1.8} color={t.text2} />}</button>
+      <span style={{ minWidth: 22, textAlign: "center", fontWeight: 700, fontSize: 17 }}>{val}</span>
+      <button onClick={onPlus} aria-label="Tambah" style={b}><Plus size={18} /></button>
     </div>
   );
 }

@@ -11,7 +11,7 @@ const HALUS = "rgba(110,88,40,.10)";
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
 /* Garis di atas = pegangan seperti iOS: tarik ke atas untuk melebarkan, ke bawah untuk menutup. Tombol x dan ketuk di luar tetap ada. */
-export function Lembar({ judul, onClose, children, z = 80 }: { judul: string; onClose: () => void; children: React.ReactNode; z?: number }) {
+export function Lembar({ judul, onClose, children, kaki, z = 80 }: { judul: string; onClose: () => void; children: React.ReactNode; /** Selalu terlihat di bawah; hanya children yang bergulir. */ kaki?: React.ReactNode; z?: number }) {
   const kotakRef = useRef<HTMLDivElement>(null), tarik = useRef<{ y: number; h: number; d: number } | null>(null), asli = useRef(0);
   const [geser, setGeser] = useState(0), [tinggi, setTinggi] = useState<number | null>(null), [pegang, setPegang] = useState(false);
   const penuh = () => Math.round((kotakRef.current!.parentElement!.clientHeight) * 0.88);
@@ -38,7 +38,8 @@ export function Lembar({ judul, onClose, children, z = 80 }: { judul: string; on
           <div aria-hidden style={{ width: 40, height: 5, borderRadius: 3, background: "rgba(70,58,30,.28)", margin: "0 auto 5px", position: "relative", left: -2.5 }} />
           <div className="flex items-center justify-between"><div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>{judul}</div><TombolTutup onClick={onClose} /></div>
         </div>
-        <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>{children}</div>
+        <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingBottom: kaki ? 0 : "calc(24px + env(safe-area-inset-bottom))" }}>{children}</div>
+        {kaki && <div style={{ flex: "none", padding: "0 20px calc(18px + env(safe-area-inset-bottom))" }}>{kaki}</div>}
       </div>
     </div>
   );
