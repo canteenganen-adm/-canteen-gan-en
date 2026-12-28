@@ -25,9 +25,11 @@ export type HasilCatatan =
   | { status: "belumAktif" }
   | { status: "galat"; pesan: string };
 
-export async function fetchCatatan(opts: { filter: FilterCatatan; q: string; sebelumId?: number }): Promise<HasilCatatan> {
+export async function fetchCatatan(opts: { filter: FilterCatatan; q: string; sebelumId?: number; /** satu hari WIB, YYYY-MM-DD */ hari?: string; siapa?: string }): Promise<HasilCatatan> {
   let qb = supabase.from("catatan").select("*").order("id", { ascending: false }).limit(UKURAN_HALAMAN);
   if (opts.sebelumId) qb = qb.lt("id", opts.sebelumId);
+  if (opts.hari) { const a = Date.parse(`${opts.hari}T00:00:00+07:00`); qb = qb.gte("waktu", new Date(a).toISOString()).lt("waktu", new Date(a + 86_400_000).toISOString()); }
+  if (opts.siapa) qb = qb.in("siapa", [...new Set([opts.siapa, encodeURIComponent(opts.siapa)])]); // tersimpan URL-encoded
   if (opts.filter === "hapus") qb = qb.eq("aksi", "hapus");
   /* Pesanan = setiap pesanan/penjualan yang MASUK (Pre-order dan Penjualan): siapa, jam, dari HP mana — bukti saat ada tagihan ganda. */
   else if (opts.filter === "pesanan") qb = qb.eq("tabel", "transaksi").eq("aksi", "tambah");
@@ -71,9 +73,9 @@ export async function fetchPesananLama(opts: { q: string; sebelumWaktu?: string 
   return { status: "ok", baris, habis: rows.length < UKURAN_HALAMAN, kursor: rows.length ? rows[rows.length - 1].created_at : batas };
 }
 
-/** Lima kejadian terakhir untuk Catatan hidup di tab Kantin. Hanya membaca. */
+/** Kejadian terbaru untuk struk Catatan di tab Kantin, tanpa masuk/keluar aplikasi. Dua puluh, supaya pembayaran tidak terlewat saat banyak ditandai sekaligus. Hanya membaca. */
 export async function fetchCatatanTerbaru(): Promise<Catatan[]> {
-  const { data, error } = await supabase.from("catatan").select("*").order("id", { ascending: false }).limit(5);
+  const { data, error } = await supabase.from("catatan").select("*").neq("tabel", "login").order("id", { ascending: false }).limit(20);
   if (error) throw error;
   return (data ?? []) as Catatan[];
 }

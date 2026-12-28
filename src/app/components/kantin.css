@@ -1,0 +1,53 @@
+/* Tab Kantin (pemilik 28 Des): toples, struk Catatan, kapsul, daftar Akun, gelembung Kesehatan. Semua tepi kiri/kanan 20px. */
+.kantin-wadah{flex:none;width:78px;overflow:visible}
+.kantin-uang{font-size:min(30px,7.3vw);font-weight:800;letter-spacing:-.04em;line-height:1.2;white-space:nowrap}
+@media(max-width:400px){.kantin-wadah{width:62px}}
+.kantin-koin{transform-origin:50px 143px;animation:kantin-goyang 1.4s ease-in-out}
+@keyframes kantin-goyang{20%{transform:rotate(-13deg)}45%{transform:rotate(10deg)}68%{transform:rotate(-6deg)}86%{transform:rotate(3deg)}}
+
+.kantin-hari{display:block;width:100%;border:0;background:none;padding:4px 0 0;text-align:left;cursor:pointer;font-family:inherit;font-size:14px;font-weight:500}
+.kantin-judul{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:700;line-height:30px}
+.kantin-judul svg{margin-left:auto;margin-right:-5px}
+.kantin-judul i{width:8px;height:8px;border-radius:4px;background:#5BAF4E;animation:kantin-napas 2.4s ease-in-out infinite}
+@keyframes kantin-napas{50%{opacity:.35;transform:scale(.8)}}
+.kantin-struk{display:block}
+.kantin-struk:before{content:"";display:block;height:7px;border-radius:4px;background:#D3C8B2;margin-top:4px}
+.kantin-kertas{display:block;overflow:hidden;margin:-3px 10px 0;background:#FFFBF0;padding:4px 14px 11px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+.kantin-kertas>span{display:flex;justify-content:space-between;gap:12px;line-height:37px;border-bottom:1.5px dashed #E4DAC4;white-space:nowrap}
+.kantin-kertas>span:last-child{border:0}
+.kantin-kertas>span>span:first-child,.kantin-semua section span{flex:1;min-width:0;display:flex;gap:4px}
+/* nama panjang yang disingkat, bukan kejadiannya */
+.kantin-kertas b,.kantin-semua b{min-width:0;overflow:hidden;text-overflow:ellipsis}.kantin-hari em,.kantin-semua em{flex:none;font-style:normal}
+.kantin-kertas b,.kantin-semua b{font-weight:700;color:#2A2820}
+.kantin-cetak{animation:kantin-cetak .9s ease-out}
+@keyframes kantin-cetak{from{margin-top:-38px}}
+
+.kantin-semua{padding:0 20px;font-size:14px}
+.kantin-semua h3{margin:18px 0 2px;font-size:14.5px;font-weight:700;color:#2A2820}
+.kantin-semua section+section h3{margin-top:22px}
+.kantin-semua section>div{display:flex;gap:12px;line-height:40px;white-space:nowrap}
+.kantin-semua time{width:40px;font-size:13px}
+.kantin-semua small{font-size:13px;max-width:76px;overflow:hidden;text-overflow:ellipsis}
+
+.kantin-pilih{position:relative;display:flex;align-items:center;gap:5px;width:max-content;height:38px;padding:0 14px;border:0;border-radius:19px;background:#F1EBE0;color:inherit;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.kantin-pilih[data-aktif]{background:#FBEFC0}
+.kantin-pilih select{position:absolute;top:-3px;left:0;width:100%;height:44px;opacity:0;font-size:16px;cursor:pointer}
+.kantin-pilih:focus-within{outline:2px solid #2A2820;outline-offset:2px}
+
+.kantin-kapsul{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:26px}
+.kantin-kapsul button,.kantin-daftar button{display:flex;align-items:center;border:0;color:inherit;font-family:inherit;font-weight:500;cursor:pointer;text-align:left}
+.kantin-kapsul button{height:50px;gap:12px;padding:0 18px;border-radius:25px;background:#F1EBE0;font-size:14px}
+.kantin-kapsul small{margin-left:auto;font-size:13px;font-weight:700}
+.kantin-daftar{padding:0 20px}
+.kantin-daftar button{width:100%;height:52px;gap:16px;padding:0;background:none;font-size:15px}
+.kantin-daftar svg{flex:none}
+.kantin-daftar em{flex:1;min-width:0;text-align:right;font-style:normal;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.kantin-ikon{width:34px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;color:inherit}
+.kantin-gelembung{position:absolute;right:12px;top:47px;z-index:2;display:flex;background:#FFFCF7;border:1px solid #E3D6B8;border-radius:19px;box-shadow:0 5px 16px rgba(80,60,20,.16);animation:kantin-muncul .35s .5s cubic-bezier(.2,1.2,.4,1) both;transform-origin:calc(100% - 20px) -6px}
+.kantin-gelembung:before{content:"";position:absolute;right:15px;top:-6px;width:10px;height:10px;background:#FFFCF7;border:solid #E3D6B8;border-width:1px 0 0 1px;transform:rotate(45deg)}
+.kantin-gelembung button{position:relative;height:34px;border:0;background:none;color:inherit;padding:0 0 0 16px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.kantin-gelembung button+button{width:42px;padding:0;display:grid;place-items:center}
+@keyframes kantin-muncul{from{opacity:0;transform:scale(.6)}}
+
+@media(prefers-reduced-motion:reduce){.kantin-koin,.kantin-cetak,.kantin-judul i,.kantin-gelembung{animation:none}}

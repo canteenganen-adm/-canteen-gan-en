@@ -13,8 +13,8 @@ import RailKategori from "../components/RailKategori";
 import AkunSheet from "../components/AkunSheet";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { fetchRingkasBulan, type RingkasBulan } from "../../lib/canteenApi";
-import KantinAtas, { OAT, BEIGE, type Ym } from "../components/KantinAtas";
-import CatatanHidup from "../components/CatatanHidup";
+import KantinAtas, { warnaBulan, type Ym } from "../components/KantinAtas";
+import CatatanHidup, { SemuaCatatan } from "../components/CatatanHidup";
 import { Lembar, PilihBulan, RincianBulan } from "../components/LembarKantin";
 import { uid, rupiah, serviceDateLabel } from "../../lib/format";
 import { BERITA_KUNCI, rakitBerita, uraiBerita } from "../../lib/waTemplate";
@@ -42,7 +42,7 @@ const MIN_WA = 10;
 const AWAL_DATA: Ym = { y: 2026, m: 0 };
 /** Senyum sapaan: dua titik dan garis lengkung, seperti tanda di akhir tagihan WA pemilik (bukan emoji HP). */
 const Senyum = () => (
-  <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden style={{ flex: "none" }}><circle cx="7.6" cy="7.6" r="1.75" fill="currentColor" /><circle cx="16.4" cy="7.6" r="1.75" fill="currentColor" /><path d="M4.6 12.6c.9 4 3.8 6.2 7.4 6.2s6.5-2.2 7.4-6.2" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" /></svg>
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden style={{ flex: "none" }}><circle cx="9" cy="6.6" r="1.15" fill="currentColor" /><circle cx="15" cy="6.6" r="1.15" fill="currentColor" /><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
 );
 const BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
@@ -118,7 +118,13 @@ export default function Pengaturan({
     return () => { batal = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ym.y, ym.m, cobaLagi]);
-  const [lembar, setLembar] = useState<"bulan" | "rincian" | "akun" | null>(null);
+  /* Ada yang bayar (dari Catatan hidup): koin di toples bergoyang dan uang bulan ini dimuat ulang tanpa mengosongkan yang tampil */
+  const [koin, setKoin] = useState(0);
+  const adaBayar = () => {
+    if (ym.y === kini.y && ym.m === kini.m) setKoin((n) => n + 1);
+    fetchRingkasBulan(kini.y, kini.m).then((d) => setBulanData((x) => ({ ...x, [kunciBln(kini)]: d }))).catch(() => { /* angka lama tetap tampil */ });
+  };
+  const [lembar, setLembar] = useState<"bulan" | "rincian" | "akun" | "catatan" | null>(null);
 
   // --- Daftar Kelas state ---
   const [tingkatFilter, setTingkatFilter] = useState(KELAS_TINGKAT[0]);
@@ -784,70 +790,52 @@ export default function Pengaturan({
 
   /* ===== VIEW: Kantin (halaman utama: sapaan, uang per bulan, fitur) ===== */
   const dataIni = bulanData[kunciBln(ym)] ?? null;
-  const angkaDari = (a: Ym) => { const d = bulanData[kunciBln(a)]; return d ? { sudah: d.po + d.pj, belum: d.belum } : null; };
+  const angkaDari = (a: Ym) => { const d = bulanData[kunciBln(a)]; return d ? { sudah: d.po + d.pj, belum: d.belum, po: d.po } : null; };
   const nama = namaUntukHeader();
-  const ubin = (Ic: typeof Pencil, label: string, onClick: () => void) => (
-    <button onClick={onClick} aria-label={label} className="flex items-center"
-      style={{ border: "none", borderRadius: 20, background: OAT, color: t.text, fontFamily: "inherit", fontSize: 14.5, fontWeight: 600, cursor: "pointer", padding: "0 16px", gap: 11 }}>
-      <Ic size={20} strokeWidth={1.9} />{label}
-    </button>
-  );
-  const kecil = (Ic: typeof Pencil, label: string, onClick: () => void, badge = 0) => (
-    <button onClick={onClick} aria-label={label + (badge ? `, ${badge} isi` : "")}
-      style={{ flex: 1, minWidth: 0, height: 80, border: "none", background: "transparent", color: t.text, fontFamily: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7 }}>
-      <span style={{ position: "relative", display: "grid" }}><Ic size={21} strokeWidth={1.9} />
-        {badge > 0 && <span style={{ position: "absolute", left: 13, top: -9, minWidth: 20, height: 20, padding: "0 5px", boxSizing: "border-box", borderRadius: 999, background: t.error, color: "#fff", fontSize: 12, fontWeight: 800, display: "grid", placeItems: "center" }}>{badge}</span>}
-      </span>{label}
-    </button>
-  );
-  const barisAkun = (label: string, isi: string, onClick: () => void) => (
-    <button onClick={onClick} className="flex items-center" style={{ width: "100%", minHeight: 60, gap: 10, border: "none", borderRadius: 18, background: BEIGE, color: t.text, fontFamily: "inherit", textAlign: "left", cursor: "pointer", padding: "0 14px 0 18px" }}>
-      <span style={{ flex: "none", fontSize: 16, fontWeight: 600 }}>{label}</span>
-      <span style={{ flex: 1, minWidth: 0, textAlign: "right", fontSize: 15, color: t.text2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{isi}</span>
-      <ChevronRight size={18} color={t.text2} style={{ flex: "none" }} />
-    </button>
+  const barisAkun = (Ic: typeof Pencil, label: string, isi: string, onClick: () => void) => (
+    <button onClick={() => { setLembar(null); onClick(); }}><Ic size={22} strokeWidth={1.7} />{label}<em style={{ color: t.text2 }}>{isi}</em></button>
   );
   return (
     <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
       <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 40px" }}>
-        <div className="flex items-center justify-between" style={{ padding: "10px 10px 6px 20px" }}>
-          <div className="flex items-center" style={{ minWidth: 0, gap: 8, fontSize: 20, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.35 }}>
+        <div className="flex items-center justify-between" style={{ position: "relative", padding: "10px 20px 6px" }}>
+          <div className="flex items-center" style={{ minWidth: 0, gap: 8, minHeight: 44, fontSize: 20, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.35 }}>
             <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Halo{nama ? `, ${nama}` : ""}</span><Senyum />
           </div>
-          <button onClick={() => setLembar("akun")} aria-label="Akun" style={{ ...ikonPolos(t.text) }}><UserRound size={23} strokeWidth={1.9} /></button>
+          <span className="flex items-center" style={{ flex: "none", marginRight: -9 }}>
+            <button className="kantin-ikon" onClick={() => setLembar("akun")} aria-label="Akun"><UserRound size={23} strokeWidth={1.7} /></button>
+            <KesehatanBaris transactions={transactions} menus={menus} />
+          </span>
         </div>
 
-        <KantinAtas ym={ym} kini={kini} awal={AWAL_DATA} angkaDari={angkaDari} onYm={setYm} onPilihBulan={() => setLembar("bulan")} onRincian={() => setLembar("rincian")} />
+        <KantinAtas koin={koin} ym={ym} kini={kini} awal={AWAL_DATA} angkaDari={angkaDari} onYm={setYm} onPilihBulan={() => setLembar("bulan")} onRincian={() => setLembar("rincian")} />
         {bulanGagal && (
           <div className="flex items-center justify-between" style={{ padding: "2px 20px 6px", fontSize: 15, color: t.error }}>Gagal memuat. Periksa koneksi.
             <button onClick={() => setCobaLagi((n) => n + 1)} style={{ height: 44, padding: "0 14px", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 15, fontWeight: 700, color: t.text, cursor: "pointer" }}>Coba lagi</button>
           </div>
         )}
 
-        <div style={{ padding: "18px 16px 0" }}>
-          {/* Fitur (urutan coretan pemilik 28 Des). Atas: Kesehatan, Panduan; tengah: Catatan hidup. Bawah: Edit, Waktu, Tagihan, Printer, Sampah. */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
-            <KesehatanBaris transactions={transactions} menus={menus} />
-            {ubin(BookOpen, "Panduan", () => setPanduanOpen(true))}
-          </div>
-          <CatatanHidup onBuka={() => setCatatanOpen(true)} />
-          <div style={{ display: "flex", background: OAT, borderRadius: 20, marginTop: 12, padding: "0 6px" }}>
-            {kecil(Pencil, "Edit", () => { setEditPesananOpen(true); setSearchQ(""); setEditingTx(null); })}
-            {kecil(Clock, "Waktu", () => { setWaktuAmbilOpen(true); setEditingPresetIdx(null); setNewPreset(""); })}
-            {kecil(MessageCircle, "Tagihan", () => setTagihanOpen(true))}
-            {kecil(Printer, "Printer", () => setPrinterOpen(true))}
-            {kecil(Trash2, "Sampah", () => { setTrashOpen(true); onLoadTrash(); }, trashTransactions.length)}
+        <div style={{ padding: "16px 20px 0" }}>
+          <CatatanHidup onBuka={() => setLembar("catatan")} onBayar={adaBayar} />
+          <div className="kantin-kapsul">
+            <button onClick={() => { setEditPesananOpen(true); setSearchQ(""); setEditingTx(null); }}><Pencil size={22} strokeWidth={1.7} />Edit</button>
+            <button onClick={() => { setWaktuAmbilOpen(true); setEditingPresetIdx(null); setNewPreset(""); }}><Clock size={22} strokeWidth={1.7} />Waktu</button>
+            <button onClick={() => setTagihanOpen(true)}><MessageCircle size={22} strokeWidth={1.7} />Tagihan</button>
+            <button onClick={() => { setTrashOpen(true); onLoadTrash(); }} aria-label={trashTransactions.length ? `Sampah, ${trashTransactions.length} isi` : "Sampah"}><Trash2 size={22} strokeWidth={1.7} />Sampah{trashTransactions.length > 0 && <small>{trashTransactions.length}</small>}</button>
           </div>
         </div>
       </div>
 
       {lembar === "bulan" && <PilihBulan ym={ym} kini={kini} awal={AWAL_DATA} onPilih={setYm} onClose={() => setLembar(null)} />}
-      {lembar === "rincian" && <RincianBulan ym={ym} data={dataIni} hariIni={nowWib.toISOString().slice(0, 10)} onClose={() => setLembar(null)} />}
+      {lembar === "rincian" && <RincianBulan ym={ym} warna={warnaBulan(ym, kini)} data={dataIni} hariIni={nowWib.toISOString().slice(0, 10)} onClose={() => setLembar(null)} />}
+      {lembar === "catatan" && <SemuaCatatan onClose={() => setLembar(null)} onCari={() => { setLembar(null); setCatatanOpen(true); }} />}
       {lembar === "akun" && (
         <Lembar judul="Akun" onClose={() => setLembar(null)}>
-          <div style={{ display: "grid", gap: 8, padding: "0 16px" }}>
-            {barisAkun("Kantin", settings.namaKantin || "Nama dan nomor WA", () => { setLembar(null); setProfilOpen(true); })}
-            {barisAkun(WAJIB_LOGIN ? "Masuk sebagai" : "Pengguna", nama || "belum dipilih", () => { setLembar(null); if (WAJIB_LOGIN) setAkunOpen(true); else setGantiNama(true); })}
+          <div className="kantin-daftar">
+            {barisAkun(Store, "Kantin", settings.namaKantin || "Nama dan nomor WA", () => setProfilOpen(true))}
+            {barisAkun(UserRound, WAJIB_LOGIN ? "Masuk sebagai" : "Pengguna", nama || "belum dipilih", () => { if (WAJIB_LOGIN) setAkunOpen(true); else setGantiNama(true); })}
+            {barisAkun(BookOpen, "Panduan", "", () => setPanduanOpen(true))}
+            {barisAkun(Printer, "Printer", "", () => setPrinterOpen(true))}
           </div>
         </Lembar>
       )}

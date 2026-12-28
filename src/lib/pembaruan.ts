@@ -4,11 +4,14 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-28", butir: [
-    "Kantin: tampilan baru. Uang bulan ini langsung terlihat di atas. Usap kartunya untuk melihat bulan lain (tiap bulan warnanya berbeda), atau ketuk nama bulannya.",
-    "Kantin: Catatan sekarang bergerak sendiri. Kejadian terbaru, misalnya pesanan masuk atau Lunas, langsung muncul. Ketuk untuk melihat semuanya.",
+    "Kantin: tampilan baru. Uang masuk bulan ini terlihat di atas. Usap kartunya untuk melihat bulan lain, atau ketuk nama bulannya. Kalau ada yang bayar, angkanya naik sendiri.",
+    "Kantin: Catatan. Tiga kejadian terbaru hari ini, misalnya siapa yang pesan atau bayar, muncul sendiri seperti struk. Ketuk untuk melihat semuanya, lalu pilih jenisnya, harinya, atau orangnya.",
+    "Kantin: tameng di kanan atas. Hijau artinya aman, merah artinya ada yang perlu dicek. Isinya tiga bagian: Pesanan, Bayar, dan Menu. Kalau sudah, tekan Sudah dicek.",
+    "Kantin: Panduan, Printer, nama kantin, dan nomor WA sekarang di ikon orang di kanan atas.",
+    "Kantin: semua popup di halaman ini bisa ditarik ke bawah untuk menutup, atau ke atas untuk melebarkan.",
     "Kantin: Rincian berisi uang masuk per hari dan tombol unduh PDF dan Excel. Garpu artinya Pre-order, keranjang artinya Penjualan. Bulan yang belum selesai juga bisa diunduh.",
     "Kantin: Pengingat unduh Excel dihapus.",
-    "Kantin: Tong Sampah sekarang bernama Sampah, dan Edit Pesanan bernama Edit. Nama kantin dan nomor WA diubah lewat ikon orang di kanan atas.",
+    "Kantin: Tong Sampah sekarang bernama Sampah, dan Edit Pesanan bernama Edit.",
   ] },
   { tgl: "2026-12-27", butir: [
     "Tagih: tampilannya sekarang seperti chat WA: nama lengkap, kelas, tanggal pesanan, dan jumlah di atas, pesan di bawahnya, lebih lebar, nama yang sangat panjang disingkat jadi satu baris, dan sama untuk satu anak maupun banyak anak. Yang digulir hanya isi pesannya. Kalau pesannya panjang, muncul saran untuk salin ke WA.",

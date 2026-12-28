@@ -1,24 +1,44 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Download, ShoppingCart, Utensils } from "lucide-react";
+import { Download } from "lucide-react";
 import { TombolTutup } from "./KepalaSub";
 import { rupiah } from "../../lib/format";
 import { t } from "../../lib/theme";
-import { BEIGE, BULAN, KREM, OAT, type Ym } from "./KantinAtas";
+import { BULAN, IkonSumber, type Ym } from "./KantinAtas";
 import type { RingkasBulan } from "../../lib/canteenApi";
 
 /* Lembar bawah milik tab Kantin: Pilih bulan, Rincian per hari. Latar OAT, kotak beige, terpilih kuning (pemilik 28 Des: "jangan putih"). */
+const HALUS = "rgba(110,88,40,.10)";
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
+/* Garis di atas = pegangan seperti iOS: tarik ke atas untuk melebarkan, ke bawah untuk menutup. Tombol x dan ketuk di luar tetap ada. */
 export function Lembar({ judul, onClose, children }: { judul: string; onClose: () => void; children: React.ReactNode }) {
+  const kotakRef = useRef<HTMLDivElement>(null), tarik = useRef<{ y: number; h: number; d: number } | null>(null), asli = useRef(0);
+  const [geser, setGeser] = useState(0), [tinggi, setTinggi] = useState<number | null>(null), [pegang, setPegang] = useState(false);
+  const penuh = () => Math.round((kotakRef.current!.parentElement!.clientHeight) * 0.88);
+  const mulai = (e: React.PointerEvent) => {
+    if ((e.target as Element).closest("button")) return;
+    const h = kotakRef.current!.offsetHeight; if (!asli.current) asli.current = h;
+    tarik.current = { y: e.clientY, h, d: 0 }; setTinggi(h); setPegang(true); e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const jalan = (e: React.PointerEvent) => {
+    const s = tarik.current; if (!s) return; s.d = e.clientY - s.y;
+    const h = Math.min(penuh(), s.h - s.d); setTinggi(Math.max(asli.current, h)); setGeser(Math.max(0, asli.current - h));
+  };
+  const lepas = () => {
+    const s = tarik.current; if (!s) return; tarik.current = null; setPegang(false);
+    const lebar = s.h > asli.current + 4, turun = asli.current - (s.h - s.d);
+    if (turun > 80) { setGeser(asli.current + 40); setTimeout(onClose, 220); return; }
+    setGeser(0); setTinggi(s.d < -40 || (lebar && s.d < 40) ? penuh() : asli.current);
+  };
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.30)" }} />
-      <div role="dialog" aria-label={judul} style={{ position: "relative", background: OAT, borderRadius: "26px 26px 0 0", maxWidth: 460, width: "100%", margin: "0 auto", padding: "14px 0 calc(24px + env(safe-area-inset-bottom))", boxShadow: "0 -8px 30px rgba(47,42,36,.16)", maxHeight: "85dvh", overflowY: "auto" }}>
-        <div className="flex items-center justify-between" style={{ padding: "0 10px 8px 20px" }}>
-          <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.01em" }}>{judul}</div>
-          <TombolTutup onClick={onClose} />
+      <div ref={kotakRef} role="dialog" aria-label={judul} style={{ position: "relative", display: "flex", flexDirection: "column", background: "#FAF6EE", borderRadius: "26px 26px 0 0", maxWidth: 460, width: "100%", boxSizing: "border-box", margin: "0 auto", boxShadow: "0 -8px 30px rgba(47,42,36,.16)", maxHeight: "88dvh", overflow: "hidden", height: tinggi ?? "auto", transform: `translateY(${geser}px)`, transition: pegang ? "none" : "transform .25s ease-out, height .25s ease-out" }}>
+        <div data-pegangan onPointerDown={mulai} onPointerMove={jalan} onPointerUp={lepas} onPointerCancel={lepas} style={{ flex: "none", touchAction: "none", cursor: "grab", userSelect: "none", padding: "9px 15px 10px 20px" }}>
+          <div aria-hidden style={{ width: 40, height: 5, borderRadius: 3, background: "rgba(70,58,30,.28)", margin: "0 auto 5px", position: "relative", left: -2.5 }} />
+          <div className="flex items-center justify-between"><div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>{judul}</div><TombolTutup onClick={onClose} /></div>
         </div>
-        {children}
+        <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>{children}</div>
       </div>
     </div>
   );
@@ -26,7 +46,7 @@ export function Lembar({ judul, onClose, children }: { judul: string; onClose: (
 
 const kotak = (on: boolean, mati = false): React.CSSProperties => ({
   minHeight: 54, border: "none", borderRadius: 18, fontFamily: "inherit", fontSize: 15.5, fontWeight: on ? 800 : 600, color: t.text,
-  background: on ? t.primary : BEIGE, opacity: mati ? 0.38 : 1, cursor: mati ? "default" : "pointer", padding: "0 6px",
+  background: on ? t.primary : HALUS, opacity: mati ? 0.38 : 1, cursor: mati ? "default" : "pointer", padding: "0 6px",
 });
 
 export function PilihBulan({ ym, kini, awal, onPilih, onClose }: { ym: Ym; kini: Ym; awal: Ym; onPilih: (a: Ym) => void; onClose: () => void }) {
@@ -51,7 +71,7 @@ export function PilihBulan({ ym, kini, awal, onPilih, onClose }: { ym: Ym; kini:
   );
 }
 
-export function RincianBulan({ ym, data, hariIni, onClose }: { ym: Ym; data: RingkasBulan | null; hariIni: string; onClose: () => void }) {
+export function RincianBulan({ ym, warna, data, hariIni, onClose }: { ym: Ym; /** warna kartu bulannya */ warna: string; data: RingkasBulan | null; hariIni: string; onClose: () => void }) {
   const rel = useRef<HTMLDivElement>(null);
   const hari = data ? data.hari : [];
   const [sibuk, setSibuk] = useState<"pdf" | "xlsx" | null>(null);
@@ -93,14 +113,14 @@ export function RincianBulan({ ym, data, hariIni, onClose }: { ym: Ym; data: Rin
             <div ref={rel} onScroll={bentuk} role="group" aria-label="Uang masuk per hari" style={{ position: "relative", display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}>
               {[null, ...hari, null].map((h, j) => {
                 const i = j - 1;
-                if (!h) return <div key={`kosong${j}`} aria-hidden style={{ flex: "none", width: j ? "25%" : "25%", padding: j ? "0 0 0 4px" : "0 4px 0 0", boxSizing: "border-box" }}><div style={{ height: "90%", marginTop: "5%", background: BEIGE, opacity: 0.4, borderRadius: j ? "22px 0 0 22px" : "0 22px 22px 0" }} /></div>;
+                if (!h) return <div key={`kosong${j}`} aria-hidden style={{ flex: "none", width: j ? "25%" : "25%", padding: j ? "0 0 0 4px" : "0 4px 0 0", boxSizing: "border-box" }}></div>;
                 const [y, m, d] = h.tgl.split("-").map(Number);
                 return (
-                  <button key={h.tgl} data-hari onClick={() => keTengah(i, true)} style={{ flex: "none", width: "50%", scrollSnapAlign: "center", border: "none", background: "transparent", padding: "0 4px", fontFamily: "inherit", color: t.text, textAlign: "left", cursor: "pointer" }}>
-                    <div style={{ borderRadius: 22, padding: "14px 16px 15px", background: i === tengah ? KREM : BEIGE, transition: "background .2s" }}>
-                      <div style={{ fontSize: 14.5, fontWeight: 500, whiteSpace: "nowrap" }}>{h.tgl === hariIni ? "Hari ini" : `${HARI[new Date(y, m - 1, d).getDay()]}, ${d} ${BULAN[m - 1].slice(0, 3)}`}</div>
-                      <div style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.35, whiteSpace: "nowrap", marginBottom: 6 }}>{rupiah(h.po + h.pj)}</div>
-                      {([["Pre-order", h.po, Utensils], ["Penjualan", h.pj, ShoppingCart]] as const).map(([a, n, Ic]) => <div key={a} className="flex items-center" style={{ gap: 9, fontSize: 14, fontWeight: 600, lineHeight: 1.7 }}><Ic size={16} strokeWidth={1.9} color={t.text2} aria-label={a} role="img" />{angka(n)}</div>)}
+                  <button key={h.tgl} data-hari onClick={() => keTengah(i, true)} style={{ flex: "none", width: "50%", scrollSnapAlign: "center", border: "none", background: "transparent", padding: "0 7px", fontFamily: "inherit", color: t.text, textAlign: "left", cursor: "pointer" }}>
+                    <div style={{ borderRadius: 22, padding: "18px 18px 17px", background: warna, opacity: i === tengah ? 1 : 0.5, transition: "opacity .2s" }}>
+                      <div style={{ fontSize: 13, fontWeight: 500, color: t.text2, whiteSpace: "nowrap" }}>{h.tgl === hariIni ? "Hari ini" : `${HARI[new Date(y, m - 1, d).getDay()]}, ${d} ${BULAN[m - 1].slice(0, 3)}`}</div>
+                      <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-.02em", lineHeight: 1.45, whiteSpace: "nowrap", marginBottom: 10 }}>{rupiah(h.po + h.pj)}</div>
+                      {([["Pre-order", h.po], ["Penjualan", h.pj]] as const).map(([a, n]) => <div key={a} className="flex items-center" style={{ gap: 8, fontSize: 13, fontWeight: 500, lineHeight: 1.85, minHeight: 27 }}><IkonSumber po={a === "Pre-order"} />{angka(n)}</div>)}
                     </div>
                   </button>
                 );
@@ -108,12 +128,12 @@ export function RincianBulan({ ym, data, hariIni, onClose }: { ym: Ym; data: Rin
             </div>
           </>
         )}
-      <div className="flex items-center" style={{ gap: 6, padding: "14px 16px 0 20px" }}>
-        <span style={{ flex: 1, fontSize: 14.5, color: t.text2 }}>Simpan laporan</span>
+      <div className="flex items-center" style={{ gap: 6, padding: "20px 20px 0" }}>
+        <span style={{ flex: 1, fontSize: 13, color: t.text2 }}>Simpan laporan</span>
         {(["pdf", "xlsx"] as const).map((j) => (
           <button key={j} onClick={() => unduh(j)} disabled={!!sibuk} aria-label={j === "pdf" ? "Unduh PDF" : "Unduh Excel"} className="flex items-center"
             style={{ height: 44, border: "none", background: "transparent", fontFamily: "inherit", color: t.text, padding: 0, cursor: "pointer", opacity: sibuk && sibuk !== j ? 0.4 : 1 }}>
-            <span className="flex items-center" style={{ height: 36, gap: 7, padding: "0 14px", borderRadius: 18, background: BEIGE, fontSize: 14, fontWeight: 700 }}><Download size={15} />{sibuk === j ? "Membuat…" : j === "pdf" ? "PDF" : "Excel"}</span>
+            <span className="flex items-center" style={{ height: 34, gap: 7, padding: "0 13px", borderRadius: 18, background: HALUS, fontSize: 13, fontWeight: 600 }}><Download size={14} />{sibuk === j ? "Membuat…" : j === "pdf" ? "PDF" : "Excel"}</span>
           </button>
         ))}
       </div>
