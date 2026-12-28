@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Store, Printer, MessageCircle, Info, X, Check, Plus, Trash2, Pencil,
   Search, Ellipsis, ChevronRight, ChevronDown, ChevronUp, Clock, GraduationCap, Landmark,
-  Link2, Copy, Share2, BookOpen, UserRound,
-} from "lucide-react";
+  Link2, Copy, Share2, BookOpen, UserRound, Sparkles } from "lucide-react";
 import PilihNama from "../components/PilihNama";
 import { namaUntukHeader } from "../../lib/siapa";
 import { WAJIB_LOGIN } from "../../lib/auth";
@@ -123,7 +122,7 @@ export default function Pengaturan({
     if (ym.y === kini.y && ym.m === kini.m) setKoin((n) => n + 1);
     fetchRingkasBulan(kini.y, kini.m).then((d) => setBulanData((x) => ({ ...x, [kunciBln(kini)]: d }))).catch(() => { /* angka lama tetap tampil */ });
   };
-  const [lembar, setLembar] = useState<"bulan" | "rincian" | "akun" | "catatan" | null>(null);
+  const [lembar, setLembar] = useState<"bulan" | "rincian" | "akun" | "catatan" | "baru" | null>(null);
 
   // --- Daftar Kelas state ---
   const [tingkatFilter, setTingkatFilter] = useState(KELAS_TINGKAT[0]);
@@ -825,7 +824,7 @@ export default function Pengaturan({
 
       {lembar === "bulan" && <PilihBulan ym={ym} kini={kini} awal={AWAL_DATA} onPilih={setYm} onClose={() => setLembar(null)} />}
       {lembar === "rincian" && <RincianBulan ym={ym} kini={kini} awal={AWAL_DATA} data={dataIni} lalu={bulanData[kunciBln(lalu)] ?? null} onYm={setYm} onClose={() => setLembar(null)} />}
-      {lembar === "catatan" && <SemuaCatatan onClose={() => setLembar(null)} />}
+      {(lembar === "catatan" || lembar === "baru") && <SemuaCatatan awal={lembar === "baru" ? "pembaruan" : "semua"} onClose={() => setLembar(null)} />}
       {lembar === "akun" && (
         <Lembar judul="Akun" onClose={() => setLembar(null)}>
           <div className="kantin-daftar">
@@ -833,6 +832,7 @@ export default function Pengaturan({
             {barisAkun(UserRound, WAJIB_LOGIN ? "Masuk sebagai" : "Pengguna", nama || "belum dipilih", () => { if (WAJIB_LOGIN) setAkunOpen(true); else setGantiNama(true); })}
             {barisAkun(BookOpen, "Panduan", "", () => setPanduanOpen(true))}
             {barisAkun(Printer, "Printer", "", () => setPrinterOpen(true))}
+            {barisAkun(Sparkles, "Fitur baru", "", () => setLembar("baru"))}
           </div>
         </Lembar>
       )}

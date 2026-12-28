@@ -676,7 +676,7 @@ export default function Tagihan({
                     <span style={{ marginLeft: 8, fontSize: 12.5, fontWeight: 700, color: t.warnText, background: t.warnFill, borderRadius: 999, padding: "1px 8px" }}>{namaHari(opDate(tx))}</span>
                   )}
                 </span>
-                <span style={{ flex: "none", fontSize: 15, fontWeight: 700, fontFamily: MONO }}>{rupiah(tx.total)}</span>
+                <span style={{ flex: "none", fontSize: 15, fontWeight: 600 }}>{rupiah(tx.total)}</span>
               </button>
             </div>
           </div>
@@ -900,12 +900,9 @@ export default function Tagihan({
                             kiri={cancelled ? { label: "Tong Sampah", ikon: <Trash2 size={18} />, bg: t.errorBg, warna: t.error, onAksi: () => { sudahBisa("batal"); buangKeTong(tx); } } : { label: "Belum lunas", ikon: <Undo2 size={18} />, bg: t.primaryLight, warna: t.text, onAksi: () => { sudahBisa("lunas"); unpay(tx); } }}>
                             <button onClick={() => setDetailTx(tx)} className="flex items-center"
                               style={{ width: "100%", gap: 12, minHeight: 56, padding: "0 16px", border: "none", background: "transparent", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: t.text }}>
-                              {cancelled
-                                ? <Ban size={24} strokeWidth={2} color={t.text2} style={{ flex: "none" }} />
-                                : <span style={{ width: 24, height: 24, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", border: `2px solid ${t.success}`, background: t.successBg, color: t.successText }}><Check size={14} strokeWidth={3} /></span>}
                               {tx.source === "preorder" ? <Utensils size={15} color={t.text2} style={{ flex: "none" }} /> : <ShoppingCart size={15} color={t.text2} style={{ flex: "none" }} />}
-                              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: cancelled ? t.text2 : t.text }}>{tglSingkat(tx)}</span>
-                              <span style={{ flex: "none", fontFamily: MONO, fontSize: 13.5, textDecoration: cancelled ? "line-through" : "none", color: cancelled ? t.text2 : t.text }}>{rupiah(tx.total)}</span>
+                              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: cancelled ? t.text2 : t.text }}>{tglSingkat(tx)}</span>
+                              <span style={{ flex: "none", fontSize: 15, fontWeight: 600, textDecoration: cancelled ? "line-through" : "none", color: cancelled ? t.text2 : t.text }}>{rupiah(tx.total)}</span>
                               <ChevronRight size={18} color={t.text2} style={{ flex: "none" }} />
                             </button>
                           </GeserTx>

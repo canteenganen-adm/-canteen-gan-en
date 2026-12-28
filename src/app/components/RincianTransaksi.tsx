@@ -27,8 +27,8 @@ export default function RincianTransaksi({ x, tanggal, onClose, children }: { x:
               {[x.customer.kelas || x.customer.tingkat, x.waktuAmbil].filter(Boolean).join(" · ")}
             </div>
             <div className="flex items-center justify-between" style={{ marginTop: 18, fontSize: 15, color: t.text2 }}>
-              <span>{tanggal}</span>
               <span className="flex items-center" style={{ gap: 7 }}><Ikon size={16} strokeWidth={1.8} aria-label={pre ? "Pre-order" : "Penjualan"} />{x.orderNo}</span>
+              <span>{tanggal}</span>
             </div>
             <div style={{ ...putus, marginTop: 10 }} />
             <div style={{ position: "relative" }}>

@@ -1,27 +1,24 @@
 /* Pembaruan aplikasi (untuk Mama/Papa/pemilik): daftar perubahan FITUR dalam bahasa sederhana, terbaru dulu.
-   Teks statis (bukan log database). ATURAN: tiap perubahan perilaku yang terlihat pengguna → tambah satu butir di sini pada commit yang sama. */
+   Teks statis (bukan log database). ATURAN: tiap perubahan perilaku yang terlihat pengguna → tambah satu butir di sini pada commit yang sama.
+   Bentuk: "Layar: satu kalimat pendek", urut per layar (Pre-order, Penjualan, Transaksi, Menu, Kantin). Fitur yang direvisi lagi di hari yang sama = GANTI butirnya,
+   jangan ditambah: yang ditulis hanya hasil akhirnya (pemilik 28 Des: "aku pengen tau perubahannya aja"). */
 export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-28", butir: [
-    "Transaksi: bayar sebagian lebih jelas. Geser anak ke kiri, tekan Lunas, lalu lepas centang tanggal yang belum dibayar. Jumlahnya terlihat di tombol.",
-    "Kantin, Rincian: siapa yang belum, siapa yang sudah, dan menu terlaris bisa dibaca langsung tanpa unduh. Panah kiri dan kanan untuk pindah bulan.",
-    "Kantin, Catatan: ketuk satu kejadian untuk melihat isi, tanggal, jam, dan HP-nya. Catatan lengkap sudah digabung ke sini.",
-    "Menu: yang belum punya kelompok ada di pilihan Perlu diatur, di samping Semua. Tombol Simpan hanya muncul kalau ada yang perlu disimpan.",
-    "Penjualan: lembar Pesanan tampil baru. Tanggal dan jamnya selalu terlihat di atas. Total dan tombol Tunai selalu terlihat.",
-    "Rekap Masak: ketuk nama menu, daftar yang pesan terbuka tepat di bawahnya.",
-    "Transaksi: popup satu pesanan tampil seperti struk, dengan cap LUNAS dan waktu Masuk, Ditagih, Lunas.",
-    "Lunas: di atas tertulis bulan dan uang masuknya, misalnya Des · Masuk. Angkanya sekarang sama dengan kartu di Kantin.",
-    "Perlu dicek: kalau tidak sengaja mencentang, ketuk lagi lingkarannya.",
-    "Transaksi: jarak antar nama lebih lega. Di Utang ada petunjuk geser: kiri untuk Tagih atau Lunas, kanan untuk membatalkan.",
-    "Penjualan: tanggal dan uang yang masuk hari ini terlihat di bawah judul.",
-    "Kantin: tampilan baru. Uang masuk bulan ini terlihat di atas. Usap kartunya untuk melihat bulan lain, atau ketuk nama bulannya. Ketuk kartunya untuk rincian per hari. Kalau ada yang bayar, angkanya naik sendiri.",
-    "Kantin: Catatan. Tiga kejadian terbaru hari ini, misalnya siapa yang pesan atau bayar, muncul sendiri seperti struk. Ketuk untuk melihat semuanya. Bisa cari nama, pilih hari lewat ikon kalender, atau tombol Siapa. Tiap baris menulis siapa yang bayar dan siapa yang mencentang.",
-    "Kantin: tameng di kanan atas. Hijau artinya aman, merah artinya ada yang perlu dicek. Isinya daftar centang: ketuk lingkarannya kalau sudah dicek.",
-    "Kantin: Panduan, Printer, nama kantin, dan nomor WA sekarang di ikon orang di kanan atas.",
-    "Kantin: semua popup di halaman ini bisa ditarik ke bawah untuk menutup, atau ke atas untuk melebarkan.",
-    "Kantin: Pengingat unduh Excel dihapus.",
-    "Kantin: Tong Sampah sekarang bernama Sampah, dan Edit Pesanan bernama Edit.",
+    "Pre-order: di Rekap Masak, ketuk nama menu untuk lihat siapa yang pesan.",
+    "Penjualan: uang yang masuk hari ini terlihat di bawah judul.",
+    "Penjualan: lembar Pesanan menulis tanggal dan jam. Total dan Tunai selalu terlihat.",
+    "Transaksi: bayar sebagian? Geser anak ke kiri, tekan Lunas, lepas centang tanggal yang belum dibayar.",
+    "Transaksi: ketuk satu tanggal untuk lihat struknya, dengan cap LUNAS atau BATAL.",
+    "Transaksi: uang masuk di Lunas sekarang sama dengan angka di Kantin.",
+    "Menu: yang belum punya kelompok ada di Perlu diatur, di samping Semua.",
+    "Menu: tombol Simpan hanya muncul kalau ada yang perlu disimpan.",
+    "Kantin: uang masuk sebulan ada di kartu atas. Usap untuk bulan lain, ketuk untuk Rincian.",
+    "Kantin: di Rincian terlihat siapa yang belum bayar, siapa yang sudah, dan menu terlaris, tanpa unduh.",
+    "Kantin: Catatan menulis siapa yang pesan, bayar, atau batal. Ketuk satu baris untuk jam dan HP-nya.",
+    "Kantin: tameng merah artinya ada yang perlu dicek. Hijau artinya aman.",
+    "Kantin: Panduan, Printer, dan nomor WA ada di ikon orang di kanan atas.",
   ] },
   { tgl: "2026-12-27", butir: [
     "Tagih: tampilannya sekarang seperti chat WA: nama lengkap, kelas, tanggal pesanan, dan jumlah di atas, pesan di bawahnya, lebih lebar, nama yang sangat panjang disingkat jadi satu baris, dan sama untuk satu anak maupun banyak anak. Yang digulir hanya isi pesannya. Kalau pesannya panjang, muncul saran untuk salin ke WA.",
