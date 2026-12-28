@@ -10,6 +10,8 @@ export interface Rincian {
   judul: string;
   /** Baris keterangan: kapan, isi, jumlah. */
   garis: string[];
+  /** Satu baris pendek untuk daftar; tanpa ini dipakai garis pertama. Bukan bagian kunci centang. */
+  singkat?: string;
 }
 
 export interface Masalah {
@@ -48,19 +50,19 @@ export function hitungKesehatan(transactions: Transaction[], menus: MenuItem[], 
   const rincianTx = (t: Transaction): Rincian => ({ judul: siapa(t), garis: [`${sumber(t)} · ${wib(t.createdAt)} · ${rupiah(t.total)}`, isi(t)] });
 
   // 1. Total Rp0 atau item berharga di bawah Rp1.000 (pesanan 14 hari terakhir)
-  tambah({ id: "total-nol", judul: "Pesanan bertotal Rp0", perlu: true, rincian: baru.filter((t) => !(t.total > 0)).map(rincianTx), langkah: "Hanya penanda. Belum ada yang diubah. Cek dulu di Transaksi." });
-  tambah({ id: "item-murah", judul: "Pesanan dengan harga item di bawah Rp1.000", perlu: true, rincian: baru.filter((t) => t.total > 0 && t.items.some((i) => !(i.price >= 1000))).map(rincianTx), langkah: "Hanya penanda. Mungkin harga menu saat itu keliru. Cek harganya di Menu." });
+  tambah({ id: "total-nol", judul: "Pesanan Rp0", perlu: true, rincian: baru.filter((t) => !(t.total > 0)).map(rincianTx), langkah: "Hanya penanda. Belum ada yang diubah. Cek dulu di Transaksi." });
+  tambah({ id: "item-murah", judul: "Harga di bawah Rp1.000", perlu: true, rincian: baru.filter((t) => t.total > 0 && t.items.some((i) => !(i.price >= 1000))).map(rincianTx), langkah: "Hanya penanda. Mungkin harga menu saat itu keliru. Cek harganya di Menu." });
 
   // 1b. Menu dengan ukuran/varian TANPA NAMA (mis. satu baris harga kosong namanya, baris lain "M"): orang tua melihat pilihan membingungkan
   tambah({
-    id: "menu-ukuran", judul: "Menu dengan ukuran tanpa nama", perlu: true, langkah: "Beri nama ukuran (mis. S, M, L) di Edit Menu, atau hapus ukuran yang tidak dipakai, lalu Simpan.",
+    id: "menu-ukuran", judul: "Ukuran menu belum bernama", perlu: true, langkah: "Beri nama ukuran (mis. S, M, L) di Edit Menu, atau hapus ukuran yang tidak dipakai, lalu Simpan.",
     rincian: menus.filter((m) => m.variants.length > 1 && m.variants.some((v) => !(v.name || "").trim()))
-      .map((m) => ({ judul: m.name, garis: [m.variants.map((v) => `${(v.name || "").trim() || "(tanpa nama)"} ${rupiah(v.price)}`).join(" · "), m.category] })),
+      .map((m) => ({ judul: m.name, singkat: `${m.variants.filter((v) => !(v.name || "").trim()).length} dari ${m.variants.length} ukuran`, garis: [m.variants.map((v) => `${(v.name || "").trim() || "(tanpa nama)"} ${rupiah(v.price)}`).join(" · "), m.category] })),
   });
 
   // 2. Menu berharga di bawah Rp1.000
   tambah({
-    id: "menu-murah", judul: "Menu berharga di bawah Rp1.000", perlu: true, langkah: "Perbaiki harganya di Menu bila memang keliru, lalu Simpan.",
+    id: "menu-murah", judul: "Menu di bawah Rp1.000", perlu: true, langkah: "Perbaiki harganya di Menu bila memang keliru, lalu Simpan.",
     rincian: menus.filter((m) => (m.price != null && m.price < 1000) || m.variants.some((v) => !(v.price >= 1000)))
       .map((m) => ({ judul: m.name, garis: [m.variants.length > 0 ? m.variants.map((v) => `${v.name || "?"} ${rupiah(v.price)}`).join(" · ") : `Harga ${rupiah(m.price ?? 0)}`, m.category] })),
   });
@@ -82,13 +84,14 @@ export function hitungKesehatan(transactions: Transaction[], menus: MenuItem[], 
     if (!dekat && !tagihanSama) continue;
     kembar.push({
       judul: `${siapa(urut[0])} · ${urut.length}×`,
+      singkat: `${urut.length}× ${rupiah(urut[0].total)} · ${ringkasHari(urut[0].createdAt)}`,
       garis: [
         `${isi(urut[0])} · ${rupiah(urut[0].total)}`,
         urut.map((x) => wib(x.createdAt)).join(" · "),
       ],
     });
   }
-  tambah({ id: "kembar", judul: "Kemungkinan pesanan ganda", perlu: true, rincian: kembar, langkah: "Bisa jadi memang beli dua kali. Cek dulu di Transaksi." });
+  tambah({ id: "kembar", judul: "Mungkin pesanan ganda", perlu: true, rincian: kembar, langkah: "Bisa jadi memang beli dua kali. Cek dulu di Transaksi." });
 
   // 4. Belum Dibayar lebih dari 3 minggu (info)
   const perNama = new Map<string, { n: number; total: number; tertua: string }>();
@@ -100,13 +103,13 @@ export function hitungKesehatan(transactions: Transaction[], menus: MenuItem[], 
     perNama.set(k, cur);
   }
   tambah({
-    id: "belum-lama", judul: "Belum Dibayar lebih dari 3 minggu", perlu: false, langkah: "Info saja. Buka Transaksi → Belum Dibayar untuk menagih.",
+    id: "belum-lama", judul: "Belum bayar 3 minggu lebih", perlu: false, langkah: "Info saja. Buka Transaksi → Belum Dibayar untuk menagih.",
     rincian: [...perNama.entries()].sort((a, b) => a[1].tertua.localeCompare(b[1].tertua)).map(([k, v]) => ({ judul: k, garis: [`${v.n} pesanan · ${rupiah(v.total)} · tertua ${ringkasHari(v.tertua)}`] })),
   });
 
   // 5. Tanggal layanan jatuh di Sabtu/Minggu (info)
   tambah({
-    id: "akhir-pekan", judul: "Tanggal layanan jatuh di Sabtu/Minggu", perlu: false, langkah: "Info saja. Wajar bila memang ada pesanan akhir pekan.",
+    id: "akhir-pekan", judul: "Pesanan untuk Sabtu/Minggu", perlu: false, langkah: "Info saja. Wajar bila memang ada pesanan akhir pekan.",
     rincian: baru.filter((t) => { if (!t.serviceDate) return false; const d = new Date(t.serviceDate + "T00:00:00").getDay(); return d === 0 || d === 6; }).map(rincianTx),
   });
 

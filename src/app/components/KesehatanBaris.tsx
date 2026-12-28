@@ -6,7 +6,7 @@ import { hitungKesehatan, type Masalah, type Rincian } from "../../lib/kesehatan
 import type { MenuItem, Transaction } from "../../types";
 
 /* Kesehatan di tab Kantin = TAMENG di kanan atas (pemilik 28 Des): hijau = aman; merah + gelembung "N perlu dicek" (bisa ditutup, muncul lagi hanya bila ada masalah BARU).
-   Ketuk = popup DAFTAR CENTANG seperti Reminders iPhone: tiap nama satu baris dengan lingkaran di kiri; ketuk = centang (hanya di HP ini). Yang sudah dicentang saat popup dibuka disembunyikan di balik "N selesai".
+   Ketuk = popup DAFTAR CENTANG seperti Reminders iPhone: judul bagian kecil dan redup, tiap nama + SATU baris pendek; ketuk lingkaran = centang (hanya di HP ini), ketuk namanya = keterangan lengkap. SATU "Centang semua" di bawah (di tiap judul = numpuk). Yang sudah dicentang saat popup dibuka disembunyikan di balik "N selesai".
    Kotak besar, tombol berbingkai, dan rel bagian DITOLAK.
    Hanya MEMBACA data yang sudah dimuat (tanpa permintaan baru, tanpa menulis). */
 const KUNCI_GELEMBUNG = "ganen_kesehatan_gelembung";
@@ -24,6 +24,7 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
   const [ok, setOk] = useState<string[]>(bacaOk);
   const [selesaiAwal, setSelesaiAwal] = useState<string[]>([]); // sudah dicentang sebelum popup dibuka
   const [lihatSelesai, setLihatSelesai] = useState(false);
+  const [rinci, setRinci] = useState(""); // satu baris yang keterangannya dibuka
   const [penuh, setPenuh] = useState<string[]>([]);
   const semua = useMemo(() => hitungKesehatan(transactions, menus), [transactions, menus]);
   const dicek = (m: Masalah, r: Rincian) => ok.includes(kunciBaris(m, r)) || ok.includes(kunciMasalah(m));
@@ -41,11 +42,12 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
   const tutupGelembung = () => { setTutupTanda(belum); try { localStorage.setItem(KUNCI_GELEMBUNG, JSON.stringify(belum)); } catch { /* tanpa penyimpanan: muncul lagi, tidak masalah */ } };
   const gelembung = belum.some((k) => !tutupTanda.includes(k));
   const bukaLembar = () => {
-    tutupGelembung(); setLihatSelesai(false); setPenuh([]);
+    tutupGelembung(); setLihatSelesai(false); setPenuh([]); setRinci("");
     setSelesaiAwal(semua.flatMap((m) => m.rincian.filter((r) => dicek(m, r)).map((r) => kunciBaris(m, r)))); setBuka(true);
   };
   const jumlahSelesai = selesaiAwal.length;
   const bagian = semua.map((m) => ({ m, isi: m.rincian.filter((r) => lihatSelesai || !selesaiAwal.includes(kunciBaris(m, r))) })).filter((b) => b.isi.length > 0);
+  const belumTampil = bagian.flatMap(({ m, isi }) => isi.filter((r) => !dicek(m, r)).map((r) => kunciBaris(m, r)));
   const teks: React.CSSProperties = { height: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 14.5, fontWeight: 600, color: t.text2, cursor: "pointer", whiteSpace: "nowrap" };
 
   return (
@@ -64,31 +66,35 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
           <div style={{ padding: "0 20px", minHeight: "46dvh" }}>
             {!bagian.length && <div className="flex items-center" style={{ gap: 10, fontSize: 16, color: t.text2, padding: "22px 0" }}><ShieldCheck size={22} strokeWidth={1.7} color="#4E9A43" />Semua aman</div>}
             {bagian.map(({ m, isi }) => {
-              const buka2 = penuh.includes(m.id), sisa = isi.length - DAFTAR, belumSini = isi.filter((r) => !dicek(m, r));
+              const semuaTampil = penuh.includes(m.id), sisa = isi.length - DAFTAR;
               return (
-                <section key={m.id} style={{ paddingBottom: 14 }}>
-                  <div className="flex items-center justify-between" style={{ gap: 12, minHeight: 44 }}>
-                    <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-.01em", lineHeight: 1.35 }}>{m.judul}</h3>
-                    {belumSini.length > 1 && <button style={teks} aria-label={`Centang semua: ${m.judul}`} onClick={() => simpan([...ok, ...belumSini.map((r) => kunciBaris(m, r))])}>Centang semua</button>}
-                  </div>
-                  {(buka2 ? isi : isi.slice(0, DAFTAR)).map((r, i) => {
-                    const ya = dicek(m, r);
+                <section key={m.id} style={{ paddingBottom: 22 }}>
+                  <h3 style={{ margin: "0 0 2px", fontSize: 14, fontWeight: 600, color: t.text2, lineHeight: "24px" }}>{m.judul}</h3>
+                  {(semuaTampil ? isi : isi.slice(0, DAFTAR)).map((r, i) => {
+                    const ya = dicek(m, r), k = kunciBaris(m, r), terbuka = rinci === k, judul = r.judul.replace(/ · \d+×$/, "");
                     return (
-                      <button key={i} role="checkbox" aria-checked={ya} onClick={() => ganti(m, r)}
-                        style={{ display: "flex", width: "100%", gap: 14, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", color: t.text, textAlign: "left", cursor: "pointer" }}>
-                        <span aria-hidden style={{ flex: "none", width: 25, height: 25, marginTop: 11, boxSizing: "border-box", borderRadius: 13, border: ya ? "none" : "2px solid #C4B89F", background: ya ? "#4E9A43" : "transparent", color: "#fff", display: "grid", placeItems: "center" }}>{ya && <Check size={16} strokeWidth={3} />}</span>
-                        <span style={{ flex: 1, minWidth: 0, padding: "11px 0 13px", borderTop: i ? `1px solid ${t.divider}` : "none", opacity: ya ? 0.5 : 1 }}>
-                          <span style={{ display: "block", fontSize: 16, fontWeight: 600, lineHeight: "25px", overflowWrap: "anywhere" }}>{r.judul}</span>
-                          {r.garis.map((g, j) => <span key={j} style={{ display: "block", fontSize: 14.5, color: t.text2, lineHeight: 1.5, overflowWrap: "anywhere" }}>{g}</span>)}
-                        </span>
-                      </button>
+                      <div key={i} className="flex" style={{ alignItems: "flex-start", opacity: ya ? 0.5 : 1 }}>
+                        <button role="checkbox" aria-checked={ya} aria-label={`Sudah dicek: ${judul}`} onClick={() => ganti(m, r)}
+                          style={{ flex: "none", width: 44, height: 58, padding: 0, marginLeft: -2, border: "none", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center" }}>
+                          <span aria-hidden style={{ width: 26, height: 26, marginLeft: 2, boxSizing: "border-box", borderRadius: 13, border: ya ? "none" : "2px solid #C4B89F", background: ya ? "#4E9A43" : "transparent", color: "#fff", display: "grid", placeItems: "center" }}>{ya && <Check size={16} strokeWidth={3} />}</span>
+                        </button>
+                        <button onClick={() => setRinci(terbuka ? "" : k)} aria-expanded={terbuka}
+                          style={{ flex: 1, minWidth: 0, minHeight: 58, padding: "7px 0", border: "none", background: "transparent", fontFamily: "inherit", color: t.text, textAlign: "left", cursor: "pointer" }}>
+                          <span style={{ display: "block", fontSize: 16, fontWeight: 600, lineHeight: "23px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: terbuka ? "normal" : "nowrap" }}>{judul}</span>
+                          {terbuka ? [...r.garis, m.langkah].map((g, j) => <span key={j} style={{ display: "block", fontSize: 14, color: t.text2, lineHeight: "21px", overflowWrap: "anywhere" }}>{g}</span>)
+                            : <span style={{ display: "block", fontSize: 14, color: t.text2, lineHeight: "21px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.singkat ?? r.garis[0]}</span>}
+                        </button>
+                      </div>
                     );
                   })}
-                  {sisa > 0 && <button style={{ ...teks, marginLeft: 39 }} onClick={() => setPenuh((x) => (buka2 ? x.filter((y) => y !== m.id) : [...x, m.id]))}>{buka2 ? "Tutup sebagian" : `${sisa} lainnya`}</button>}
+                  {sisa > 0 && <button style={{ ...teks, marginLeft: 42 }} onClick={() => setPenuh((x) => (semuaTampil ? x.filter((y) => y !== m.id) : [...x, m.id]))}>{semuaTampil ? "Tutup sebagian" : `${sisa} lainnya`}</button>}
                 </section>
               );
             })}
-            {jumlahSelesai > 0 && <button style={teks} onClick={() => setLihatSelesai((x) => !x)}>{lihatSelesai ? "Sembunyikan yang selesai" : `${jumlahSelesai} selesai`}</button>}
+            <div className="flex items-center justify-between" style={{ gap: 12 }}>
+              {jumlahSelesai > 0 ? <button style={teks} onClick={() => setLihatSelesai((x) => !x)}>{lihatSelesai ? "Sembunyikan yang selesai" : `${jumlahSelesai} selesai`}</button> : <span />}
+              {belumTampil.length > 1 && <button style={teks} onClick={() => simpan([...ok, ...belumTampil])}>Centang semua</button>}
+            </div>
           </div>
         </Lembar>
       )}
