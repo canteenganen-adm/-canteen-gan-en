@@ -10,7 +10,7 @@ export const PEMBARUAN: Pembaruan[] = [
     "Menu: yang belum punya kelompok ada di pilihan Perlu diatur, di samping Semua.",
     "Penjualan: lembar Pesanan tampil baru. Tanggal dan jamnya selalu terlihat di atas. Total dan tombol Tunai selalu terlihat.",
     "Rekap Masak: ketuk nama menu, daftar yang pesan terbuka tepat di bawahnya.",
-    "Transaksi: popup satu pesanan tampil baru. Terlihat sudah sampai mana: Pesan, Ditagih, Lunas. Kode pesanannya ada di atas daftar makanan.",
+    "Transaksi: popup satu pesanan tampil seperti struk, dengan cap LUNAS dan waktu Masuk, Ditagih, Lunas.",
     "Lunas: di atas tertulis bulan dan uang masuknya, misalnya Des · Masuk. Angkanya sekarang sama dengan kartu di Kantin.",
     "Perlu dicek: kalau tidak sengaja mencentang, ketuk lagi lingkarannya.",
     "Transaksi: jarak antar nama lebih lega. Di Utang ada petunjuk geser: kiri untuk Tagih atau Lunas, kanan untuk membatalkan.",

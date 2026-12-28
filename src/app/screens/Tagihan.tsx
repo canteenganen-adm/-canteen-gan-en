@@ -1,7 +1,6 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import {
-  Search, X, Check, Trash2, Share2, ShoppingCart, Utensils,
-  Undo2, Wallet, Settings, History, Ban, ChevronDown, ChevronUp, ChevronRight, ChevronLeft, RotateCcw, Pencil, SlidersHorizontal, MessageCircle, Copy,
+  Search, X, Check, Trash2, ShoppingCart, Utensils, Undo2, History, Ban, ChevronDown, ChevronUp, ChevronRight, RotateCcw, SlidersHorizontal,
 } from "lucide-react";
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import KotakPesan from "../components/KotakPesan";
@@ -972,16 +971,16 @@ export default function Tagihan({
         const tab44: React.CSSProperties = { flex: 1, minHeight: 44, border: "none", padding: 0, background: "transparent", color: t.text, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", position: "relative" };
         return (
           <RincianTransaksi x={x} keterangan={keterangan} onClose={tutup}>
-              {!x.paid && !batal && (
+              {batal || x.paid ? null : (
                 <>
                   <button onClick={() => { setDetailTx(null); markPaid(x); }} className="flex items-center justify-center"
                     style={{ height: 56, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontSize: 16, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", gap: 8 }}>
-                    <Check size={20} strokeWidth={2.2} /> Tandai Lunas
+                    Tandai Lunas
                   </button>
                   <div className="flex" style={{ gap: 8 }}>
-                    <button onClick={() => { setDetailTx(null); shareWA({ customer: x.customer, txs: [x], total: x.total }, [], undefined); }} style={tab44}><MessageCircle size={16} /> Tagih</button>
+                    <button onClick={() => { setDetailTx(null); shareWA({ customer: x.customer, txs: [x], total: x.total }, [], undefined); }} style={tab44}>Tagih</button>
                     <div style={tab44}>
-                      <span className="flex items-center" style={{ gap: 6 }}><Pencil size={16} /> Ubah</span>
+                      <span className="flex items-center" style={{ gap: 6 }}>Ubah</span>
                       <input type="date" defaultValue={opDate(x)} max={todayISO()}
                         onChange={(e) => {
                           if (!e.target.value || e.target.value === opDate(x)) return;
@@ -993,14 +992,14 @@ export default function Tagihan({
                         aria-label="Ubah Tanggal Layanan"
                         style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }} />
                     </div>
-                    <button onClick={() => { setDetailTx(null); cancel(x); }} style={{ ...tab44, color: t.error }}><Ban size={16} /> Batalkan</button>
+                    <button onClick={() => { setDetailTx(null); cancel(x); }} style={{ ...tab44, color: t.error }}>Batalkan</button>
                   </div>
                 </>
               )}
               {batal && (
                 <div className="flex" style={{ gap: 8 }}>
-                  <button onClick={() => { setDetailTx(null); pulihkan(x); }} style={tab44}><RotateCcw size={16} /> Pulihkan</button>
-                  <button onClick={() => { setDetailTx(null); setTrashConfirmTx(x); }} style={{ ...tab44, color: t.error }}><Trash2 size={16} /> Buang</button>
+                  <button onClick={() => { setDetailTx(null); pulihkan(x); }} style={tab44}>Pulihkan</button>
+                  <button onClick={() => { setDetailTx(null); setTrashConfirmTx(x); }} style={{ ...tab44, color: t.error }}>Buang</button>
                 </div>
               )}
           </RincianTransaksi>
