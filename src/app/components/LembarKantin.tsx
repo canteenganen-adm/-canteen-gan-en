@@ -90,13 +90,6 @@ export function RincianBulan({ ym, data, hariIni, onClose }: { ym: Ym; data: Rin
         : !hari.length ? <div style={{ padding: "44px 20px", textAlign: "center", fontSize: 16, color: t.text2 }}>Belum ada uang masuk.</div>
         : (
           <>
-            <div className="flex" style={{ gap: 22, padding: "0 20px 14px" }}>
-              {([["Pre-order", data.po, Utensils], ["Penjualan", data.pj, ShoppingCart]] as const).map(([a, n, Ic]) => (
-                <span key={a} className="flex items-center" style={{ gap: 8 }}><Ic size={17} strokeWidth={1.9} color={t.text2} aria-hidden />
-                  <span><span style={{ display: "block", fontSize: 13, color: t.text2, lineHeight: 1.35 }}>{a}</span><span style={{ display: "block", fontSize: 14.5, fontWeight: 700, lineHeight: 1.35 }}>{rupiah(n)}</span></span>
-                </span>
-              ))}
-            </div>
             <div ref={rel} onScroll={bentuk} role="group" aria-label="Uang masuk per hari" style={{ position: "relative", display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}>
               {[null, ...hari, null].map((h, j) => {
                 const i = j - 1;

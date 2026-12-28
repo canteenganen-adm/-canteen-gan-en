@@ -34,10 +34,11 @@ export default function KantinAtas({ ym, kini, awal, angkaDari, onYm, onPilihBul
     b.style.transform = x ? `scale(${0.86 + 0.14 * p})` : DIAM;
     b.style.opacity = String(x ? Math.min(1, p * 2) : 0);
   };
-  const mulai = (e: React.TouchEvent) => { if (!pindah.current) jari.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, datar: null }; };
-  const gerak = (e: React.TouchEvent) => {
+  type Titik = { clientX: number; clientY: number };
+  const mulai = (e: Titik) => { if (!pindah.current) jari.current = { x: e.clientX, y: e.clientY, dx: 0, datar: null }; };
+  const gerak = (e: Titik) => {
     const j = jari.current; if (!j) return;
-    const dx = e.touches[0].clientX - j.x, dy = e.touches[0].clientY - j.y;
+    const dx = e.clientX - j.x, dy = e.clientY - j.y;
     if (j.datar === null && Math.hypot(dx, dy) > 8) j.datar = Math.abs(dx) > Math.abs(dy);
     if (!j.datar) return;
     j.dx = dx;
@@ -45,8 +46,10 @@ export default function KantinAtas({ ym, kini, awal, angkaDari, onYm, onPilihBul
     if (dx > 0 ? adaLama : adaBaru) setX(dx, false);
     else if (depan.current) { depan.current.style.transition = "none"; depan.current.style.transform = `translateX(${dx / 6}px)`; if (belakang.current) belakang.current.style.opacity = "0"; } // ujung: hanya melawan sedikit
   };
+  const baruGeser = useRef(false); // geser dengan tetikus (laptop) tidak boleh ikut mengetuk tombol
   const lepas = () => {
     const j = jari.current; jari.current = null; if (!j?.datar) return;
+    baruGeser.current = true; setTimeout(() => { baruGeser.current = false; }, 60);
     const d = j.dx > 60 && adaLama ? -1 : j.dx < -60 && adaBaru ? 1 : 0;
     if (!d) { setX(0, true); return; }
     pindah.current = true;
@@ -85,8 +88,10 @@ export default function KantinAtas({ ym, kini, awal, angkaDari, onYm, onPilihBul
   };
 
   return (
-    <div data-kartu-bulan onTouchStart={mulai} onTouchMove={gerak} onTouchEnd={lepas} onTouchCancel={() => { jari.current = null; setX(0, true); }}
-      style={{ position: "relative", overflow: "hidden", touchAction: "pan-y", padding: "4px 0" }}>
+    <div data-kartu-bulan onTouchStart={(e) => mulai(e.touches[0])} onTouchMove={(e) => gerak(e.touches[0])} onTouchEnd={lepas}
+      onMouseDown={(e) => mulai(e)} onMouseMove={(e) => { if (jari.current) { if (e.buttons) gerak(e); else lepas(); } }} onMouseUp={lepas} onMouseLeave={lepas}
+      onClickCapture={(e) => { if (baruGeser.current) { e.stopPropagation(); e.preventDefault(); } }} onTouchCancel={() => { jari.current = null; setX(0, true); }}
+      style={{ position: "relative", overflow: "hidden", touchAction: "pan-y", userSelect: "none", padding: "4px 0" }}>
       <div ref={belakang} aria-hidden style={{ position: "absolute", left: 0, right: 0, top: 4, opacity: 0, transform: DIAM, pointerEvents: "none" }}>{kartu(geserYm(ym, tetangga))}</div>
       <div ref={depan} data-depan style={{ position: "relative", willChange: "transform" }}>{kartu(ym)}</div>
     </div>
