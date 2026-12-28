@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronDown, ChevronRight, Search, UserRound, X } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { rupiah } from "../../lib/format";
 import { t } from "../../lib/theme";
 import { bacaNamaCatatan } from "../../lib/siapa";
@@ -24,7 +24,7 @@ const baca = (c: Catatan): [string, string, string] => {
   return [JENIS_PANJANG[jenis] ?? jenis, c.tabel === "menu" || c.tabel === "menu_stok" || c.tabel === "menu_tetap" ? ket.split(" · ")[0] : "", ""];
 };
 
-/** Satu baris garis waktu, sependek mungkin ("Batal Rp142.000", bukan kalimat): kata, uang/keterangan, warna titik, warna tulisan. Siapa yang melakukan = ikon orang di kanan. */
+/** Satu baris garis waktu, sependek mungkin ("Batal Rp142.000", bukan kalimat): kata, uang/keterangan, warna titik, warna tulisan. Siapa yang melakukan menyusul sesudah titik; kanan hanya jam. */
 const PENDEK: Record<string, string> = { Pesan: "Pesan", Jual: "Beli", Lunas: "Bayar", Tagih: "Ditagih", Batal: "Batal", "Batal Lunas": "Batal lunas", HAPUS: "Hapus", Sampah: "Sampah", Pulih: "Pulih", Isi: "Isi diubah", Tanggal: "Tanggal diubah", Pembeli: "Data diubah" };
 const baris1 = (c: Catatan): [string, string, string, string] => {
   const [jenis] = ringkas(c), [, kerja, uang] = baca(c);
@@ -106,7 +106,7 @@ export function SemuaCatatan({ onClose, onLengkap }: { onClose: () => void; onLe
           <span className="kantin-pilih" style={{ width: 104, justifyContent: "space-between" }}>{orang || "Siapa"}<ChevronDown size={15} strokeWidth={2.2} /><Daftar label="Pilih orang" nilai={orang} onPilih={setOrang} isi={[["", "Semua"], ...ORANG.map((o): [string, string] => [o, o])]} /></span>
         </div>
         <div style={{ margin: "8px -10px 0" }}><RailKategori<FilterCatatan> kecil pilihan={SARING} nilai={jenis} onPilih={setJenis} /></div>
-        {hari.map((h) => <section key={h}><h3>{namaHari(h)}</h3>{baris.filter((c) => hariWib(c.waktu) === h).map((c) => { const [kata, isi, titik, tulis] = baris1(c), siapa = c.tabel === "login" ? "" : bacaNamaCatatan(c.siapa); return <div key={c.id}><i style={{ background: titik }} /><span><b>{baca(c)[0]}</b><time>{jamMenit(c.waktu)}</time></span><p><span>{kata && <strong style={{ color: tulis }}>{kata}</strong>} {isi}</span>{siapa && <small><UserRound size={14} strokeWidth={2} />{siapa}</small>}</p></div>; })}</section>)}
+        {hari.map((h) => <section key={h}><h3>{namaHari(h)}</h3>{baris.filter((c) => hariWib(c.waktu) === h).map((c) => { const [kata, isi, titik, tulis] = baris1(c), oleh = bacaNamaCatatan(c.siapa), siapa = c.tabel === "login" || oleh === "Pemesan" ? "" : oleh; return <div key={c.id}><i style={{ background: titik }} /><span><b>{baca(c)[0]}</b><time>{jamMenit(c.waktu)}</time></span><p>{kata && <strong style={{ color: tulis }}>{kata}</strong>} {[isi, siapa].filter(Boolean).join(" · ")}</p></div>; })}</section>)}
         {status === "memuat" && <p style={{ padding: "16px 0" }}>Memuat…</p>}
         {status === "galat" && <p role="alert" style={{ padding: "16px 0", color: t.error }}>Gagal memuat. Periksa koneksi.</p>}
         {status === "ok" && !baris.length && <p style={{ padding: "16px 0" }}>Tidak ada catatan.</p>}
