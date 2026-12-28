@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, MessageCircle, Ban } from "lucide-react";
 import { t } from "../../lib/theme";
+import { sudahBisa } from "./PetunjukGeser";
 
 /** Lebar dua tombol (Tagih + Lunas) yang terbuka setelah baris digeser sebagian. */
 const LEBAR_AKSI = 168;
@@ -73,6 +74,7 @@ export default function GeserBaris({ children, onTagih, onLunas, onBatal, sudahT
     s.current = null;
     if (!m || m.mode !== "h") return;
     setTarik(false);
+    if (Math.abs(dx) > 56) sudahBisa("utang"); // petunjuk geser tidak perlu muncul lagi
     if (onBatal && dx >= 100) { setDx(0); onBatal(); }
     else if (-dx > lebar() * AMBANG_PENUH) { setDx(0); onLunas(); }
     else if (-dx > 56) setDx(-LEBAR_AKSI);

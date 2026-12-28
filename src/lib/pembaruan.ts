@@ -4,6 +4,9 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-28", butir: [
+    "Perlu dicek: kalau tidak sengaja mencentang, tekan Urungkan yang muncul di bawah.",
+    "Transaksi: jarak antar nama lebih lega. Di Utang ada petunjuk geser: kiri untuk Tagih atau Lunas, kanan untuk membatalkan.",
+    "Penjualan: tanggal dan jam sekarang terlihat di bawah judul.",
     "Kantin: tampilan baru. Uang masuk bulan ini terlihat di atas. Usap kartunya untuk melihat bulan lain, atau ketuk nama bulannya. Ketuk kartunya untuk rincian per hari. Kalau ada yang bayar, angkanya naik sendiri.",
     "Kantin: Catatan. Tiga kejadian terbaru hari ini, misalnya siapa yang pesan atau bayar, muncul sendiri seperti struk. Ketuk untuk melihat semuanya. Bisa cari nama, pilih hari lewat ikon kalender, atau tombol Siapa. Tiap baris menulis siapa yang bayar dan siapa yang mencentang.",
     "Kantin: tameng di kanan atas. Hijau artinya aman, merah artinya ada yang perlu dicek. Isinya daftar centang: ketuk lingkarannya kalau sudah dicek.",

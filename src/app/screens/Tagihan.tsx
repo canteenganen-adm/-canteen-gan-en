@@ -16,6 +16,7 @@ import RailAbjad from "../components/RailAbjad";
 import IkonDitagih from "../components/IkonDitagih";
 import GeserBaris from "../components/GeserBaris";
 import GeserTx from "../components/GeserTx";
+import PetunjukGeser, { sudahBisa } from "../components/PetunjukGeser";
 import { useKunciGulir } from "../components/useKunciGulir";
 import { isiTemplateTransfer } from "../../lib/waTemplate";
 import type { Transaction, CanteenSettings } from "../../types";
@@ -509,7 +510,6 @@ export default function Tagihan({
      dicatat kapan) + tombol Ubah Tanggal Layanan. detailTx menyimpan SNAPSHOT
      objek transaksi, jadi reload realtime tidak menutup picker (fix iOS). */
   const [detailTx, setDetailTx] = useState<Transaction | null>(null);
-  const [petunjukGeserTutup, setPetunjukGeserTutup] = useState(() => { try { return localStorage.getItem("ganen_hint_geser_tx") === "1"; } catch { return false; } });
   const [confirmLunas, setConfirmLunas] = useState<{ customer: Transaction["customer"]; txs: Transaction[]; total: number; sebagian?: boolean; minggu?: number } | null>(null);
   /** Tanggal (transaksi) yang dicentang untuk Lunas sebagian — satu ketukan melunaskan semua yang dicentang. */
   const [pilihTx, setPilihTx] = useState<Set<string>>(new Set());
@@ -651,11 +651,11 @@ export default function Tagihan({
         {/* Header grup — klik untuk expand/collapse; saat tertutup bisa DIGESER ke kiri: Tagih + Lunas (geser penuh = Lunas) */}
         {(() => {
         const kepala = (
-        <button onClick={() => toggleGroup(key)} style={{ width: "100%", minHeight: 60, padding: expanded ? "12px 16px" : "8px 2px", background: "transparent", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
+        <button onClick={() => toggleGroup(key)} style={{ width: "100%", minHeight: 72, padding: expanded ? "14px 16px" : "12px 2px", background: "transparent", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
           <div className="flex items-center justify-between" style={{ gap: 10 }}>
             <div style={{ minWidth: 0, flex: 1, lineHeight: 1.35 }}>
               <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.customer.nama}</div>
-              <div className="flex items-center" style={{ fontSize: 12.5, fontWeight: 400, color: t.text2, fontFamily: MONO, gap: 6, marginTop: 2 }}>
+              <div className="flex items-center" style={{ fontSize: 12.5, fontWeight: 400, color: t.text2, fontFamily: MONO, gap: 6, marginTop: 4 }}>
                 <span>{g.customer.kelas || g.customer.tingkat}{expanded && g.customer.wa ? ` · ${g.customer.wa}` : ""}</span>
                 {g.txs.every((tx) => tx.billedAt) && <span aria-label="Sudah ditagih" title="Sudah ditagih" style={{ display: "grid", placeItems: "center", color: "#4A8FC4" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>}
               </div>
@@ -684,13 +684,13 @@ export default function Tagihan({
             {/* Tanpa geser (pemilik 7 Nov): hanya centang Lunas atau ketuk baris untuk membuka struk rincian */}
             <div className="flex items-center" style={{ background: tx.id === highlightedTxId ? "#FFF4BF" : dipilih ? t.successBg : t.surface }}>
               <button onClick={() => togglePilihTx(tx.id)} role="checkbox" aria-checked={dipilih} aria-label={`Pilih ${tglTx}`}
-                style={{ flex: "none", width: 54, height: 56, padding: 0, border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
+                style={{ flex: "none", width: 54, height: 60, padding: 0, border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
                 <span style={{ width: 28, height: 28, borderRadius: "50%", display: "grid", placeItems: "center", background: dipilih ? t.successBg : t.surface, border: `${dipilih ? 1.8 : 2}px solid ${dipilih ? t.success : t.borderStrong}`, color: t.successText }}>
                   {dipilih && <Check size={16} strokeWidth={3} />}
                 </span>
               </button>
               <button onClick={() => setDetailTx(tx)} className="flex items-center"
-                style={{ flex: 1, minWidth: 0, gap: 10, minHeight: 56, padding: "0 16px 0 0", border: "none", background: "transparent", textAlign: "left", fontFamily: "inherit", cursor: "pointer" }}>
+                style={{ flex: 1, minWidth: 0, gap: 10, minHeight: 60, padding: "0 16px 0 0", border: "none", background: "transparent", textAlign: "left", fontFamily: "inherit", cursor: "pointer" }}>
                 <SourceTag source={tx.source} />
                 <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, whiteSpace: "nowrap" }}>
                   {tglTx}
@@ -822,7 +822,7 @@ export default function Tagihan({
           />
         </div>
         <div style={{ margin: "0 16px", background: t.surface, borderRadius: `${ixTab === 0 ? 0 : 22}px ${ixTab === 2 ? 0 : 22}px 22px 22px`, minHeight: "62vh", paddingBottom: 24 }}>
-        <div style={{ padding: "10px 20px 0" }}>
+        <div style={{ padding: "16px 20px 0" }}>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-2" style={{ flex: 1, minWidth: 0, background: t.bg, borderRadius: 12, padding: "0 12px", height: 44 }}>
               <Search size={18} color={t.text2} style={{ flex: "none" }} />
@@ -835,7 +835,8 @@ export default function Tagihan({
 
         {/* ---- Tab: Belum Dibayar ---- */}
         {tab === "unpaid" && (
-          <div style={{ padding: "8px 20px 4px" }}>
+          <div style={{ padding: "12px 20px 4px" }}>
+            {(modeDaftar ? groups.length > 0 : pekanList.some((p) => p.anak > 0)) && <PetunjukGeser id="utang">Geser kiri: Tagih atau Lunas<br />Geser kanan: batalkan</PetunjukGeser>}
             {modeDaftar ? (
               <>
                 {/* Filter yang tersembunyi di popover dibuat kelihatan — dulu bikin "pesanan tidak ketemu" */}
@@ -880,7 +881,7 @@ export default function Tagihan({
 
         {/* ---- Tab: Lunas & Dibatalkan (render sama, isi beda) ---- */}
         {tab !== "unpaid" && (
-          <div style={{ padding: "10px 20px 4px" }}>
+          <div style={{ padding: "12px 20px 4px" }}>
             {/* Riwayat lama ditarik saat tab dibuka (sekali per sesi): tampil semua, tanpa batas 30 hari. */}
             {riwayatLamaStatus === "memuat" && (
               <div style={{ fontSize: 13.5, color: t.text2, margin: "2px 2px 12px" }}>Memuat riwayat lama…</div>
@@ -899,14 +900,7 @@ export default function Tagihan({
                 <div style={{ fontSize: 14, color: t.text2, marginTop: 6 }}>{q ? "Coba kata kunci lain." : tab === "batal" ? "Transaksi yang dibatalkan akan muncul di sini." : "Transaksi Lunas akan muncul di sini."}</div>
               </div>
             ) : (<>
-              {/* Petunjuk geser: sekali, bisa ditutup (geser itu tersembunyi, jadi Mama/Papa perlu diberi tahu) */}
-              {!petunjukGeserTutup && (
-                <div className="flex items-center justify-between" style={{ background: t.primaryLight, borderRadius: 14, padding: "10px 6px 10px 14px", marginBottom: 12, gap: 8 }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 500, color: t.text }}>{riwayatFilter === "batal" ? "Geser ke kanan untuk memulihkan, ke kiri untuk membuang ke Tong Sampah." : <>Geser kanan: batalkan<br />Geser kiri: kembali ke Utang</>}</span>
-                  <button onClick={() => { setPetunjukGeserTutup(true); try { localStorage.setItem("ganen_hint_geser_tx", "1"); } catch { /* abaikan */ } }} aria-label="Tutup petunjuk"
-                    style={{ flex: "none", width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={18} /></button>
-                </div>
-              )}
+              <PetunjukGeser key={riwayatFilter} id={riwayatFilter === "batal" ? "batal" : "lunas"}>{riwayatFilter === "batal" ? <>Geser kanan: pulihkan<br />Geser kiri: Tong Sampah</> : <>Geser kanan: batalkan<br />Geser kiri: kembali ke Utang</>}</PetunjukGeser>
               {riwayatGroups.slice(0, q ? Math.max(batasRiwayat, 60) : batasRiwayat).map((g) => {
                 const kunciKartu = groupKey(g.customer);
                 const buka = bukaLunas[kunciKartu] ?? false;
@@ -916,10 +910,10 @@ export default function Tagihan({
                 return (
                   <div key={kunciKartu} style={{ borderBottom: `1px solid ${t.divider}` }}>
                     <div role="button" aria-expanded={buka} onClick={() => setBukaLunas((p) => ({ ...p, [kunciKartu]: !buka }))}
-                      className="flex items-center justify-between" style={{ padding: "8px 0", minHeight: 60, gap: 10, cursor: "pointer" }}>
+                      className="flex items-center justify-between" style={{ padding: "12px 0", minHeight: 72, gap: 10, cursor: "pointer" }}>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25, color: t.text }}>{g.customer.nama?.trim() ? g.customer.nama : "Cash"}</div>
-                        <div style={{ marginTop: 2 }}>
+                        <div style={{ marginTop: 4 }}>
                           {(g.customer.kelas || g.customer.tingkat) && <span style={{ fontFamily: MONO, fontSize: 12.5, color: t.text2 }}>{g.customer.kelas || g.customer.tingkat}{" · "}</span>}
                           <span style={{ fontSize: 12, color: t.textDis === "#B3AF9F" ? "#756B5D" : t.text2 }}>{g.txs.length} pesanan</span>
                         </div>
@@ -934,10 +928,10 @@ export default function Tagihan({
                       return (
                         <div key={tx.id} style={{ borderTop: `1px solid ${t.divider}` }}>
                           <GeserTx
-                            kanan={cancelled ? { label: "Pulihkan", ikon: <RotateCcw size={18} />, bg: t.successBg, warna: t.successText, onAksi: () => pulihkan(tx) } : { label: "Batalkan", ikon: <Ban size={18} />, bg: t.errorBg, warna: t.error, onAksi: () => cancel(tx) }}
-                            kiri={cancelled ? { label: "Tong Sampah", ikon: <Trash2 size={18} />, bg: t.errorBg, warna: t.error, onAksi: () => buangKeTong(tx) } : { label: "Belum lunas", ikon: <Undo2 size={18} />, bg: t.primaryLight, warna: t.text, onAksi: () => unpay(tx) }}>
+                            kanan={cancelled ? { label: "Pulihkan", ikon: <RotateCcw size={18} />, bg: t.successBg, warna: t.successText, onAksi: () => { sudahBisa("batal"); pulihkan(tx); } } : { label: "Batalkan", ikon: <Ban size={18} />, bg: t.errorBg, warna: t.error, onAksi: () => { sudahBisa("lunas"); cancel(tx); } }}
+                            kiri={cancelled ? { label: "Tong Sampah", ikon: <Trash2 size={18} />, bg: t.errorBg, warna: t.error, onAksi: () => { sudahBisa("batal"); buangKeTong(tx); } } : { label: "Belum lunas", ikon: <Undo2 size={18} />, bg: t.primaryLight, warna: t.text, onAksi: () => { sudahBisa("lunas"); unpay(tx); } }}>
                             <button onClick={() => setDetailTx(tx)} className="flex items-center"
-                              style={{ width: "100%", gap: 10, minHeight: 48, padding: "0 16px", border: "none", background: "transparent", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: t.text }}>
+                              style={{ width: "100%", gap: 12, minHeight: 56, padding: "0 16px", border: "none", background: "transparent", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: t.text }}>
                               {cancelled
                                 ? <Ban size={24} strokeWidth={2} color={t.text2} style={{ flex: "none" }} />
                                 : <span style={{ width: 24, height: 24, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", border: `2px solid ${t.success}`, background: t.successBg, color: t.successText }}><Check size={14} strokeWidth={3} /></span>}

@@ -583,7 +583,7 @@ export default function PreOrderAdmin({
       {sheet === "sesiTutup" && !sesiLalu && (() => {
         const lewat = jamAtur <= currentWIBTime;
         return (
-        <Sheet title={`${diperpanjang ? "Buka sampai" : "Buka lagi"}, ${tglKepala(serviceDate).replace(",", "")}`} onClose={() => setSheet(null)}>
+        <Sheet title={`${diperpanjang ? "Buka" : "Buka lagi"} hingga ${tglKepala(serviceDate).replace(",", "")}`} onClose={() => setSheet(null)}>
           <RodaJam jam={jamAtur} onUbah={setJamAtur} />
           <button onClick={() => { if (!lewat) bukaSampai(jamAtur); }} aria-disabled={lewat}
             style={{ width: "100%", height: 56, marginTop: 18, borderRadius: 16, border: "none", background: lewat ? t.bg : t.primary, color: lewat ? t.text2 : t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
