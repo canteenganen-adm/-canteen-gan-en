@@ -279,7 +279,7 @@ export default function Penjualan({
   const menuCard = (m: MenuItem) => {
     const inCart = qtyOf(m.id);
     return (
-      <button key={m.id} onClick={() => tapMenu(m)}
+      <button key={m.id} data-sorot="jajan" onClick={() => tapMenu(m)}
         className="flex flex-col justify-between"
         style={{ position: "relative", minWidth: 0, width: "100%", minHeight: 62, gap: 4, boxSizing: "border-box", textAlign: "left", cursor: "pointer", background: inCart ? t.primaryLight : t.surface, border: "none", borderRadius: 14, padding: "10px 12px", fontFamily: "inherit", color: t.text }}>
         {inCart > 0 && (

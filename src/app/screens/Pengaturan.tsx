@@ -2,10 +2,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Store, Printer, MessageCircle, Info, X, Check, Plus, Trash2, Pencil,
   Search, Ellipsis, ChevronRight, ChevronDown, ChevronUp, Clock, GraduationCap, Landmark,
-  Link2, Copy, Share2, BookOpen, UserRound, Sparkles } from "lucide-react";
+  Link2, Copy, Share2, BookOpen, UserRound, Sparkles, Lightbulb } from "lucide-react";
 import PilihNama from "../components/PilihNama";
 import { namaUntukHeader } from "../../lib/siapa";
 import { WAJIB_LOGIN } from "../../lib/auth";
+import { ulangSorot } from "../components/PetunjukSorot";
 import KepalaSub, { TombolTutup } from "../components/KepalaSub";
 import RailKategori from "../components/RailKategori";
 import AkunSheet from "../components/AkunSheet";
@@ -832,6 +833,7 @@ export default function Pengaturan({
             {barisAkun(UserRound, WAJIB_LOGIN ? "Masuk sebagai" : "Pengguna", nama || "belum dipilih", () => { if (WAJIB_LOGIN) setAkunOpen(true); else setGantiNama(true); })}
             {barisAkun(BookOpen, "Panduan", "", () => setPanduanOpen(true))}
             {barisAkun(Printer, "Printer", "", () => setPrinterOpen(true))}
+            {barisAkun(Lightbulb, "Petunjuk", "", () => { setLembar(null); ulangSorot(); })}
             {barisAkun(Sparkles, "Fitur baru", "", () => setLembar("baru"))}
           </div>
         </Lembar>

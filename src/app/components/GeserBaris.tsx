@@ -84,7 +84,7 @@ export default function GeserBaris({ children, onTagih, onLunas, onBatal, sudahT
   const lebarAksi = Math.max(0, -dx);
   const penuh = lebarAksi > lebar() * AMBANG_PENUH;
   return (
-    <div ref={box} style={{ position: "relative", overflow: "hidden", touchAction: "pan-y" }}
+    <div ref={box} data-sorot="utang" style={{ position: "relative", overflow: "hidden", touchAction: "pan-y" }}
       onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas}
       onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
       {onBatal && dx > 0 && (

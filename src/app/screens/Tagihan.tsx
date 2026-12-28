@@ -17,6 +17,7 @@ import RailAbjad from "../components/RailAbjad";
 import IkonDitagih from "../components/IkonDitagih";
 import GeserBaris from "../components/GeserBaris";
 import GeserTx from "../components/GeserTx";
+import { sorotMenunggu } from "../components/PetunjukSorot";
 import PetunjukGeser, { sudahBisa } from "../components/PetunjukGeser";
 import { useKunciGulir } from "../components/useKunciGulir";
 import { isiTemplateTransfer } from "../../lib/waTemplate";
@@ -803,7 +804,7 @@ export default function Tagihan({
         {/* ---- Tab: Belum Dibayar ---- */}
         {tab === "unpaid" && (
           <div style={{ padding: "12px 20px 4px" }}>
-            {(modeDaftar ? groups.length > 0 : pekanList.some((p) => p.anak > 0)) && <PetunjukGeser id="utang">Geser kiri: Tagih atau Lunas<br />Geser kanan: batalkan</PetunjukGeser>}
+            {(modeDaftar ? groups.length > 0 : pekanList.some((p) => p.anak > 0)) && !sorotMenunggu("tagihan") && <PetunjukGeser id="utang">Geser kiri: Tagih atau Lunas<br />Geser kanan: batalkan</PetunjukGeser>}
             {modeDaftar ? (
               <>
                 {/* Filter yang tersembunyi di popover dibuat kelihatan — dulu bikin "pesanan tidak ketemu" */}

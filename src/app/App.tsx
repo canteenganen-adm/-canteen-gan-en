@@ -29,9 +29,10 @@ import PreOrderParentBaru from "./screens/PreOrderParentBaru";
 const PreOrderParent = import.meta.env.VITE_PO_BARU === "1" ? PreOrderParentBaru : PreOrderParentLama;
 import Pengaturan from "./screens/Pengaturan";
 import BackToTop from "./components/BackToTop";
+import PetunjukSorot from "./components/PetunjukSorot";
 import PilihNama from "./components/PilihNama";
 import { bacaSiapa } from "../lib/siapa";
-import { WAJIB_LOGIN, useSesi, sesiTersimpan } from "../lib/auth";
+import { WAJIB_LOGIN, useSesi, sesiTersimpan, keluarBersama } from "../lib/auth";
 import MasukKasir from "./components/MasukKasir";
 
 /* ============================================================
@@ -93,6 +94,15 @@ function IngatKasir({ children }: { children: React.ReactNode }) {
 /** Login diwajibkan: halaman kosong nama + kata sandi sampai ada sesi. Sesi tersimpan di browser, jadi muat ulang tidak meminta lagi. */
 function GerbangLogin({ children }: { children: React.ReactNode }) {
   const sesi = useSesi();
+  /* Keluar bersama 31 Des (lib/auth.ts): saat dibuka atau kembali ke layar, tidak selama masih ada perubahan yang belum terkirim. */
+  useEffect(() => {
+    if (!sesi.nama) return;
+    const cek = () => { if (document.visibilityState === "visible" && !jumlahAntrean()) void keluarBersama(); };
+    cek();
+    document.addEventListener("visibilitychange", cek);
+    const lepas = pantauAntrean(cek);
+    return () => { document.removeEventListener("visibilitychange", cek); lepas(); };
+  }, [sesi.nama]);
   if (!sesi.siap) return <div style={{ minHeight: "100dvh", background: t.bg }} />;
   if (!sesi.nama) return <MasukKasir />;
   return <>{children}</>;
@@ -1022,6 +1032,8 @@ function MainShell({ store }: { store: CanteenStore }) {
           />
         )}
       </div>
+
+      <PetunjukSorot tab={tab} />
 
       {/* Bottom nav — 5 tab (Pre-order · Penjualan · Transaksi · Menu · Kantin). Teks/ikon gelap di atas amber. */}
       {tab !== "penjualan" && <BackToTop key={tab} root={contentRef} bottom={`calc(${NAV_HEIGHT}px + 20px + env(safe-area-inset-bottom, 0px))`} />}

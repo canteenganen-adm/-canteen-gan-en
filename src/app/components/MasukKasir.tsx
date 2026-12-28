@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Eye, EyeOff, CircleAlert } from "lucide-react";
 import { t } from "../../lib/theme";
-import { masuk } from "../../lib/auth";
+import { masuk, baruDikeluarkan } from "../../lib/auth";
 
 /* Laman masuk kasir "Log in ke dapur" (pemilik 5 Nov, perintah-laman-masuk.md bagian 3). Semua akun sama, tanpa daftar nama.
    Kata sandi = huruf + angka (akun lama dengan sandi angka tetap bisa masuk). Galat sengaja sama untuk nama salah dan sandi salah.
@@ -37,7 +37,7 @@ export default function MasukKasir() {
         </div>
         <div style={{ marginTop: 14, fontSize: 14, color: t.text2 }}>Canteen Gan En</div>
         <div style={{ marginTop: 10, fontSize: 30, fontWeight: 800, letterSpacing: "-.6px", lineHeight: 1.1 }}>Log in ke dapur</div>
-        <div style={{ marginTop: 6, fontSize: 14, color: t.text2 }}>Masakan sehangat pelukan Ibu</div>
+        <div style={{ marginTop: 6, fontSize: 14, color: t.text2 }}>{baruDikeluarkan() ? "Tahun baru, masuk lagi. Cukup sekali." : "Masakan sehangat pelukan Ibu"}</div>
 
         <div style={{ marginTop: 40 }}>
           <label htmlFor="masuk-nama" style={label}>Nama</label>

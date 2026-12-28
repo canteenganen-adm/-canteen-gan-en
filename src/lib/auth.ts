@@ -34,6 +34,25 @@ const catatMasuk = async (aksi: "masuk" | "keluar") => {
   try { await supabase.rpc("catat_masuk", { p_aksi: aksi, p_info: ringkasPerangkat() }); } catch { /* abaikan */ }
 };
 
+/* KELUAR BERSAMA SEKALI (pemilik 28 Des: "per hari Kamis semua logout", bukan login berkala): mulai Kamis 31 Des 2026 15.00 WIB tiap HP kasir diminta masuk lagi SATU kali.
+   Ditunda bila server tidak terjangkau (kalau tidak, Mama tidak bisa masuk lagi) atau ada perubahan belum terkirim (diperiksa pemanggil, App.tsx).
+   Mengulang di lain waktu = ganti tanggal DAN nama kunci. Hanya sesi di HP itu yang dicabut (scope local), supaya HP yang sudah masuk lagi tidak ikut keluar. */
+const KELUAR_SEMUA = Date.parse("2026-12-31T15:00:00+07:00"), KUNCI_KELUAR = "ganen_keluar_2026_12_31";
+const tandaiKeluar = (v: "baru" | "sudah") => { try { localStorage.setItem(KUNCI_KELUAR, v); return true; } catch { return false; } };
+const bacaKeluar = () => { try { return localStorage.getItem(KUNCI_KELUAR); } catch { return "sudah"; } };
+export const baruDikeluarkan = () => bacaKeluar() === "baru";
+let sedangKeluar = false;
+export async function keluarBersama() {
+  if (sedangKeluar || Date.now() < KELUAR_SEMUA || bacaKeluar() || !navigator.onLine) return;
+  sedangKeluar = true;
+  try {
+    const { data, error } = await supabase.auth.getUser(); // memastikan server terjangkau
+    if (error || !data.user || !tandaiKeluar("baru")) return;
+    await supabase.auth.signOut({ scope: "local" });
+    setNamaSesi("");
+  } catch { /* coba lagi saat aplikasi dibuka berikutnya */ } finally { sedangKeluar = false; }
+}
+
 export async function masuk(nama: string, sandi: string): Promise<{ ok: true } | { ok: false; pesan: string }> {
   if (nama.trim().length < 2 || sandi.length < 1) return { ok: false, pesan: "Isi nama dan PIN." };
   try {
@@ -42,6 +61,7 @@ export async function masuk(nama: string, sandi: string): Promise<{ ok: true } |
       if (/invalid login|credentials/i.test(error.message)) return { ok: false, pesan: "Nama atau PIN salah." };
       return { ok: false, pesan: "Gagal masuk. Periksa internet lalu coba lagi." };
     }
+    if (Date.now() >= KELUAR_SEMUA) tandaiKeluar("sudah");
     await catatMasuk("masuk");
     return { ok: true };
   } catch {
