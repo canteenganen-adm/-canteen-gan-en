@@ -18,8 +18,6 @@ const geserYm = (a: Ym, d: number): Ym => { const v = a.y * 12 + a.m + d; return
 const urut = (a: Ym) => a.y * 12 + a.m;
 const DIAM = "scale(.86)";
 
-const BADAN = "M19 28h62c10 6 15 14 15 25v73c0 15-9 24-24 24H28c-15 0-24-9-24-24V53c0-11 5-19 15-25z"; // garis kaca toples
-const singkat = (n: number) => { const rb = Math.round(n / 1000); return rb >= 1000 ? `${(rb / 1000).toFixed(1).replace(".", ",")} jt` : n ? `${rb} rb` : "0"; };
 /* Ikonnya sendiri yang berwarna, TANPA kotak/bingkai (pemilik 28 Des). Garpu = Pre-order, keranjang = Penjualan; keduanya emas. */
 export const IkonSumber = ({ po }: { po: boolean }) => { const Ic = po ? Utensils : ShoppingCart; return <Ic size={17} strokeWidth={2.3} color="#C28400" role="img" aria-label={po ? "Pre-order" : "Penjualan"} style={{ flex: "none" }} />; };
 
@@ -71,27 +69,26 @@ export default function KantinAtas({ koin, ym, kini, awal, angkaDari, onYm, onPi
   const tekan: React.CSSProperties = { border: "none", background: "transparent", fontFamily: "inherit", color: t.text, cursor: "pointer", padding: 0 };
   const kartu = (a: Ym) => {
     const d = angkaDari(a);
-    /* Toples uang: kaca bening dengan SATU koin (isi cair "jadi lautan air", koin penuh, dan koin jatuh ditolak). Koin bergoyang pelan saat ada yang bayar (`koin` naik). */
-    const gambar = (
-      <svg className="kantin-wadah" viewBox="1 3 98 150" aria-hidden>
-        <path d={BADAN} fill="#FFFCF7" opacity=".6" />
-        <g key={koin} className={koin ? "kantin-koin" : undefined}><circle cx="50" cy="118" r="25" fill="#FFD95A" stroke="#D9A02E" strokeWidth="3" /><circle cx="50" cy="118" r="16.5" fill="none" stroke="#E5B544" strokeWidth="2" /></g>
-        <path d={BADAN} fill="none" stroke="#B9AE98" strokeWidth="3" /><path d="M17 62v42" stroke="#FFFCF7" strokeWidth="5" strokeLinecap="round" opacity=".75" />
-        <rect x="14" y="5" width="72" height="23" rx="7" fill="#D2AE6A" /><path d="M39 14.5h22" stroke="#7D6231" strokeWidth="4" strokeLinecap="round" />
-      </svg>
-    );
+    /* Susunan pilihan pemilik: bulan, angka besar, tiga baris pendek. TANPA gambar (toples, koin, teratai ditolak) dan tanpa kolom ("kepenuhan"). */
     const bulan = <button onClick={onPilihBulan} aria-label={`Pilih bulan, sekarang ${BULAN[a.m]} ${a.y}`} className="flex items-center"
       style={{ ...tekan, gap: 4, height: 44, margin: "-12px 0", fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>{BULAN[a.m]} {a.y}<ChevronDown size={16} strokeWidth={2.2} color={t.text2} /></button>;
-    const masuk = <div><div style={{ fontSize: 13, fontWeight: 500, lineHeight: "17px", color: t.text2 }}>Uang masuk</div>
-      <div aria-label="Uang masuk" className="kantin-uang">{d ? rupiah(d.sudah) : "…"}</div></div>;
-    const pecah = <div className="flex" style={{ gap: 18, fontSize: 14.5, lineHeight: "20px", whiteSpace: "nowrap" }}>{d && ([["PO", d.po], ["Jajan", d.sudah - d.po]] as const).map(([a, n]) => <span key={a} className="flex items-center" style={{ gap: 7 }}><IkonSumber po={a === "PO"} /><b style={{ fontWeight: 700 }}>{singkat(n)}</b></span>)}</div>;
-    const bawah = <div className="flex items-center justify-between" style={{ gap: 8 }}>
-      <div><div style={{ fontSize: 13, fontWeight: 500, lineHeight: "17px", color: t.text2 }}>Belum dibayar</div>
-        <div aria-label="Belum dibayar" style={{ fontSize: 16.5, fontWeight: 700, letterSpacing: "-.02em", lineHeight: "22px", whiteSpace: "nowrap" }}>{d ? rupiah(d.belum) : "…"}</div></div>
-      <button onClick={onRincian} style={{ ...tekan, height: 44, margin: "-3px 0", display: "flex", alignItems: "center" }}><span className="flex items-center" style={{ height: 36, padding: "0 16px", borderRadius: 18, background: "rgba(255,252,247,.5)", border: "1px solid rgba(120,95,30,.2)", fontSize: 13.5, fontWeight: 600 }}>Rincian</span></button>
-    </div>;
+    const angka = (n: number) => rupiah(n).replace(/^Rp\s?/, "");
+    const baris = ([["Pre-order", d?.po], ["Penjualan", d && d.sudah - d.po], ["Belum", d?.belum]] as const).map(([nama, n]) => (
+      <div key={nama} aria-label={nama === "Belum" ? "Belum dibayar" : nama} style={{ whiteSpace: "nowrap" }}>
+        {nama} <b style={{ fontWeight: 700, color: nama === "Belum" && n ? t.error : t.text }}>{n == null ? "…" : angka(n)}</b>
+      </div>
+    ));
     const kotak: React.CSSProperties = { position: "relative", margin: "0 20px", background: warnaBulan(a, kini), borderRadius: 26, padding: 20 };
-    return <div style={kotak}><div className="flex items-center justify-between" style={{ gap: 12 }}><div style={{ display: "grid", gap: 13, minWidth: 0 }}>{bulan}{masuk}{pecah}</div>{gambar}</div><div style={{ borderTop: "1px solid rgba(120,95,30,.16)", marginTop: 16, paddingTop: 14 }}>{bawah}</div></div>;
+    return (
+      <div style={kotak}>
+        {bulan}
+        <div key={koin} aria-label="Uang masuk" className={koin ? "kantin-uang kantin-uang-baru" : "kantin-uang"}>{d ? rupiah(d.sudah) : "…"}</div>
+        <div className="flex justify-between" style={{ alignItems: "flex-end", gap: 12, marginTop: 8 }}>
+          <div style={{ fontSize: 15.5, fontWeight: 500, lineHeight: "26px", color: t.text2 }}>{baris}</div>
+          <button onClick={onRincian} style={{ ...tekan, height: 44, margin: "-4px 0", display: "flex", alignItems: "center" }}><span className="flex items-center" style={{ height: 36, padding: "0 16px", borderRadius: 18, background: "rgba(255,252,247,.5)", border: "1px solid rgba(120,95,30,.2)", fontSize: 14, fontWeight: 600 }}>Rincian</span></button>
+        </div>
+      </div>
+    );
   };
 
   return (

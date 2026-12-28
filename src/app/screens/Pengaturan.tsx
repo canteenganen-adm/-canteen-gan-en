@@ -118,7 +118,7 @@ export default function Pengaturan({
     return () => { batal = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ym.y, ym.m, cobaLagi]);
-  /* Ada yang bayar (dari Catatan hidup): koin di toples bergoyang dan uang bulan ini dimuat ulang tanpa mengosongkan yang tampil */
+  /* Ada yang bayar (dari Catatan hidup): angka uang masuk berdenyut dan uang bulan ini dimuat ulang tanpa mengosongkan yang tampil */
   const [koin, setKoin] = useState(0);
   const adaBayar = () => {
     if (ym.y === kini.y && ym.m === kini.m) setKoin((n) => n + 1);
