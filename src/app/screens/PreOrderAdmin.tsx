@@ -6,8 +6,9 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, Share2, Copy, Smile, Frown,
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
+import RekapMasak from "../components/RekapMasak";
 import LembarCetakPO from "../components/LembarCetakPO";
-import { t, STRUK_MONO, STRUK_ZIGZAG } from "../../lib/theme";
+import { t, STRUK_MONO } from "../../lib/theme";
 import { rupiah, itemsText, serviceDateLabel, nextSchoolDayISO, hhmm, autoClosedNow, wibTimeHHMM, wibTodayISO, reopenActiveNow, wibClock, toTitleCase } from "../../lib/format";
 import { tingkatColor } from "../../lib/constants";
 import type { Transaction, PickupSchedule } from "../../types";
@@ -172,26 +173,6 @@ export default function PreOrderAdmin({
    * aksi nyata (ortu langsung bisa pesan di tanggal baru), jadi wajib
    * konfirmasi jelas dulu, tidak langsung commit begitu tanggal diketuk. */
   const [pendingDate, setPendingDate] = useState<string | null>(null);
-  /** Struk rincian per-item Rekap Masak: ketuk nama menu -> siapa saja yang
-   * pesan + jumlahnya (menjawab "siapa yang pesan Bakwan?" tanpa buka
-   * satu-satu kartu pesanan). Digabung per anak (nama+kelas) supaya pesanan
-   * susulan/dobel tidak tampil sebagai baris terpisah. */
-  const [menuDetail, setMenuDetail] = useState<{ name: string; buyers: { nama: string; kelas: string; qty: number }[]; total: number } | null>(null);
-  const openMenuDetail = (itemKey: string) => {
-    const map = new Map<string, { nama: string; kelas: string; qty: number }>();
-    orders.forEach((o) => {
-      o.items.forEach((it) => {
-        const key = it.name + (it.variant ? " " + it.variant : "");
-        if (key !== itemKey) return;
-        const buyerKey = `${o.nama.trim().toLowerCase()}|${o.kelas.trim().toLowerCase()}`;
-        const existing = map.get(buyerKey);
-        if (existing) existing.qty += it.qty;
-        else map.set(buyerKey, { nama: o.nama, kelas: o.kelas || o.tingkat, qty: it.qty });
-      });
-    });
-    const buyers = Array.from(map.values()).sort((a, b) => a.nama.localeCompare(b.nama, "id"));
-    setMenuDetail({ name: itemKey, buyers, total: buyers.reduce((s, b) => s + b.qty, 0) });
-  };
   const [linkCopied, setLinkCopied] = useState(false);
   const poLink = `${window.location.origin}/pesan`;
   const handleCopyLink = () => {
@@ -633,60 +614,13 @@ export default function PreOrderAdmin({
           </div>
         </Sheet>
       )}
-      {sheet === "rekap" && (
-        <Sheet title="Rekap Masak" onClose={() => setSheet(null)}>
-          <div style={{ fontSize: 13, color: t.text2, marginBottom: 6 }}>{serviceDateLabel(viewDate)} · semua pesanan</div>
-          {Object.entries(
-            orders.reduce<Record<string, number>>((acc, o) => {
-              o.items.forEach((it) => { const k = it.name + (it.variant ? " " + it.variant : ""); acc[k] = (acc[k] || 0) + it.qty; });
-              return acc;
-            }, {})
-          ).sort((a, b) => a[0].localeCompare(b[0], "id")).map(([name, qty]) => (
-            <button key={name} onClick={() => openMenuDetail(name)}
-              className="flex items-center justify-between" style={{ width: "100%", padding: "13px 0", borderBottom: `1px solid ${t.divider}`, background: "transparent", border: "none", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: t.divider, cursor: "pointer", textAlign: "left" }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>{toTitleCase(name)}</span>
-              <span style={{ fontSize: 20, fontWeight: 800 }}>{qty}</span>
-            </button>
-          ))}
-          {orders.length === 0 && <div style={{ textAlign: "center", padding: "24px 0", color: t.text2, fontSize: 14 }}>Belum ada pesanan.</div>}
-          <div style={{ fontSize: 12.5, color: t.text2, marginTop: 14 }}>Ketuk nama menu untuk melihat siapa saja yang pesan.</div>
-        </Sheet>
-      )}
+      {sheet === "rekap" && <RekapMasak tanggal={tglKepala(viewDate)} orders={orders} onClose={() => setSheet(null)} />}
       {sheet === "cetak" && (
         <LembarCetakPO tanggal={serviceDateLabel(viewDate)} kunci={viewDate} onClose={() => setSheet(null)}
           grup={mergeOrders(orders).map((g) => ({ nama: g.nama, tingkat: g.tingkat, kelas: g.kelas, ambil: g.ambil, allPacked: g.allPacked, items: g.flatItems, jumlahPesanan: g.perOrder.length, kode: g.ids.map((id) => transactions.find((x) => x.id === id)?.orderNo || ""),
             pesanan: g.ids.map((id, i) => { const tx = transactions.find((x) => x.id === id); return { masuk: tx?.createdAt || "", items: g.perOrder[i] ?? [], kode: tx?.orderNo || "" }; }) }))} />
       )}
 
-      {/* Popup struk RINCIAN PER-MENU (dari Rekap Masak) — siapa saja yang
-          pesan menu ini + jumlahnya. Melayang di tengah seperti struk lain. */}
-      {menuDetail && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 85, display: "grid", placeItems: "center", padding: 20 }}>
-          <div onClick={() => setMenuDetail(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.4)" }} />
-          <div style={{ position: "relative", width: "100%", maxWidth: 330, filter: "drop-shadow(0 12px 30px rgba(47,42,36,.32))" }}>
-            <div style={{ background: t.surface, clipPath: STRUK_ZIGZAG, padding: "20px 18px 18px", fontWeight: 600 }}>
-              <div style={{ textAlign: "center", fontSize: 16, fontWeight: 800, padding: "0 30px" }}>{toTitleCase(menuDetail.name)}</div>
-              <div style={{ borderTop: `1.5px dashed ${t.border}`, margin: "10px 0" }} />
-              {menuDetail.buyers.length === 0 ? (
-                <div style={{ textAlign: "center", fontSize: 13, color: t.text2, padding: "8px 0" }}>Belum ada yang pesan.</div>
-              ) : menuDetail.buyers.map((b, i) => (
-                <div key={i} className="flex justify-between" style={{ fontSize: 13, lineHeight: 1.85, gap: 8 }}>
-                  <span>{b.nama} {b.kelas}</span>
-                  <span style={{ flex: "none" }}>({b.qty})</span>
-                </div>
-              ))}
-              <div style={{ borderTop: `1.5px dashed ${t.border}`, margin: "10px 0" }} />
-              <div className="flex justify-between" style={{ fontSize: 14, fontWeight: 800 }}>
-                <span>TOTAL</span><span>{menuDetail.total}</span>
-              </div>
-            </div>
-            <button onClick={() => setMenuDetail(null)} aria-label="Tutup rincian menu"
-              style={{ position: "absolute", top: 8, right: 4, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}>
-              <X size={19} />
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

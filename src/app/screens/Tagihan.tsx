@@ -12,6 +12,7 @@ import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjal
 import RailGeser from "../components/RailGeser";
 import PaperTabs from "../components/PaperTabs";
 import TagihSatuSatu from "../components/TagihSatuSatu";
+import RincianTransaksi from "../components/RincianTransaksi";
 import RailAbjad from "../components/RailAbjad";
 import IkonDitagih from "../components/IkonDitagih";
 import GeserBaris from "../components/GeserBaris";
@@ -119,15 +120,6 @@ function sortGroups<G extends { customer: Transaction["customer"]; newestAt: str
 /** Tanggal operasional transaksi: Tanggal Layanan bila ada (pre-order &
  * penjualan susulan), jatuh ke tanggal input untuk transaksi lama. */
 const opDate = (tx: Transaction) => tx.serviceDate || tx.createdAt.slice(0, 10);
-/** Aksi di struk: ikon polos + tulisan kecil di bawahnya (tanpa garis/kotak), area ketuk ≥48px. */
-function AksiStruk({ Ic, label, warna, onClick }: { Ic: React.ComponentType<{ size?: number }>; label: string; warna: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="flex flex-col items-center justify-center"
-      style={{ flex: 1, minHeight: 56, gap: 3, border: "none", background: "transparent", color: warna, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, padding: "4px 2px", whiteSpace: "nowrap" }}>
-      <Ic size={22} />{label}
-    </button>
-  );
-}
 /** Kartu Belum Dibayar satu anak. */
 type Grup = { customer: Transaction["customer"]; txs: Transaction[]; newestAt: string; total: number };
 const buatGrup = (txs: Transaction[]): Grup[] =>
@@ -995,70 +987,15 @@ export default function Tagihan({
       {detailTx && (() => {
         const x = detailTx;
         const batal = !!x.cancelledAt;
-        const status = batal ? "Dibatalkan" : x.paid ? "Lunas" : "Belum dibayar";
-        const warnaStatus = batal ? t.text2 : x.paid ? t.successText : t.error;
         const HARI3 = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"], BLN3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
         const dd = new Date(opDate(x) + "T00:00:00");
         const tglPendek = isNaN(dd.getTime()) ? "" : `${HARI3[dd.getDay()]}, ${dd.getDate()} ${BLN3[dd.getMonth()]}`;
         const ambil = x.waktuAmbil ? x.waktuAmbil.replace(/^istirahat\s*/i, "Ist. ").replace(/^pulang.*/i, "Pulang") : "";
         const baris = [x.customer.kelas || x.customer.tingkat || "", tglPendek, ambil].filter(Boolean).join(" · ");
-        const fmt = (iso?: string | null) => { if (!iso) return "—"; const d = new Date(iso); return `${tglBulan(iso)} · ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
         const tutup = () => setDetailTx(null);
-        const pre = x.source === "preorder";
-        const kolom: [string, string, string?][] = batal
-          ? [["Masuk Pesanan", fmt(x.createdAt)], ["Dibatalkan", fmt(x.cancelledAt), t.text2]]
-          : x.paid
-            ? [["Masuk Pesanan", fmt(x.createdAt)], ["Ditagih", fmt(x.billedAt)], ["Lunas", fmt(x.paidAt || (x.source !== "preorder" ? x.createdAt : null)), t.successText]]
-            : [["Masuk Pesanan", fmt(x.createdAt)], ["Ditagih", fmt(x.billedAt)]];
         const tab44: React.CSSProperties = { flex: 1, minHeight: 44, borderRadius: 14, border: "none", background: t.divider, color: t.text, fontSize: 13.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", position: "relative" };
         return (
-          <div style={{ position: "fixed", inset: 0, zIndex: 85, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-            <style>{`@keyframes ganen-detail-naik{from{transform:translateY(100%)}to{transform:none}}`}</style>
-            <div onClick={tutup} style={{ position: "absolute", inset: 0, background: "rgba(42,40,32,.45)" }} />
-            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", padding: "10px 20px calc(28px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 12, animation: "ganen-detail-naik .3s cubic-bezier(.22,.8,.3,1)" }}>
-              <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 999, background: t.border, margin: "0 auto" }} />
-              <button onClick={tutup} aria-label="Tutup rincian" style={{ position: "absolute", top: 10, right: 16, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={22} /></button>
-
-              <div style={{ background: t.bg, borderRadius: 20, overflow: "hidden", marginTop: 18 }}>
-                <div style={{ background: t.divider, padding: "14px 20px 10px", textAlign: "center", display: "flex", flexDirection: "column", gap: 0 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: warnaStatus, lineHeight: 1.2 }}>{status}</div>
-                  <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.6px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: t.text, lineHeight: 1.1 }}>{x.customer.nama}</div>
-                  <div style={{ fontFamily: MONO, fontSize: 13.5, color: t.text2, lineHeight: 1.3 }}>{baris}</div>
-                </div>
-                <div style={{ position: "relative", height: 10, background: t.divider }}>
-                  <div style={{ position: "absolute", left: 14, right: 14, top: 9, borderTop: `1.5px dashed ${t.border}` }} />
-                  <span style={{ position: "absolute", top: 0, left: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
-                  <span style={{ position: "absolute", top: 0, right: -10, width: 20, height: 20, borderRadius: "50%", background: t.surface }} />
-                </div>
-                <div style={{ fontFamily: MONO, display: "flex", alignItems: "center", gap: 6, padding: "20px 20px 0", fontSize: 15, color: t.text2 }}>
-                  {pre ? <Utensils size={15} /> : <ShoppingCart size={15} />}{x.orderNo || (pre ? "Pre-order" : "Penjualan")}
-                </div>
-                <div style={{ fontFamily: MONO, padding: "16px 20px 0", display: "flex", flexDirection: "column", gap: 12, fontSize: 15 }}>
-                  {x.items.map((it, i) => (
-                    <div key={i}>
-                      <div className="flex justify-between" style={{ gap: 12 }}>
-                        <span>{toTitleCase(it.name)}{it.variant ? ` · ${it.variant}` : ""} ×{it.qty}</span>
-                        <span style={{ flex: "none" }}>{(it.price * it.qty).toLocaleString("id-ID")}</span>
-                      </div>
-                      {it.note && <div style={{ fontSize: 12.5, color: t.text2 }}>{it.note}</div>}
-                    </div>
-                  ))}
-                </div>
-                <div className="flex items-baseline justify-between" style={{ padding: "10px 20px 0" }}>
-                  <span style={{ fontSize: 14, color: t.text2 }}>Total</span>
-                  <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.5px", color: batal ? t.text2 : t.text, textDecoration: batal ? "line-through" : "none" }}>{rupiah(x.total)}</span>
-                </div>
-                <div style={{ margin: "10px 20px 0", borderTop: `1.5px dashed ${t.border}` }} />
-                <div style={{ display: "grid", gridTemplateColumns: kolom.length === 3 ? "1.25fr 1fr 1fr" : "1fr 1fr", gap: 8, padding: "14px 20px" }}>
-                  {kolom.map(([label, nilai, warna]) => (
-                    <div key={label}>
-                      <div style={{ fontSize: 13.5, color: t.text2 }}>{label}</div>
-                      <div style={{ fontSize: 13.5, fontWeight: warna ? 600 : 500, color: warna || t.text, marginTop: 2 }}>{nilai}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
+          <RincianTransaksi x={x} keterangan={baris} onClose={tutup}>
               {!x.paid && !batal && (
                 <>
                   <button onClick={() => { setDetailTx(null); markPaid(x); }} className="flex items-center justify-center"
@@ -1087,11 +1024,10 @@ export default function Tagihan({
               {batal && (
                 <div className="flex" style={{ gap: 8 }}>
                   <button onClick={() => { setDetailTx(null); pulihkan(x); }} style={tab44}><RotateCcw size={16} /> Pulihkan</button>
-                  <button onClick={() => { setDetailTx(null); setTrashConfirmTx(x); }} style={{ ...tab44, color: t.error }}><Trash2 size={16} /> Buang ke Tong Sampah</button>
+                  <button onClick={() => { setDetailTx(null); setTrashConfirmTx(x); }} style={{ ...tab44, color: t.error }}><Trash2 size={16} /> Buang</button>
                 </div>
               )}
-            </div>
-          </div>
+          </RincianTransaksi>
         );
       })()}
 
