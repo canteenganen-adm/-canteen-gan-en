@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, ShieldAlert, ShieldCheck, X } from "lucide-react";
-import { t, BAR_BAWAH } from "../../lib/theme";
+import { t } from "../../lib/theme";
 import { Lembar } from "./LembarKantin";
 import { hitungKesehatan, type Masalah, type Rincian } from "../../lib/kesehatan";
 import type { MenuItem, Transaction } from "../../types";
@@ -29,13 +29,12 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
   const semua = useMemo(() => hitungKesehatan(transactions, menus), [transactions, menus]);
   const dicek = (m: Masalah, r: Rincian) => ok.includes(kunciBaris(m, r)) || ok.includes(kunciMasalah(m));
   const simpan = (n: string[]) => { setOk(n); simpanOk(n); };
-  /* Kecentang tidak sengaja: bar Urungkan 6 detik (centang langsung tersimpan, tanpa tombol Simpan) */
-  const [urung, setUrung] = useState<{ dulu: string[]; n: number } | null>(null);
-  useEffect(() => { if (!urung) return; const id = setTimeout(() => setUrung(null), 6000); return () => clearTimeout(id); }, [urung]);
+  /* Kecentang tidak sengaja: ketuk lagi = lepas. Untuk "Centang semua", tombolnya berubah jadi "Batalkan" di tempat yang sama. Tanpa bar Urungkan dan tanpa Simpan (berlebihan). */
+  const [sebelumSemua, setSebelumSemua] = useState<string[] | null>(null);
   const ganti = (m: Masalah, r: Rincian) => {
     const k = kunciBaris(m, r);
-    if (!dicek(m, r)) { setUrung({ dulu: ok, n: 1 }); return simpan([...ok, k]); }
-    setUrung(null);
+    setSebelumSemua(null);
+    if (!dicek(m, r)) return simpan([...ok, k]);
     // centang lama untuk seluruh masalah: pecah dulu jadi per baris, lalu lepas yang ini
     const dasar = ok.includes(kunciMasalah(m)) ? [...ok.filter((x) => x !== kunciMasalah(m)), ...m.rincian.map((x) => kunciBaris(m, x))] : ok;
     simpan(dasar.filter((x) => x !== k));
@@ -46,7 +45,7 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
   const tutupGelembung = () => { setTutupTanda(belum); try { localStorage.setItem(KUNCI_GELEMBUNG, JSON.stringify(belum)); } catch { /* tanpa penyimpanan: muncul lagi, tidak masalah */ } };
   const gelembung = belum.some((k) => !tutupTanda.includes(k));
   const bukaLembar = () => {
-    tutupGelembung(); setLihatSelesai(false); setUrung(null); setPenuh([]); setRinci("");
+    tutupGelembung(); setLihatSelesai(false); setSebelumSemua(null); setPenuh([]); setRinci("");
     setSelesaiAwal(semua.flatMap((m) => m.rincian.filter((r) => dicek(m, r)).map((r) => kunciBaris(m, r)))); setBuka(true);
   };
   const jumlahSelesai = selesaiAwal.length;
@@ -97,17 +96,10 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
             })}
             <div className="flex items-center justify-between" style={{ gap: 12 }}>
               {jumlahSelesai > 0 ? <button style={teks} onClick={() => setLihatSelesai((x) => !x)}>{lihatSelesai ? "Sembunyikan yang selesai" : `${jumlahSelesai} selesai`}</button> : <span />}
-              {belumTampil.length > 1 && <button style={teks} onClick={() => { setUrung({ dulu: ok, n: belumTampil.length }); simpan([...ok, ...belumTampil]); }}>Centang semua</button>}
+              {sebelumSemua ? <button style={teks} onClick={() => { simpan(sebelumSemua); setSebelumSemua(null); }}>Batalkan</button>
+                : belumTampil.length > 1 && <button style={teks} onClick={() => { setSebelumSemua(ok); simpan([...ok, ...belumTampil]); }}>Centang semua</button>}
             </div>
           </div>
-          {urung && (
-            <div role="status" style={{ position: "sticky", bottom: 0, padding: "8px 20px 0" }}>
-              <div className="flex items-center" style={{ ...BAR_BAWAH, gap: 12, padding: "6px 6px 6px 20px" }}>
-                <span style={{ flex: 1, fontSize: 14.5, fontWeight: 600 }}>{urung.n} dicentang</span>
-                <button onClick={() => { simpan(urung.dulu); setUrung(null); }} style={{ minHeight: 44, padding: "0 18px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontFamily: "inherit", fontSize: 14.5, fontWeight: 700, cursor: "pointer" }}>Urungkan</button>
-              </div>
-            </div>
-          )}
         </Lembar>
       )}
     </>

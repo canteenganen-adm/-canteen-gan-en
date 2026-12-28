@@ -76,10 +76,11 @@ export default function Penjualan({
     try { localStorage.setItem(kunciTgl, JSON.stringify({ hari: todayIso, tgl })); } catch { /* abaikan */ }
   };
   const isBackdate = txDate !== todayIso;
-  /* Jam berjalan di kepala, seperti layar kasir (pemilik 28 Des: "penjualan hari ini tidak ada jamnya"); jam tiap transaksi tetap dari createdAt */
-  const bacaJam = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(11, 16).replace(":", ".");
-  const [jam, setJam] = useState(bacaJam);
-  useEffect(() => { const id = setInterval(() => setJam(bacaJam()), 5000); return () => clearInterval(id); }, []);
+  /* Uang Penjualan yang masuk hari ini, di bawah judul (pemilik 28 Des: "Des · Masuk Rp xxx", menggantikan jam berjalan) */
+  const masukHariIni = useMemo(() => transactions.reduce((n, x) => {
+    const tgl = x.serviceDate || new Date(new Date(x.createdAt).getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+    return x.source === "penjualan" && x.paid && !x.cancelledAt && !x.deletedAt && tgl === todayIso ? n + x.total : n;
+  }, 0), [transactions, todayIso]);
   const kunciTanya = `ganen_tanya_tgl_${todayIso}`;
   /* Sabtu/Minggu: tanya "Catat untuk Jumat?" BARU saat menu pertama diketuk, bukan saat tab dibuka (pemilik 26 Des: "kalau cuma lihat-lihat, tidak bisa keluar").
      Ditutup tanpa menjawab = tidak ada yang dicatat, dan ditanya lagi pada ketukan menu berikutnya. */
@@ -338,11 +339,11 @@ export default function Penjualan({
         {/* Judul + pil tanggal */}
         <div style={{ padding: "10px 20px 10px", flex: "none" }}>
           <div className="flex items-center justify-between" style={{ minHeight: 44 }}>
-            {/* Hari ini: tanggal dan jam redup + ikon kalender. Susulan: tanggalnya WAJIB terlihat (uang bisa masuk hari yang salah), kanan "Hari ini". */}
+            {/* Hari ini: tanggal dan uang masuk + ikon kalender. Susulan: tanggalnya WAJIB terlihat (uang bisa masuk hari yang salah), kanan "Hari ini". */}
             <div style={{ position: "relative", minWidth: 0 }}>
               <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>Penjualan</div>
               {isBackdate && <div className="flex items-center" style={{ gap: 3, marginTop: 1, fontSize: 14, fontWeight: 700, whiteSpace: "nowrap" }}>{tglPil} <ChevronDown size={16} strokeWidth={2.2} style={{ flex: "none" }} /></div>}
-              {!isBackdate && <div style={{ marginTop: 1, fontSize: 14, fontWeight: 500, color: t.text2, whiteSpace: "nowrap" }}>{tglPil} · {jam}</div>}
+              {!isBackdate && <div style={{ marginTop: 1, fontSize: 14, fontWeight: 500, color: t.text2, whiteSpace: "nowrap" }}>{tglPil} · Masuk <b style={{ fontWeight: 700, color: t.successText }}>{rupiah(masukHariIni)}</b></div>}
               {isBackdate && pilihTgl}
             </div>
             {!isBackdate && (
