@@ -5,9 +5,9 @@ export type Pembaruan = { tgl: string; butir: string[] };
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-28", butir: [
     "Kantin: tampilan baru. Uang bulan ini langsung terlihat di atas. Usap kartunya untuk melihat bulan lain (tiap bulan warnanya berbeda), atau ketuk nama bulannya.",
-    "Kantin: ada enam tampilan yang bisa dipilih. Ketuk ikon orang di kanan atas, lalu Tampilan.",
+    "Kantin: Catatan sekarang bergerak sendiri. Kejadian terbaru, misalnya pesanan masuk atau Lunas, langsung muncul. Ketuk untuk melihat semuanya.",
     "Kantin: Rincian berisi uang masuk per hari dan tombol unduh PDF dan Excel. Garpu artinya Pre-order, keranjang artinya Penjualan. Bulan yang belum selesai juga bisa diunduh.",
-    "Kantin: Kesehatan sekarang kotak besar di kiri. Pengingat unduh Excel dihapus.",
+    "Kantin: Pengingat unduh Excel dihapus.",
     "Kantin: Tong Sampah sekarang bernama Sampah, dan Edit Pesanan bernama Edit. Nama kantin dan nomor WA diubah lewat ikon orang di kanan atas.",
   ] },
   { tgl: "2026-12-27", butir: [

@@ -36,7 +36,7 @@ const tampil = (v: unknown): string => {
 
 type Nada = "baik" | "buruk" | "biasa";
 /** [jenis singkat, keterangan tambahan (boleh kosong), nada warna] */
-function ringkas(c: Catatan): [string, string, Nada] {
+export function ringkas(c: Catatan): [string, string, Nada] {
   const s = c.sesudah ?? {};
   const b = c.sebelum ?? {};
   if (c.tabel === "login") return [c.aksi === "keluar" ? "Keluar" : "Masuk", "", c.aksi === "keluar" ? "biasa" : "baik"];
@@ -71,7 +71,7 @@ const CHIP: { id: FilterCatatan; label: string }[] = [
 ];
 
 const hariWib = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
-const jamMenit = (iso: string) => { const d = new Date(new Date(iso).getTime() + 7 * 3_600_000); return `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
+export const jamMenit = (iso: string) => { const d = new Date(new Date(iso).getTime() + 7 * 3_600_000); return `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
 const jamDetik = (iso: string) => { const d = new Date(new Date(iso).getTime() + 7 * 3_600_000); return `${tglBulan(iso)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`; };
 const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const BLN_PENDEK = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
@@ -80,14 +80,14 @@ const judulHari = (h: string, hariIni: string) => {
   const teks = `${NAMA_HARI[d.getUTCDay()]} ${d.getUTCDate()} ${BLN_PENDEK[d.getUTCMonth()]}`;
   return h === hariIni ? `Hari ini · ${teks}` : teks;
 };
-const JENIS_PANJANG: Record<string, string> = {
+export const JENIS_PANJANG: Record<string, string> = {
   Pesan: "Pesanan masuk", Jual: "Penjualan dicatat", HAPUS: "Dihapus permanen", "Batal Lunas": "Lunas dibatalkan", Batal: "Dibatalkan",
   Sampah: "Ke Tong Sampah", Pulih: "Dipulihkan", Tagih: "Ditagih", Tanggal: "Tanggal diubah", Pembeli: "Data pembeli diubah",
   Isi: "Isi pesanan diubah", Harga: "Harga diubah", Ukuran: "Ukuran diubah", Nama: "Nama diubah", "Menu+": "Menu baru",
   Masuk: "Masuk aplikasi", Keluar: "Keluar aplikasi",
   Simpan: "Menu disimpan", Timpa: "Menu ditimpa", Stok: "Stok", Atur: "Pengaturan diubah", Kelas: "Kelas", Tetap: "Menu Tetap", Menu: "Menu diubah", Ubah: "Diubah", Lunas: "Lunas",
 };
-const WARNA: Record<Nada, string> = { baik: t.successText, buruk: t.error, biasa: t.text };
+export const WARNA: Record<Nada, string> = { baik: t.successText, buruk: t.error, biasa: t.text };
 
 export default function CatatanPerubahan({ onBack }: { onBack: () => void }) {
   const [filter, setFilter] = useState<FilterCatatan>("semua");

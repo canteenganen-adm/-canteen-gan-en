@@ -70,3 +70,10 @@ export async function fetchPesananLama(opts: { q: string; sebelumWaktu?: string 
   }));
   return { status: "ok", baris, habis: rows.length < UKURAN_HALAMAN, kursor: rows.length ? rows[rows.length - 1].created_at : batas };
 }
+
+/** Lima kejadian terakhir untuk Catatan hidup di tab Kantin. Hanya membaca. */
+export async function fetchCatatanTerbaru(): Promise<Catatan[]> {
+  const { data, error } = await supabase.from("catatan").select("*").order("id", { ascending: false }).limit(5);
+  if (error) throw error;
+  return (data ?? []) as Catatan[];
+}

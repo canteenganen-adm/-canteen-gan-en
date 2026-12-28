@@ -30,9 +30,9 @@ export default function KesehatanBaris({ transactions, menus }: { transactions: 
   return (
     <>
       <button onClick={() => setBuka(true)} aria-label={`Kesehatan, ${baik ? "semua baik" : `${perlu} perlu dicek`}`}
-        style={{ gridRow: "span 2", display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-start", padding: "15px 16px", border: "none", borderRadius: 20, background: KREM, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
-        {baik ? <ShieldCheck size={24} strokeWidth={1.9} /> : <TriangleAlert size={24} strokeWidth={1.9} />}
-        <span>
+        style={{ height: 72, minWidth: 0, display: "flex", alignItems: "center", gap: 11, padding: "0 14px", border: "none", borderRadius: 20, background: KREM, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
+        {baik ? <ShieldCheck size={21} strokeWidth={1.9} style={{ flex: "none" }} /> : <TriangleAlert size={21} strokeWidth={1.9} style={{ flex: "none" }} />}
+        <span style={{ minWidth: 0, whiteSpace: "nowrap" }}>
           <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Kesehatan</span>
           <span style={{ display: "block", fontSize: 13, fontWeight: 500, lineHeight: 1.35, color: baik ? t.text2 : t.warnText }}>{baik ? "Semua baik" : `${perlu} perlu dicek`}</span>
         </span>

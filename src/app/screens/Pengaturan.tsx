@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Store, Printer, MessageCircle, Info, X, Check, Plus, Trash2, Pencil,
   Search, Ellipsis, ChevronRight, ChevronDown, ChevronUp, Clock, GraduationCap, Landmark,
-  Link2, Copy, Share2, BookOpen, History, UserRound,
+  Link2, Copy, Share2, BookOpen, UserRound,
 } from "lucide-react";
 import CatatanPerubahan from "./CatatanPerubahan";
 import PilihNama from "../components/PilihNama";
@@ -13,8 +13,9 @@ import RailKategori from "../components/RailKategori";
 import AkunSheet from "../components/AkunSheet";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { fetchRingkasBulan, type RingkasBulan } from "../../lib/canteenApi";
-import KantinAtas, { bacaGaya, simpanGaya, KREM, OAT, BEIGE, type Ym } from "../components/KantinAtas";
-import { Lembar, PilihBulan, PilihGaya, RincianBulan } from "../components/LembarKantin";
+import KantinAtas, { OAT, BEIGE, type Ym } from "../components/KantinAtas";
+import CatatanHidup from "../components/CatatanHidup";
+import { Lembar, PilihBulan, RincianBulan } from "../components/LembarKantin";
 import { uid, rupiah, serviceDateLabel } from "../../lib/format";
 import { BERITA_KUNCI, rakitBerita, uraiBerita } from "../../lib/waTemplate";
 import { TINGKAT_LIST, NO_KELAS_TINGKAT } from "../../lib/constants";
@@ -100,10 +101,9 @@ export default function Pengaturan({
   const [tesCetak, setTesCetak] = useState(false);
   const [tagihanOpen, setTagihanOpen] = useState(false);
   const [panduanOpen, setPanduanOpen] = useState(false);
-  /* Uang per bulan (tab Kantin): bulan yang dilihat + bulan sebelumnya untuk persen; disimpan per bulan selama layar terbuka */
+  /* Uang per bulan (tab Kantin): bulan yang dilihat + bulan sebelumnya (terlihat saat kartu diusap); disimpan per bulan selama layar terbuka */
   const nowWib = new Date(Date.now() + 7 * 3_600_000);
   const kini: Ym = { y: nowWib.getUTCFullYear(), m: nowWib.getUTCMonth() };
-  const tglKini = nowWib.getUTCDate();
   const [ym, setYm] = useState<Ym>(kini);
   const [bulanData, setBulanData] = useState<Record<string, RingkasBulan>>({});
   const [bulanGagal, setBulanGagal] = useState(false);
@@ -118,8 +118,7 @@ export default function Pengaturan({
     return () => { batal = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ym.y, ym.m, cobaLagi]);
-  const [gaya, setGaya] = useState(bacaGaya);
-  const [lembar, setLembar] = useState<"bulan" | "rincian" | "gaya" | "akun" | null>(null);
+  const [lembar, setLembar] = useState<"bulan" | "rincian" | "akun" | null>(null);
 
   // --- Daftar Kelas state ---
   const [tingkatFilter, setTingkatFilter] = useState(KELAS_TINGKAT[0]);
@@ -785,18 +784,7 @@ export default function Pengaturan({
 
   /* ===== VIEW: Kantin (halaman utama: sapaan, uang per bulan, fitur) ===== */
   const dataIni = bulanData[kunciBln(ym)] ?? null;
-  /* Bulan berjalan dibandingkan dengan tanggal yang SAMA bulan lalu, bukan sebulan penuh */
-  const angkaDari = (a: Ym) => {
-    const d = bulanData[kunciBln(a)]; if (!d) return null;
-    const b: Ym = a.m === 0 ? { y: a.y - 1, m: 11 } : { y: a.y, m: a.m - 1 }, dl = bulanData[kunciBln(b)];
-    const berjalan = a.y === kini.y && a.m === kini.m;
-    const masukLalu = dl ? dl.hari.reduce((n, h) => n + (!berjalan || Number(h.tgl.slice(8)) <= tglKini ? h.po + h.pj : 0), 0) : 0;
-    return {
-      po: d.po, pj: d.pj, belum: d.belum,
-      persen: masukLalu > 0 ? Math.round(((d.po + d.pj - masukLalu) / masukLalu) * 100) : null,
-      dari: berjalan ? `1–${tglKini} ${BULAN_PANJANG[b.m]}` : BULAN_PANJANG[b.m],
-    };
-  };
+  const angkaDari = (a: Ym) => { const d = bulanData[kunciBln(a)]; return d ? { sudah: d.po + d.pj, belum: d.belum } : null; };
   const nama = namaUntukHeader();
   const ubin = (Ic: typeof Pencil, label: string, onClick: () => void) => (
     <button onClick={onClick} aria-label={label} className="flex items-center"
@@ -829,7 +817,7 @@ export default function Pengaturan({
           <button onClick={() => setLembar("akun")} aria-label="Akun" style={{ ...ikonPolos(t.text) }}><UserRound size={23} strokeWidth={1.9} /></button>
         </div>
 
-        <KantinAtas gaya={gaya} ym={ym} kini={kini} awal={AWAL_DATA} angkaDari={angkaDari} onYm={setYm} onPilihBulan={() => setLembar("bulan")} onRincian={() => setLembar("rincian")} />
+        <KantinAtas ym={ym} kini={kini} awal={AWAL_DATA} angkaDari={angkaDari} onYm={setYm} onPilihBulan={() => setLembar("bulan")} onRincian={() => setLembar("rincian")} />
         {bulanGagal && (
           <div className="flex items-center justify-between" style={{ padding: "2px 20px 6px", fontSize: 15, color: t.error }}>Gagal memuat. Periksa koneksi.
             <button onClick={() => setCobaLagi((n) => n + 1)} style={{ height: 44, padding: "0 14px", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 15, fontWeight: 700, color: t.text, cursor: "pointer" }}>Coba lagi</button>
@@ -837,12 +825,12 @@ export default function Pengaturan({
         )}
 
         <div style={{ padding: "18px 16px 0" }}>
-          {/* Fitur (urutan coretan pemilik 28 Des). Atas: Kesehatan (besar), Catatan, Panduan. Bawah: Edit, Waktu, Tagihan, Printer, Sampah. */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "68px 68px", gap: 12 }}>
+          {/* Fitur (urutan coretan pemilik 28 Des). Atas: Kesehatan, Panduan; tengah: Catatan hidup. Bawah: Edit, Waktu, Tagihan, Printer, Sampah. */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
             <KesehatanBaris transactions={transactions} menus={menus} />
-            {ubin(History, "Catatan", () => setCatatanOpen(true))}
             {ubin(BookOpen, "Panduan", () => setPanduanOpen(true))}
           </div>
+          <CatatanHidup onBuka={() => setCatatanOpen(true)} />
           <div style={{ display: "flex", background: OAT, borderRadius: 20, marginTop: 12, padding: "0 6px" }}>
             {kecil(Pencil, "Edit", () => { setEditPesananOpen(true); setSearchQ(""); setEditingTx(null); })}
             {kecil(Clock, "Waktu", () => { setWaktuAmbilOpen(true); setEditingPresetIdx(null); setNewPreset(""); })}
@@ -855,11 +843,9 @@ export default function Pengaturan({
 
       {lembar === "bulan" && <PilihBulan ym={ym} kini={kini} awal={AWAL_DATA} onPilih={setYm} onClose={() => setLembar(null)} />}
       {lembar === "rincian" && <RincianBulan ym={ym} data={dataIni} hariIni={nowWib.toISOString().slice(0, 10)} onClose={() => setLembar(null)} />}
-      {lembar === "gaya" && <PilihGaya gaya={gaya} onPilih={(g) => { setGaya(g); simpanGaya(g); }} onClose={() => setLembar(null)} />}
       {lembar === "akun" && (
         <Lembar judul="Akun" onClose={() => setLembar(null)}>
           <div style={{ display: "grid", gap: 8, padding: "0 16px" }}>
-            {barisAkun("Tampilan", gaya, () => setLembar("gaya"))}
             {barisAkun("Kantin", settings.namaKantin || "Nama dan nomor WA", () => { setLembar(null); setProfilOpen(true); })}
             {barisAkun(WAJIB_LOGIN ? "Masuk sebagai" : "Pengguna", nama || "belum dipilih", () => { setLembar(null); if (WAJIB_LOGIN) setAkunOpen(true); else setGantiNama(true); })}
           </div>
