@@ -456,13 +456,13 @@ export default function Tagihan({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, transactions, sourceFilter, q, dateFilter, pickDate, pickDateEnd, riwayatFilter, sortMode]);
 
-  // Total header tab Lunas: tanpa cari/filter = "Masuk bulan ini" (seluruh riwayat bisa ratusan juta dan membingungkan);
+  // Total header tab Lunas: tanpa cari/filter = "Des · Masuk" bulan ini, menurut tanggal PESAN (WIB) seperti kartu Kantin supaya angkanya sama (seluruh riwayat bisa ratusan juta dan membingungkan);
   // dengan cari/filter = jumlah Lunas dari hasil yang tampil.
   const lunasTanpaFilter = !q.trim() && dateFilter === "semua" && sourceFilter === "semua";
   const historyMasuk = useMemo(
     () => tab !== "riwayat" ? 0 : transactions
       .filter((x) => x.paid && !x.cancelledAt && bySource(x) && byDate(x) && matchQuery(x.customer.nama, x.customer.kelas, x.customer.wa)
-        && (!lunasTanpaFilter || opDate(x).startsWith(todayISO().slice(0, 7))))
+        && (!lunasTanpaFilter || new Date(new Date(x.createdAt).getTime() + 7 * 3_600_000).toISOString().startsWith(todayISO().slice(0, 7))))
       .reduce((s, x) => s + x.total, 0),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tab, transactions, sourceFilter, q, dateFilter, pickDate, pickDateEnd]
@@ -731,7 +731,7 @@ export default function Tagihan({
             <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>Transaksi</div>
             {/* Total sesuai tab: Utang (merah-jingga) / Masuk (hijau) / Dibatalkan */}
             <div style={{ fontSize: 14, fontWeight: 500, color: t.text2, marginTop: 1 }}>
-              {tab === "unpaid" ? "Utang" : tab === "riwayat" ? (lunasTanpaFilter ? "Masuk bulan ini" : "Masuk (Lunas)") : "Dibatalkan"}{" "}
+              {tab === "unpaid" ? "Utang" : tab === "riwayat" ? (lunasTanpaFilter ? `${["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][+todayISO().slice(5, 7) - 1]} · Masuk` : "Masuk") : "Dibatalkan"}{" "}
               <span style={{ fontWeight: 700, color: tab === "unpaid" ? t.warnText : tab === "riwayat" ? t.successText : t.text2 }}>
                 {rupiah(tab === "unpaid" ? grandTotal : tab === "riwayat" ? historyMasuk : batalTotal)}
               </span>
@@ -1143,7 +1143,7 @@ export default function Tagihan({
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setTrashConfirmTx(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
           <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
-            <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.01em", marginBottom: 6 }}>Pindahkan ke Tong Sampah?</div>
+            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em", marginBottom: 6 }}>Pindahkan ke Tong Sampah?</div>
             <div style={{ fontSize: 14.5, color: t.text2, lineHeight: 1.6 }}>
               Pesanan <b style={{ color: t.text }}>{trashConfirmTx.customer.nama}</b> akan disembunyikan dari semua halaman. Bisa dipulihkan di Kantin → Sampah dalam 30 hari.
             </div>

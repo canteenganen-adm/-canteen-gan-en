@@ -646,7 +646,7 @@ export default function MasterMenu({
           <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ padding: "16px 20px 12px", borderBottom: `1px solid ${t.divider}` }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 20, fontWeight: 800 }}>Stok {toTitleCase(stokFor.name)}</div>
+                <div style={{ fontSize: 17, fontWeight: 700 }}>Stok {toTitleCase(stokFor.name)}</div>
                 <div style={{ fontSize: 13.5, color: t.text2, marginTop: 2 }}>{serviceDateLabel(tanggal)}</div>
               </div>
               <TombolTutup onClick={() => setStokFor(null)} />
@@ -685,7 +685,7 @@ export default function MasterMenu({
         <div style={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setTujuanTgl(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
           <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", padding: "22px 20px 28px", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
-            <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.01em" }}>Menu belum disimpan</div>
+            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Menu belum disimpan</div>
             <div style={{ fontSize: 15.5, lineHeight: 1.55, color: t.text2, margin: "6px 0 18px" }}>
               Pilihan menu untuk {serviceDateLabel(tanggal)} belum disimpan. Mau diteruskan atau dibuang?
             </div>
@@ -710,7 +710,7 @@ export default function MasterMenu({
           <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", height: "86vh", display: "flex", flexDirection: "column", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ padding: "16px 20px 12px", borderBottom: `1px solid ${t.divider}` }}>
               <div>
-                <div style={{ fontSize: 20, fontWeight: 800 }}>Menu Tetap</div>
+                <div style={{ fontSize: 17, fontWeight: 700 }}>Menu Tetap</div>
                 <div style={{ fontSize: 13.5, color: t.text2, marginTop: 2 }}>{tetapMenus.length} menu ditandai. Cari nama untuk menambah menu lain.</div>
               </div>
               <TombolTutup onClick={() => setTetapSheet(false)} />
@@ -945,7 +945,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
               style={{ width: 44, height: 44, marginLeft: -11, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center", flex: "none" }}>
               <X size={22} />
             </button>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{isNew ? "Menu Baru" : "Edit Menu"}</div>
+            <div style={{ fontSize: 17, fontWeight: 700 }}>{isNew ? "Menu Baru" : "Edit Menu"}</div>
           </div>
           <div className="flex items-center gap-2">
             {/* Tombol "Batal" dihapus: X di kiri sudah melakukan hal yang sama */}

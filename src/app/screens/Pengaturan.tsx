@@ -381,7 +381,7 @@ export default function Pengaturan({
             <div onClick={() => setShowKelasSheet(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
             <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "70vh", overflowY: "auto", padding: 20 }}>
               <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.01em" }}>Pilih Kelas · {eTingkat}</div>
+                <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Pilih Kelas · {eTingkat}</div>
                 <TombolTutup onClick={() => setShowKelasSheet(false)} />
               </div>
               {eKelasOptions.length === 0 ? (
@@ -688,7 +688,7 @@ export default function Pengaturan({
           <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
             <div onClick={() => setHardDeleteConfirmId(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
             <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24 }}>
-              <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.01em", marginBottom: 6 }}>Hapus permanen?</div>
+              <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em", marginBottom: 6 }}>Hapus permanen?</div>
               <div style={{ fontSize: 15, color: t.text2 }}>Data ini tidak bisa dikembalikan.</div>
               <div className="flex gap-2" style={{ marginTop: 20 }}>
                 <button onClick={() => setHardDeleteConfirmId(null)}
@@ -799,7 +799,7 @@ export default function Pengaturan({
     <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
       <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 40px" }}>
         <div className="flex items-center justify-between" style={{ position: "relative", padding: "10px 20px 6px" }}>
-          <div className="flex items-center" style={{ minWidth: 0, gap: 8, minHeight: 44, fontSize: 20, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.35 }}>
+          <div className="flex items-center" style={{ minWidth: 0, gap: 8, minHeight: 44, fontSize: 22, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.35 }}>
             <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Halo{nama ? `, ${nama}` : ""}</span><Senyum />
           </div>
           <span className="flex items-center" style={{ flex: "none", marginRight: -9 }}>
@@ -848,7 +848,7 @@ export default function Pengaturan({
           <div onClick={() => setProfilOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
           <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.01em" }}>Profil Kantin</div>
+              <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Profil Kantin</div>
               <TombolTutup onClick={() => setProfilOpen(false)} />
             </div>
             <div style={{ fontSize: 13, fontWeight: 700, color: t.text2, marginBottom: 6 }}>Nama Kantin</div>
@@ -869,7 +869,7 @@ export default function Pengaturan({
           <div onClick={() => setPrinterOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
           <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.01em" }}>Printer</div>
+              <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Printer</div>
               <TombolTutup onClick={() => setPrinterOpen(false)} />
             </div>
             <div style={{ fontSize: 15, color: t.text2, marginBottom: 14, lineHeight: 1.45 }}>
