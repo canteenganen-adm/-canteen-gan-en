@@ -3,9 +3,10 @@ import { CalendarDays, ChevronDown, ChevronRight, Search, X } from "lucide-react
 import { rupiah } from "../../lib/format";
 import { t } from "../../lib/theme";
 import { bacaNamaCatatan } from "../../lib/siapa";
-import { fetchCatatan, fetchCatatanTerbaru, type Catatan, type FilterCatatan } from "../../lib/catatan";
+import { PEMBARUAN } from "../../lib/pembaruan";
+import { fetchCatatan, fetchCatatanTerbaru, fetchPesananLama, type Catatan, type FilterCatatan } from "../../lib/catatan";
 import RailKategori from "./RailKategori";
-import { JENIS_PANJANG, jamMenit, ringkas } from "../screens/CatatanPerubahan";
+import { JENIS_PANJANG, isiCatatan, jamDetik, jamMenit, ringkas } from "../../lib/bacaCatatan";
 import { Lembar } from "./LembarKantin";
 
 /* "Catatan" di tab Kantin (pemilik 28 Des, model STRUK dari delapan pilihan): tiga kejadian terbaru tercetak di kertas struk, yang baru keluar dari atas.
@@ -69,20 +70,24 @@ export default function CatatanHidup({ onBuka, onBayar }: { onBuka: () => void; 
   );
 }
 
-const SARING: { id: FilterCatatan; label: string }[] = [{ id: "semua", label: "Semua" }, { id: "pesanan", label: "Pesan" }, { id: "lunas", label: "Bayar" }, { id: "ubah", label: "Ubah" }, { id: "hapus", label: "Hapus" }, { id: "menu", label: "Menu" }];
+const SARING: { id: FilterCatatan; label: string }[] = [{ id: "semua", label: "Semua" }, { id: "pesanan", label: "Pesan" }, { id: "lunas", label: "Bayar" }, { id: "ubah", label: "Ubah" }, { id: "hapus", label: "Hapus" }, { id: "menu", label: "Menu" }, { id: "pengaturan", label: "Atur" }, { id: "masuk", label: "Masuk" }, { id: "pembaruan", label: "Fitur baru" }];
 const ORANG = ["Mama", "Papa", "Ching", "Pemesan"];
 /** Daftar bawaan HP, transparan di atas ikon atau pil (tidak perlu popup di atas popup). */
 const Daftar = ({ label, nilai, onPilih, isi }: { label: string; nilai: string; onPilih: (v: string) => void; isi: [string, string][] }) => (
   <select aria-label={label} value={nilai} onChange={(e) => onPilih(e.target.value)}>{isi.map(([v, a]) => <option key={v} value={v}>{a}</option>)}</select>
 );
 
-/** Popup Catatan: semua kejadian per hari, satu bar cari (kalender di dalamnya) + orang (lebar tetap) + rel jenis; yang dipilih tampil DI TEMPATNYA ("27 Des" menggantikan ikon kalender, "Papa" menggantikan "Siapa"), tanpa baris pil tambahan. Isi sebelum/sesudah = layar Catatan Perubahan (onLengkap). */
-export function SemuaCatatan({ onClose, onLengkap }: { onClose: () => void; onLengkap: () => void }) {
+/** Popup Catatan: semua kejadian per hari, satu bar cari (kalender di dalamnya) + orang (lebar tetap) + rel jenis; yang dipilih tampil DI TEMPATNYA ("27 Des" menggantikan ikon kalender, "Papa" menggantikan "Siapa"), tanpa baris pil tambahan. Ketuk satu kejadian = isi dulu → sekarang, tanggal, jam, dan HP-nya terbuka di tempat (layar Catatan Perubahan sudah dihapus, 28 Des). */
+export function SemuaCatatan({ onClose }: { onClose: () => void }) {
   const [baris, setBaris] = useState<Catatan[]>([]), [status, setStatus] = useState("memuat"), [habis, setHabis] = useState(true);
   const [jenis, setJenis] = useState<FilterCatatan>("semua"), [pilihHari, setPilihHari] = useState(""), [orang, setOrang] = useState(""), [q, setQ] = useState("");
-  const urutan = useRef(0);
+  const urutan = useRef(0), [buka, setBuka] = useState<number | null>(null);
+  /* Pesanan sebelum catatan aktif (4 Nov) dibaca dari tabel transaksi, hanya di "Pesan" sesudah catatannya habis */
+  const [lama, setLama] = useState<{ habis: boolean; kursor?: string }>({ habis: false });
   const muat = async (sebelumId?: number) => {
-    const ini = ++urutan.current; setStatus("memuat"); if (!sebelumId) setBaris([]);
+    const ini = ++urutan.current; if (!sebelumId) { setBaris([]); setLama({ habis: false }); setBuka(null); }
+    if (jenis === "pembaruan") { setHabis(true); setStatus("ok"); return; }
+    setStatus("memuat");
     const r = await fetchCatatan({ filter: jenis, q, sebelumId, hari: pilihHari || undefined, siapa: orang || undefined }).catch(() => null);
     if (ini !== urutan.current) return; // saringan sudah berganti
     if (r?.status !== "ok") { setStatus("galat"); return; }
@@ -92,7 +97,15 @@ export function SemuaCatatan({ onClose, onLengkap }: { onClose: () => void; onLe
   useEffect(() => { const id = setTimeout(() => void muat(), q ? 300 : 0); return () => clearTimeout(id); }, [jenis, pilihHari, orang, q]);
   const hari = [...new Set(baris.map((c) => hariWib(c.waktu)))];
   const daftarHari: [string, string][] = [["", "Semua hari"], ...Array.from({ length: 31 }, (_, n): [string, string] => { const h = hariWib(new Date(Date.now() - n * 86_400_000).toISOString()); return [h, n === 1 ? "Kemarin" : namaHari(h)]; })];
-  const lagi = () => void muat(baris[baris.length - 1]?.id);
+  const adaLama = habis && jenis === "pesanan" && !pilihHari && !orang && !lama.habis;
+  const lagi = async () => {
+    if (!adaLama || status === "galat") return muat(baris[baris.length - 1]?.id);
+    const ini = ++urutan.current; setStatus("memuat");
+    const r = await fetchPesananLama({ q, sebelumWaktu: lama.kursor }).catch(() => null);
+    if (ini !== urutan.current) return;
+    if (r?.status !== "ok") { setStatus("galat"); return; }
+    setBaris((x) => [...x, ...r.baris]); setLama({ habis: r.habis, kursor: r.kursor }); setStatus("ok");
+  };
   return (
     <Lembar judul="Catatan" onClose={onClose}>
       <div className="kantin-semua" style={{ color: t.text2, minHeight: "62dvh" }}>
@@ -106,12 +119,12 @@ export function SemuaCatatan({ onClose, onLengkap }: { onClose: () => void; onLe
           <span className="kantin-pilih" style={{ width: 104, justifyContent: "space-between" }}>{orang || "Siapa"}<ChevronDown size={15} strokeWidth={2.2} /><Daftar label="Pilih orang" nilai={orang} onPilih={setOrang} isi={[["", "Semua"], ...ORANG.map((o): [string, string] => [o, o])]} /></span>
         </div>
         <div style={{ margin: "8px -10px 0" }}><RailKategori<FilterCatatan> kecil pilihan={SARING} nilai={jenis} onPilih={setJenis} /></div>
-        {hari.map((h) => <section key={h}><h3>{namaHari(h)}</h3>{baris.filter((c) => hariWib(c.waktu) === h).map((c) => { const [kata, isi, titik, tulis] = baris1(c), oleh = bacaNamaCatatan(c.siapa), siapa = c.tabel === "login" || oleh === "Pemesan" ? "" : oleh; return <div key={c.id}><i style={{ background: titik }} /><span><b>{baca(c)[0]}</b><time>{jamMenit(c.waktu)}</time></span><p>{kata && <strong style={{ color: tulis }}>{kata}</strong>} {[isi, siapa].filter(Boolean).join(" · ")}</p></div>; })}</section>)}
+        {hari.map((h) => <section key={h}><h3>{namaHari(h)}</h3>{baris.filter((c) => hariWib(c.waktu) === h).map((c) => { const [kata, isi, titik, tulis] = baris1(c), oleh = bacaNamaCatatan(c.siapa), siapa = c.tabel === "login" || oleh === "Pemesan" ? "" : oleh; const on = buka === c.id; return <div key={c.id} role="button" tabIndex={0} aria-expanded={on} style={{ cursor: "pointer" }} onClick={() => setBuka(on ? null : c.id)}><i style={{ background: titik }} /><span><b>{baca(c)[0]}</b><time>{jamMenit(c.waktu)}</time></span><p>{kata && <strong style={{ color: tulis }}>{kata}</strong>} {[isi, siapa].filter(Boolean).join(" · ")}</p>{on && <div className="kantin-isi">{isiCatatan(c).map(([apa, dulu, kini]) => <p key={apa}>{apa}<br /><b>{dulu && dulu !== "kosong" ? `${dulu} → ` : ""}{kini}</b></p>)}<p>{jamDetik(c.waktu)}{c.hp ? ` · HP ${c.hp}` : ""}</p></div>}</div>; })}</section>)}
+        {jenis === "pembaruan" && PEMBARUAN.map((g) => <section key={g.tgl}><h3>{namaHari(g.tgl)}</h3>{g.butir.map((b) => <p key={b} style={{ padding: "7px 0", lineHeight: 1.5 }}>{b}</p>)}</section>)}
         {status === "memuat" && <p style={{ padding: "16px 0" }}>Memuat…</p>}
         {status === "galat" && <p role="alert" style={{ padding: "16px 0", color: t.error }}>Gagal memuat. Periksa koneksi.</p>}
-        {status === "ok" && !baris.length && <p style={{ padding: "16px 0" }}>Tidak ada catatan.</p>}
-        {(status === "galat" || (status === "ok" && !habis)) && <button className="kantin-pilih" style={{ margin: "10px auto 0", color: t.text }} onClick={lagi}>{status === "galat" ? "Coba lagi" : "Lebih lama"}</button>}
-        {status !== "memuat" && <button className="kantin-pilih" style={{ margin: "14px auto 0", background: "none" }} onClick={onLengkap}>Catatan lengkap</button>}
+        {status === "ok" && !baris.length && jenis !== "pembaruan" && <p style={{ padding: "16px 0" }}>Tidak ada catatan.</p>}
+        {(status === "galat" || (status === "ok" && (!habis || adaLama))) && <button className="kantin-pilih" style={{ margin: "10px auto 0", color: t.text }} onClick={() => void lagi()}>{status === "galat" ? "Coba lagi" : "Lebih lama"}</button>}
       </div>
     </Lembar>
   );

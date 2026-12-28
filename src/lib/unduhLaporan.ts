@@ -63,6 +63,13 @@ function perOrang(txs: Transaction[]) {
   return [...m.values()].sort((a, b) => a.nama.localeCompare(b.nama, "id"));
 }
 
+/** Isi Rincian di tab Kantin: angka yang SAMA dengan berkas PDF/Excel. tunai = Penjualan lunas tanpa nama. */
+export async function isiBulan(year: number, month: number) {
+  const txs = await fetchTransactionsMonth(year, month), orang = perOrang(txs), r = buildReport(txs);
+  return { orang, menu: r.menuList.map(([nama, m]) => ({ nama, qty: m.qty })), tunai: r.masuk - orang.reduce((n, o) => n + o.lunas, 0) };
+}
+export type IsiBulan = Awaited<ReturnType<typeof isiBulan>>;
+
 /* ---------- Bahan laporan: SATU sumber untuk layar, Excel, dan PDF ---------- */
 
 interface Banding { prevLabel: string; prevMasuk: number; berjalan: boolean }

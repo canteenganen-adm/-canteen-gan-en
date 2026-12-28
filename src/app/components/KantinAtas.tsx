@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, ShoppingCart, Utensils } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { rupiah } from "../../lib/format";
 import { t } from "../../lib/theme";
 import "./kantin.css";
@@ -19,10 +19,9 @@ const urut = (a: Ym) => a.y * 12 + a.m;
 const DIAM = "scale(.86)";
 
 /* Ikonnya sendiri yang berwarna, TANPA kotak/bingkai (pemilik 28 Des). Garpu = Pre-order, keranjang = Penjualan; keduanya emas. */
-export const IkonSumber = ({ po }: { po: boolean }) => { const Ic = po ? Utensils : ShoppingCart; return <Ic size={17} strokeWidth={2.3} color="#C28400" role="img" aria-label={po ? "Pre-order" : "Penjualan"} style={{ flex: "none" }} />; };
 
 /** Warna kartu satu bulan (bergilir); dipakai juga oleh kartu hari di Rincian. */
-export const warnaBulan = (a: Ym, kini: Ym) => WARNA_BULAN[(((urut(kini) - urut(a)) % 3) + 3) % 3];
+const warnaBulan = (a: Ym, kini: Ym) => WARNA_BULAN[(((urut(kini) - urut(a)) % 3) + 3) % 3];
 
 export default function KantinAtas({ koin, ym, kini, awal, angkaDari, onYm, onPilihBulan, onRincian }: {
   koin: number; ym: Ym; kini: Ym; awal: Ym; angkaDari: (a: Ym) => AngkaBulan | null; onYm: (a: Ym) => void; onPilihBulan: () => void; onRincian: () => void;

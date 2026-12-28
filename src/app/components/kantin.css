@@ -61,3 +61,7 @@
 @keyframes kantin-muncul{from{opacity:0;transform:scale(.6)}}
 
 @media(prefers-reduced-motion:reduce){.kantin-uang-baru,.kantin-cetak,.kantin-judul i,.kantin-gelembung{animation:none}}
+
+.kantin-isi{margin:8px 0 4px;padding:10px 14px;border-radius:16px;background:#FFFCF7;color:#5F5848;cursor:default}
+.kantin-semua section .kantin-isi p{padding:4px 0;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.kantin-isi b{font-weight:600;color:#2A2820}

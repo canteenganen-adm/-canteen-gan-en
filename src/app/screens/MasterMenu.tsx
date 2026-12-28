@@ -25,6 +25,7 @@ import type { MenuItem, Variant, PickupSchedule } from "../../types";
    ============================================================ */
 
 export type MenuView = "po" | "menu";
+const PERLU = "__perlu";
 
 /** "Rabu, 14 Oktober 2026" -> "Rabu, 14 Okt" (muat satu baris di HP, tanpa terpotong "…"). */
 const BULAN_PENDEK: Record<string, string> = { Januari: "Jan", Februari: "Feb", Maret: "Mar", April: "Apr", Mei: "Mei", Juni: "Jun", Juli: "Jul", Agustus: "Agu", September: "Sep", Oktober: "Okt", November: "Nov", Desember: "Des" };
@@ -463,7 +464,9 @@ export default function MasterMenu({
 
               {/* Kategori: gaya sama di semua layar dapur (RailKategori) */}
               <div style={{ marginTop: 10 }}>
-                <RailKategori kecil pilihan={categories.map((c) => ({ id: c, label: c }))} nilai={cat} onPilih={setCat} />
+                {/* "Perlu diatur N" = menu yang belum punya kelompok di halaman orang tua; hilang sendiri saat 0 (dulu banner kuning, ditolak) */}
+                <RailKategori kecil pilihan={[categories[0], ...(uncategorized.length ? [PERLU] : []), ...categories.slice(1)].map((c) => ({ id: c, label: c === PERLU ? `Perlu diatur ${uncategorized.length}` : c }))}
+                  nilai={showUncategorized && uncategorized.length ? PERLU : cat} onPilih={(c) => { setShowUncategorized(c === PERLU); if (c !== PERLU) setCat(c); }} />
               </div>
             </>
           )}
@@ -471,20 +474,6 @@ export default function MasterMenu({
 
         {/* List */}
         <div style={{ padding: "6px 16px 4px" }}>
-          {/* Banner item belum dikategorikan — hilang otomatis saat 0 */}
-          {view === "menu" && uncategorized.length > 0 && (
-            <button onClick={() => setShowUncategorized((v) => !v)}
-              className="flex items-center gap-2"
-              style={{ width: "100%", padding: "12px 14px", marginBottom: 12, borderRadius: 12, cursor: "pointer",
-                border: `1.5px solid ${showUncategorized ? t.primaryLine : "#FFE66D"}`, background: "#FFF4BF", color: t.amberText, fontWeight: 700, fontSize: 14 }}>
-              <Tag size={16} />
-              <span style={{ flex: 1, textAlign: "left" }}>
-                {showUncategorized
-                  ? "← Kembali ke semua menu"
-                  : `${uncategorized.length} item belum dikategorikan untuk halaman ortu`}
-              </span>
-            </button>
-          )}
           {view === "po" ? (
             <>
               {/* Selector tanggal — default: tanggal sesi PO berikutnya.

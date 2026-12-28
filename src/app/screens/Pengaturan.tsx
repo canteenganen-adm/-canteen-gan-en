@@ -4,7 +4,6 @@ import {
   Search, Ellipsis, ChevronRight, ChevronDown, ChevronUp, Clock, GraduationCap, Landmark,
   Link2, Copy, Share2, BookOpen, UserRound,
 } from "lucide-react";
-import CatatanPerubahan from "./CatatanPerubahan";
 import PilihNama from "../components/PilihNama";
 import { namaUntukHeader } from "../../lib/siapa";
 import { WAJIB_LOGIN } from "../../lib/auth";
@@ -13,7 +12,7 @@ import RailKategori from "../components/RailKategori";
 import AkunSheet from "../components/AkunSheet";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { fetchRingkasBulan, type RingkasBulan } from "../../lib/canteenApi";
-import KantinAtas, { warnaBulan, type Ym } from "../components/KantinAtas";
+import KantinAtas, { type Ym } from "../components/KantinAtas";
 import CatatanHidup, { SemuaCatatan } from "../components/CatatanHidup";
 import { Lembar, PilihBulan, RincianBulan } from "../components/LembarKantin";
 import { uid, rupiah, serviceDateLabel } from "../../lib/format";
@@ -137,7 +136,6 @@ export default function Pengaturan({
   const [expandedSchedules, setExpandedSchedules] = useState<Set<string>>(new Set());
   const [daftarKelasOpen, setDaftarKelasOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
-  const [catatanOpen, setCatatanOpen] = useState(false);
   const [gantiNama, setGantiNama] = useState(false);
   const [akunOpen, setAkunOpen] = useState(false);
   const [, segarNama] = useState(0);
@@ -624,7 +622,6 @@ export default function Pengaturan({
   }
 
   /* ===== VIEW: Catatan Perubahan ===== */
-  if (catatanOpen) return <CatatanPerubahan onBack={() => setCatatanOpen(false)} />;
 
   /* ===== VIEW: Tong Sampah ===== */
   if (trashOpen) {
@@ -827,8 +824,8 @@ export default function Pengaturan({
       </div>
 
       {lembar === "bulan" && <PilihBulan ym={ym} kini={kini} awal={AWAL_DATA} onPilih={setYm} onClose={() => setLembar(null)} />}
-      {lembar === "rincian" && <RincianBulan ym={ym} warna={warnaBulan(ym, kini)} data={dataIni} hariIni={nowWib.toISOString().slice(0, 10)} onClose={() => setLembar(null)} />}
-      {lembar === "catatan" && <SemuaCatatan onClose={() => setLembar(null)} onLengkap={() => { setLembar(null); setCatatanOpen(true); }} />}
+      {lembar === "rincian" && <RincianBulan ym={ym} kini={kini} awal={AWAL_DATA} data={dataIni} lalu={bulanData[kunciBln(lalu)] ?? null} onYm={setYm} onClose={() => setLembar(null)} />}
+      {lembar === "catatan" && <SemuaCatatan onClose={() => setLembar(null)} />}
       {lembar === "akun" && (
         <Lembar judul="Akun" onClose={() => setLembar(null)}>
           <div className="kantin-daftar">

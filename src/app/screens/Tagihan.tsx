@@ -12,6 +12,7 @@ import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjal
 import RailGeser from "../components/RailGeser";
 import PaperTabs from "../components/PaperTabs";
 import TagihSatuSatu from "../components/TagihSatuSatu";
+import LunaskanTanggal from "../components/LunaskanTanggal";
 import RincianTransaksi from "../components/RincianTransaksi";
 import RailAbjad from "../components/RailAbjad";
 import IkonDitagih from "../components/IkonDitagih";
@@ -502,13 +503,8 @@ export default function Tagihan({
      dicatat kapan) + tombol Ubah Tanggal Layanan. detailTx menyimpan SNAPSHOT
      objek transaksi, jadi reload realtime tidak menutup picker (fix iOS). */
   const [detailTx, setDetailTx] = useState<Transaction | null>(null);
-  const [confirmLunas, setConfirmLunas] = useState<{ customer: Transaction["customer"]; txs: Transaction[]; total: number; sebagian?: boolean; minggu?: number } | null>(null);
-  /** Tanggal (transaksi) yang dicentang untuk Lunas sebagian — satu ketukan melunaskan semua yang dicentang. */
-  const [pilihTx, setPilihTx] = useState<Set<string>>(new Set());
-  /** Lembar "Lunaskan N minggu": minggu yang dilepas centangnya (awalnya semua tercentang). */
-  const [mingguLepas, setMingguLepas] = useState<Set<string>>(new Set());
-  useEffect(() => { setMingguLepas(new Set()); }, [confirmLunas]);
-  const togglePilihTx = (id: string) => setPilihTx((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  /** Lembar "tanggal mana yang lunas" (LunaskanTanggal) */
+  const [confirmLunas, setConfirmLunas] = useState<{ nama: string; txs: Transaction[] } | null>(null);
   /** Anak satu nomor WhatsApp dikelompokkan (kakak-adik) supaya terlihat satu keluarga. */
   const bundelWa = (list: Grup[]) => {
     const bundel: Grup[][] = [];
@@ -627,14 +623,12 @@ export default function Tagihan({
   const kartuBelum = (g: Grup, ns = "", pool: Grup[] = groups, label?: string) => {
     const key = ns + groupKey(g.customer);
     const expanded = expandedGroups.has(key);
-    const terpilih = g.txs.filter((tx) => pilihTx.has(tx.id));
     /* Tagihan gabungan: tanggal anak ini yang ikut SATU pesan WhatsApp (cap waktu ditagih sama), termasuk dari minggu lain —
        dilunaskan sekali ketuk, tanpa pindah-pindah minggu. */
     const capTagih = g.txs.every((tx) => tx.billedAt) ? g.txs.reduce((m, tx) => (tx.billedAt! > m ? tx.billedAt! : m), "") : "";
     const semuaAnak = capTagih ? grupDariTx.get(g.txs[0].id) : undefined;
     const paket = semuaAnak ? semuaAnak.txs.filter((tx) => tx.billedAt === capTagih) : [];
     const lintas = paket.some((tx) => !g.txs.some((y) => y.id === tx.id));
-    const jmlMinggu = new Set(paket.map((tx) => mondayOf(opDate(tx)))).size;
     return (
       <div key={key} style={expanded
         ? { background: t.surface, boxShadow: "0 1px 3px rgba(60,48,20,.08)", borderRadius: 16, margin: "6px 0 12px", overflow: "hidden" }
@@ -659,7 +653,7 @@ export default function Tagihan({
         </button>
         );
         return expanded ? kepala : (
-          <GeserBaris bg={t.surface} sudahTagih={capTagih ? tglBulan(capTagih) : undefined} onTagih={() => shareWA(g, pool, label)} onBatal={() => cancelMany(g.txs)} onLunas={() => (lintas ? setConfirmLunas({ customer: g.customer, txs: paket, total: paket.reduce((n, x) => n + x.total, 0), sebagian: true, minggu: jmlMinggu }) : markPaidMany(g.txs))}>{kepala}</GeserBaris>
+          <GeserBaris bg={t.surface} sudahTagih={capTagih ? tglBulan(capTagih) : undefined} onTagih={() => shareWA(g, pool, label)} onBatal={() => cancelMany(g.txs)} onLunas={() => { const isi = lintas ? paket : g.txs; if (isi.length > 1) setConfirmLunas({ nama: g.customer.nama, txs: isi }); else markPaidMany(isi); }}>{kepala}</GeserBaris>
         );
         })()}
 
@@ -669,20 +663,13 @@ export default function Tagihan({
             transaksi apa" bukan cuma dead-tap. Tombol aksi pakai
             stopPropagation supaya tidak ikut membuka detail. */}
         {expanded && [...g.txs].sort((a, b) => opDate(a).localeCompare(opDate(b)) || a.createdAt.localeCompare(b.createdAt)).map((tx) => {
-          const dipilih = pilihTx.has(tx.id);
           const tglTx = fmtTxOp(tx).split(" · ")[0];
           return (
             <div key={tx.id} style={{ borderTop: `1px solid ${t.divider}` }}>
-            {/* Tanpa geser (pemilik 7 Nov): hanya centang Lunas atau ketuk baris untuk membuka struk rincian */}
-            <div className="flex items-center" style={{ background: tx.id === highlightedTxId ? "#FFF4BF" : dipilih ? t.successBg : t.surface }}>
-              <button onClick={() => togglePilihTx(tx.id)} role="checkbox" aria-checked={dipilih} aria-label={`Pilih ${tglTx}`}
-                style={{ flex: "none", width: 54, height: 60, padding: 0, border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
-                <span style={{ width: 28, height: 28, borderRadius: "50%", display: "grid", placeItems: "center", background: dipilih ? t.successBg : t.surface, border: `${dipilih ? 1.8 : 2}px solid ${dipilih ? t.success : t.borderStrong}`, color: t.successText }}>
-                  {dipilih && <Check size={16} strokeWidth={3} />}
-                </span>
-              </button>
+            {/* Tanpa geser dan tanpa centang (centang tanggal ada di LunaskanTanggal): ketuk baris = rincian */}
+            <div className="flex items-center" style={{ background: tx.id === highlightedTxId ? "#FFF4BF" : t.surface }}>
               <button onClick={() => setDetailTx(tx)} className="flex items-center"
-                style={{ flex: 1, minWidth: 0, gap: 10, minHeight: 60, padding: "0 16px 0 0", border: "none", background: "transparent", textAlign: "left", fontFamily: "inherit", cursor: "pointer" }}>
+                style={{ flex: 1, minWidth: 0, gap: 10, minHeight: 60, padding: "0 16px", border: "none", background: "transparent", textAlign: "left", fontFamily: "inherit", cursor: "pointer" }}>
                 <SourceTag source={tx.source} />
                 <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, whiteSpace: "nowrap" }}>
                   {tglTx}
@@ -697,16 +684,6 @@ export default function Tagihan({
           );
         })}
 
-        {/* Tagih dan Lunaskan (Semua / N minggu) PINDAH ke geser baris (usul pemilik 1 Nov: "kalau udah ada swipe, yang ini gausah").
-            Footer hanya muncul bila ada tanggal yang dicentang: bayar per hari tetap seperti biasa. */}
-        {expanded && terpilih.length > 0 && (
-          <div className="flex" style={{ padding: "12px 12px", borderTop: `1px solid ${t.divider}` }}>
-            <button onClick={() => setConfirmLunas({ customer: g.customer, txs: terpilih, total: terpilih.reduce((n, x) => n + x.total, 0), sebagian: true })}
-              style={{ flex: 1, minWidth: 0, padding: "0 12px", height: 48, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, cursor: "pointer", fontWeight: 800, fontSize: 15, whiteSpace: "nowrap" }}>
-              Lunaskan {terpilih.length} tanggal
-            </button>
-          </div>
-        )}
       </div>
     );
   };
@@ -990,12 +967,11 @@ export default function Tagihan({
         const HARI3 = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"], BLN3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
         const dd = new Date(opDate(x) + "T00:00:00");
         const tglPendek = isNaN(dd.getTime()) ? "" : `${HARI3[dd.getDay()]}, ${dd.getDate()} ${BLN3[dd.getMonth()]}`;
-        const ambil = x.waktuAmbil ? x.waktuAmbil.replace(/^istirahat\s*/i, "Ist. ").replace(/^pulang.*/i, "Pulang") : "";
-        const fakta = ([["Kelas", x.customer.kelas || x.customer.tingkat || ""], ["Tanggal", tglPendek], ["Ambil", ambil]] as [string, string][]).filter(([, v]) => v);
+        const keterangan = [x.customer.kelas || x.customer.tingkat || "", tglPendek, x.waktuAmbil || ""].filter(Boolean).join(" · ");
         const tutup = () => setDetailTx(null);
         const tab44: React.CSSProperties = { flex: 1, minHeight: 44, border: "none", padding: 0, background: "transparent", color: t.text, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", position: "relative" };
         return (
-          <RincianTransaksi x={x} fakta={fakta} onClose={tutup}>
+          <RincianTransaksi x={x} keterangan={keterangan} onClose={tutup}>
               {!x.paid && !batal && (
                 <>
                   <button onClick={() => { setDetailTx(null); markPaid(x); }} className="flex items-center justify-center"
@@ -1031,48 +1007,7 @@ export default function Tagihan({
         );
       })()}
 
-      {/* Lembar LUNASKAN N MINGGU (tagihan gabungan): satu baris per minggu, awalnya tercentang semua; lepas centang = tidak dilunaskan */}
-      {confirmLunas && (() => {
-        const per = new Map<string, Transaction[]>();
-        for (const tx of confirmLunas.txs) { const k = mondayOf(opDate(tx)); (per.get(k) || per.set(k, []).get(k)!).push(tx); }
-        const minggu = [...per.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-        const dipilih = minggu.filter(([k]) => !mingguLepas.has(k));
-        const txDipilih = dipilih.flatMap(([, v]) => v);
-        const total = txDipilih.reduce((s, x) => s + x.total, 0);
-        const tutup = () => setConfirmLunas(null);
-        return (
-          <div style={{ position: "fixed", inset: 0, zIndex: 85, display: "grid", placeItems: "center", padding: 20 }}>
-            <div onClick={tutup} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.4)" }} />
-            <div style={{ position: "relative", width: "100%", maxWidth: 360, background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: 18, padding: "16px 16px 16px", maxHeight: "90vh", overflowY: "auto" }}>
-              <div className="flex items-center justify-between" style={{ gap: 10 }}>
-                <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.01em" }}>{confirmLunas.customer.nama}</div>
-                <button onClick={tutup} aria-label="Batal lunaskan" style={{ width: 40, height: 40, borderRadius: 12, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center", flex: "none" }}><X size={20} /></button>
-              </div>
-              <div style={{ height: 1, background: t.divider, margin: "10px 0 2px" }} />
-              {minggu.map(([k, v], i) => {
-                const on = !mingguLepas.has(k);
-                const sub = v.reduce((s, x) => s + x.total, 0);
-                return (
-                  <button key={k} role="checkbox" aria-checked={on} onClick={() => setMingguLepas((p) => { const n = new Set(p); n.has(k) ? n.delete(k) : n.add(k); return n; })}
-                    className="flex items-center" style={{ width: "100%", gap: 12, padding: "12px 0", minHeight: 56, background: "transparent", border: "none", borderTop: i ? `1px solid ${t.divider}` : "none", textAlign: "left", cursor: "pointer", color: on ? t.text : t.text2 }}>
-                    <span style={{ width: 28, height: 28, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", background: on ? t.successBg : "transparent", border: on ? `1.8px solid ${t.success}` : `2px solid ${t.borderStrong}`, color: t.successText }}>{on && <Check size={16} strokeWidth={3} />}</span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{labelPekan(k)}</span>
-                      <span style={{ display: "block", fontSize: 13, color: t.text2 }}>{v.length} transaksi</span>
-                    </span>
-                    <span style={{ fontSize: 16, fontWeight: 600, flex: "none" }}>{rupiah(sub)}</span>
-                  </button>
-                );
-              })}
-              <button onClick={() => { if (!txDipilih.length) return; txDipilih.forEach(markPaid); setPilihTx((prev) => { const n = new Set(prev); txDipilih.forEach((x) => n.delete(x.id)); return n; }); tutup(); }}
-                style={{ width: "100%", height: 52, marginTop: 12, borderRadius: 14, border: "none", background: txDipilih.length ? t.primary : t.divider, color: txDipilih.length ? t.onPrimary : t.text2, fontWeight: 800, fontSize: 16, cursor: "pointer" }}>
-                {txDipilih.length ? `${dipilih.length > 1 ? `Lunaskan ${dipilih.length} minggu` : "Lunaskan"} · ${rupiah(total)}` : "Pilih minggu"}
-              </button>
-              <button onClick={tutup} style={{ width: "100%", height: 48, marginTop: 8, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text2, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>Batal</button>
-            </div>
-          </div>
-        );
-      })()}
+      {confirmLunas && <LunaskanTanggal nama={confirmLunas.nama} txs={confirmLunas.txs} onLunas={markPaidMany} onClose={() => setConfirmLunas(null)} />}
 
       {/* Konfirmasi pindah ke Tong Sampah */}
       {trashConfirmTx && (

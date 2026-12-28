@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { TombolTutup } from "./KepalaSub";
 import { rupiah } from "../../lib/format";
 import { t } from "../../lib/theme";
-import { BULAN, IkonSumber, type Ym } from "./KantinAtas";
+import { BULAN, type Ym } from "./KantinAtas";
 import type { RingkasBulan } from "../../lib/canteenApi";
+import type { IsiBulan } from "../../lib/unduhLaporan";
+import RailKategori from "./RailKategori";
 
 /* Lembar bawah milik tab Kantin: Pilih bulan, Rincian per hari. Latar OAT, kotak beige, terpilih kuning (pemilik 28 Des: "jangan putih"). */
 const HALUS = "rgba(110,88,40,.10)";
@@ -72,32 +74,22 @@ export function PilihBulan({ ym, kini, awal, onPilih, onClose }: { ym: Ym; kini:
   );
 }
 
-export function RincianBulan({ ym, warna, data, hariIni, onClose }: { ym: Ym; /** warna kartu bulannya */ warna: string; data: RingkasBulan | null; hariIni: string; onClose: () => void }) {
-  const rel = useRef<HTMLDivElement>(null);
-  const hari = data ? data.hari : [];
-  const [sibuk, setSibuk] = useState<"pdf" | "xlsx" | null>(null);
-  const [galat, setGalat] = useState(false);
-  /* Tiga kartu terlihat: tengah 50%, kiri dan kanan separuh (pemilik 28 Des). Ujungnya diisi kartu kosong supaya tetap tiga.
-     Mulai dari hari ini / hari terakhir; yang di tengah membesar dan kuning mengikuti jari. */
-  const mulaiDari = Math.max(0, hari.findIndex((h) => h.tgl === hariIni) < 0 ? hari.length - 1 : hari.findIndex((h) => h.tgl === hariIni));
-  const [tengah, setTengah] = useState(mulaiDari);
-  const kartuHari = () => [...(rel.current?.querySelectorAll<HTMLElement>("[data-hari]") ?? [])];
-  const bentuk = () => {
-    const el = rel.current; if (!el) return;
-    const c = el.scrollLeft + el.clientWidth / 2; let dekat = 0, min = Infinity;
-    kartuHari().forEach((k, i) => {
-      const d = Math.abs(k.offsetLeft + k.offsetWidth / 2 - c);
-      k.style.transform = `scale(${1 - 0.1 * Math.min(1, d / k.offsetWidth)})`;
-      if (d < min) { min = d; dekat = i; }
-    });
-    setTengah(dekat);
-  };
-  const keTengah = (i: number, halus: boolean) => {
-    const el = rel.current, k = kartuHari()[i]; if (!el || !k) return;
-    el.scrollTo({ left: k.offsetLeft + k.offsetWidth / 2 - el.clientWidth / 2, behavior: halus ? "smooth" : "auto" });
-  };
-  useLayoutEffect(() => { keTengah(mulaiDari, false); bentuk(); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+type Bagian = "hari" | "belum" | "sudah" | "menu";
+const BAGIAN: { id: Bagian; label: string }[] = [{ id: "hari", label: "Per hari" }, { id: "belum", label: "Belum" }, { id: "sudah", label: "Sudah" }, { id: "menu", label: "Terlaris" }];
+/** Rincian satu bulan, dibaca LANGSUNG di layar (pemilik 28 Des: "preview tanpa download"): per hari, siapa belum, siapa sudah, menu terlaris. Panah = pindah bulan. */
+export function RincianBulan({ ym, kini, awal, data, lalu, onYm, onClose }: { ym: Ym; kini: Ym; awal: Ym; data: RingkasBulan | null; /** bulan sebelumnya, untuk pembanding */ lalu: RingkasBulan | null; onYm: (a: Ym) => void; onClose: () => void }) {
+  const [bagian, setBagian] = useState<Bagian>("hari");
+  const [isi, setIsi] = useState<Record<string, IsiBulan>>({}), [gagal, setGagal] = useState(false), [coba, setCoba] = useState(0);
+  const [sibuk, setSibuk] = useState<"pdf" | "xlsx" | null>(null), [galat, setGalat] = useState(false);
+  const kunci = `${ym.y}-${ym.m}`, d = isi[kunci], perluIsi = bagian !== "hari";
+  /* Transaksi sebulan hanya diambil saat dibutuhkan (hemat kuota), sekali per bulan selama lembar terbuka */
+  useEffect(() => {
+    if (!perluIsi || d) return;
+    let batal = false; setGagal(false);
+    import("../../lib/unduhLaporan").then((m) => m.isiBulan(ym.y, ym.m)).then((x) => { if (!batal) setIsi((p) => ({ ...p, [kunci]: x })); }).catch(() => { if (!batal) setGagal(true); });
+    return () => { batal = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kunci, perluIsi, coba]);
   const unduh = async (jenis: "pdf" | "xlsx") => {
     if (sibuk) return;
     setSibuk(jenis); setGalat(false);
@@ -105,41 +97,73 @@ export function RincianBulan({ ym, warna, data, hariIni, onClose }: { ym: Ym; /*
     setSibuk(null);
   };
   const angka = (n: number) => rupiah(n).replace(/^Rp\s?/, "");
-  return (
-    <Lembar judul={`Rincian ${BULAN[ym.m]} ${ym.y}`} onClose={onClose}>
-      {!data ? <div style={{ padding: "44px 20px", textAlign: "center", fontSize: 16, color: t.text2 }}>Memuat…</div>
-        : !hari.length ? <div style={{ padding: "44px 20px", textAlign: "center", fontSize: 16, color: t.text2 }}>Belum ada uang masuk.</div>
-        : (
-          <>
-            <div ref={rel} onScroll={bentuk} role="group" aria-label="Uang masuk per hari" style={{ position: "relative", display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}>
-              {[null, ...hari, null].map((h, j) => {
-                const i = j - 1;
-                if (!h) return <div key={`kosong${j}`} aria-hidden style={{ flex: "none", width: j ? "25%" : "25%", padding: j ? "0 0 0 4px" : "0 4px 0 0", boxSizing: "border-box" }}></div>;
-                const [y, m, d] = h.tgl.split("-").map(Number);
-                return (
-                  <button key={h.tgl} data-hari onClick={() => keTengah(i, true)} style={{ flex: "none", width: "50%", scrollSnapAlign: "center", border: "none", background: "transparent", padding: "0 7px", fontFamily: "inherit", color: t.text, textAlign: "left", cursor: "pointer" }}>
-                    <div style={{ borderRadius: 22, padding: "18px 18px 17px", background: warna, opacity: i === tengah ? 1 : 0.5, transition: "opacity .2s" }}>
-                      <div style={{ fontSize: 13, fontWeight: 500, color: t.text2, whiteSpace: "nowrap" }}>{h.tgl === hariIni ? "Hari ini" : `${HARI[new Date(y, m - 1, d).getDay()]}, ${d} ${BULAN[m - 1].slice(0, 3)}`}</div>
-                      <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-.02em", lineHeight: 1.45, whiteSpace: "nowrap", marginBottom: 10 }}>{rupiah(h.po + h.pj)}</div>
-                      {([["Pre-order", h.po], ["Penjualan", h.pj]] as const).map(([a, n]) => <div key={a} className="flex items-center" style={{ gap: 8, fontSize: 13, fontWeight: 500, lineHeight: 1.85, minHeight: 27 }}><IkonSumber po={a === "Pre-order"} />{angka(n)}</div>)}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-      <div className="flex items-center" style={{ gap: 6, padding: "20px 20px 0" }}>
-        <span style={{ flex: 1, fontSize: 13, color: t.text2 }}>Simpan laporan</span>
-        {(["pdf", "xlsx"] as const).map((j) => (
-          <button key={j} onClick={() => unduh(j)} disabled={!!sibuk} aria-label={j === "pdf" ? "Unduh PDF" : "Unduh Excel"} className="flex items-center"
-            style={{ height: 44, border: "none", background: "transparent", fontFamily: "inherit", color: t.text, padding: 0, cursor: "pointer", opacity: sibuk && sibuk !== j ? 0.4 : 1 }}>
-            <span className="flex items-center" style={{ height: 34, gap: 7, padding: "0 13px", borderRadius: 18, background: HALUS, fontSize: 13, fontWeight: 600 }}><Download size={14} />{sibuk === j ? "Membuat…" : j === "pdf" ? "PDF" : "Excel"}</span>
-          </button>
-        ))}
+  const geser = (n: number): Ym => { const v = ym.y * 12 + ym.m + n; return { y: Math.floor(v / 12), m: v % 12 }; };
+  const no = (a: Ym) => a.y * 12 + a.m, bisaMundur = no(ym) > no(awal), bisaMaju = no(ym) < no(kini);
+  const panah = (bisa: boolean): React.CSSProperties => ({ width: 44, height: 44, border: "none", borderRadius: 22, background: HALUS, color: t.text, display: "grid", placeItems: "center", padding: 0, cursor: bisa ? "pointer" : "default", opacity: bisa ? 1 : 0.35 });
+  const baris = (k: string, kiri: string, kecil: string, kanan: string, warna?: string) => (
+    <div key={k} className="flex flex-col justify-center" style={{ minHeight: 56, padding: "10px 0", boxSizing: "border-box", lineHeight: 1.35, borderBottom: `1px solid ${t.divider}` }}>
+      <div className="flex justify-between" style={{ gap: 12, fontSize: 15.5 }}>
+        <span style={{ minWidth: 0, fontWeight: 600 }}>{kiri}</span><span style={{ flex: "none", fontWeight: 700, color: warna ?? t.text }}>{kanan}</span>
       </div>
-      {galat && <div role="alert" style={{ padding: "12px 20px 0", fontSize: 15, color: t.error }}>Gagal. Periksa koneksi lalu coba lagi.</div>}
+      {kecil && <div style={{ marginTop: 1, fontSize: 13.5, color: t.text2 }}>{kecil}</div>}
+    </div>
+  );
+  const info = (teks: string) => <div style={{ padding: "36px 0", textAlign: "center", fontSize: 15.5, color: t.text2 }}>{teks}</div>;
+  const daftar = () => {
+    if (bagian === "hari") {
+      if (!data) return info("Memuat…");
+      return data.hari.length ? [...data.hari].reverse().map((h) => { const [y, m, tg] = h.tgl.split("-").map(Number);
+        return baris(h.tgl, `${HARI[new Date(y, m - 1, tg).getDay()]}, ${tg} ${BULAN[m - 1].slice(0, 3)}`, [h.po && `Pre-order ${angka(h.po)}`, h.pj && `Penjualan ${angka(h.pj)}`].filter(Boolean).join(" · "), rupiah(h.po + h.pj)); }) : info("Belum ada uang masuk.");
+    }
+    if (!d) return gagal ? <div style={{ textAlign: "center" }}>{info("Gagal memuat. Periksa koneksi.")}<button onClick={() => setCoba((n) => n + 1)} style={{ ...kotak(true), minHeight: 46, padding: "0 22px" }}>Coba lagi</button></div> : info("Memuat…");
+    if (bagian === "menu") {
+      const maks = d.menu[0]?.qty || 1;
+      return d.menu.length ? d.menu.map((m, i) => (
+        <div key={m.nama} style={{ padding: "10px 0 12px" }}>
+          <div className="flex items-baseline" style={{ gap: 10, fontSize: 15.5, lineHeight: 1.35 }}>
+            <span style={{ flex: "none", minWidth: 20, color: t.text2 }}>{i + 1}</span><span style={{ flex: 1, minWidth: 0, fontWeight: 600 }}>{m.nama}</span><span style={{ flex: "none", fontWeight: 700 }}>{m.qty}</span>
+          </div>
+          <div aria-hidden style={{ height: 6, borderRadius: 3, margin: "7px 0 0 30px", background: t.divider }}><div style={{ height: 6, borderRadius: 3, width: `${Math.max(3, (m.qty / maks) * 100)}%`, background: t.primary }} /></div>
+        </div>
+      )) : info("Belum ada pesanan.");
+    }
+    const kol = bagian === "belum" ? "belum" : "lunas", orang = d.orang.filter((o) => o[kol] > 0).sort((a, b) => b[kol] - a[kol]);
+    if (!orang.length && !(bagian === "sudah" && d.tunai)) return info(bagian === "belum" ? "Semua sudah bayar." : "Belum ada yang bayar.");
+    return <>
+      <div style={{ padding: "8px 0 4px", fontSize: 14, color: t.text2 }}>{orang.length} orang · {rupiah(orang.reduce((n, o) => n + o[kol], bagian === "sudah" ? d.tunai : 0))}</div>
+      {orang.map((o) => baris(`${o.nama}|${o.kelas}`, o.nama, o.kelas.replace(/^(SD|SMP|SMA) (?=\d)/, ""), rupiah(o[kol]), bagian === "belum" ? t.error : t.successText))}
+      {bagian === "sudah" && d.tunai > 0 && baris("tunai", "Tunai tanpa nama", "", rupiah(d.tunai), t.successText)}
+    </>;
+  };
+  const sebelum = geser(-1);
+  return (
+    <Lembar judul="Rincian" onClose={onClose} kaki={
+      <>
+        <div className="flex items-center" style={{ gap: 8, paddingTop: 12 }}>
+          <span style={{ flex: 1, fontSize: 14, color: t.text2 }}>Simpan laporan</span>
+          {(["pdf", "xlsx"] as const).map((j) => (
+            <button key={j} onClick={() => unduh(j)} disabled={!!sibuk} aria-label={j === "pdf" ? "Unduh PDF" : "Unduh Excel"} className="flex items-center"
+              style={{ height: 44, gap: 7, padding: "0 15px", border: "none", borderRadius: 22, background: HALUS, fontFamily: "inherit", fontSize: 14, fontWeight: 600, color: t.text, cursor: "pointer", opacity: sibuk && sibuk !== j ? 0.4 : 1 }}>
+              <Download size={15} />{sibuk === j ? "Membuat…" : j === "pdf" ? "PDF" : "Excel"}
+            </button>
+          ))}
+        </div>
+        {galat && <div role="alert" style={{ paddingTop: 10, fontSize: 15, color: t.error }}>Gagal. Periksa koneksi lalu coba lagi.</div>}
+      </>
+    }>
+      <div style={{ padding: "0 20px", minHeight: "60dvh" }}>
+        <div className="flex items-center" style={{ gap: 8 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 15, color: t.text2 }}>{BULAN[ym.m]} {ym.y}</div>
+            <div aria-label="Uang masuk bulan ini" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.3, whiteSpace: "nowrap" }}>{data ? rupiah(data.po + data.pj) : "…"}</div>
+          </div>
+          <button aria-label="Bulan sebelumnya" disabled={!bisaMundur} onClick={() => onYm(geser(-1))} style={panah(bisaMundur)}><ChevronLeft size={21} /></button>
+          <button aria-label="Bulan berikutnya" disabled={!bisaMaju} onClick={() => onYm(geser(1))} style={panah(bisaMaju)}><ChevronRight size={21} /></button>
+        </div>
+        {bisaMundur && <div style={{ fontSize: 14, color: t.text2 }}>{BULAN[sebelum.m]} {lalu ? rupiah(lalu.po + lalu.pj) : "…"}</div>}
+        <div style={{ position: "sticky", top: 0, zIndex: 2, background: "#FAF6EE", margin: "10px -10px 0", paddingBottom: 4 }}><RailKategori<Bagian> kecil pilihan={BAGIAN} nilai={bagian} onPilih={setBagian} /></div>
+        {daftar()}
+      </div>
     </Lembar>
   );
 }
-
