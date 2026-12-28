@@ -8,7 +8,7 @@ import {
 import RailKategori from "../components/RailKategori";
 import RekapMasak from "../components/RekapMasak";
 import LembarCetakPO from "../components/LembarCetakPO";
-import { t, STRUK_MONO } from "../../lib/theme";
+import { t, STRUK_MONO, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { rupiah, itemsText, serviceDateLabel, nextSchoolDayISO, hhmm, autoClosedNow, wibTimeHHMM, wibTodayISO, reopenActiveNow, wibClock, toTitleCase } from "../../lib/format";
 import { tingkatColor } from "../../lib/constants";
 import type { Transaction, PickupSchedule } from "../../types";
@@ -658,8 +658,8 @@ function MergedOrderCard({ g, alt, onTap, isLate, packedLate, lateTime }: { g: M
           </span>
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25, overflowWrap: "break-word", textDecoration: g.allPacked ? "line-through" : "none", color: g.allPacked ? t.text2 : t.text }}>{g.nama}</div>
-          <div style={{ marginTop: 1, fontSize: 14.5, fontWeight: 500, color: t.text2, lineHeight: 1.4 }}>
+          <div style={{ ...NAMA_DAFTAR, overflowWrap: "break-word", textDecoration: g.allPacked ? "line-through" : "none", color: g.allPacked ? t.text2 : t.text }}>{g.nama}</div>
+          <div style={{ marginTop: 1, ...KET_DAFTAR, color: t.text2 }}>
             <b style={{ fontWeight: 700, color: g.allPacked ? t.text2 : t.text }}>{g.kelas || g.tingkat}</b> · {g.ambil}{g.ids.length > 1 ? ` · ${g.ids.length} pesanan` : ""}
           </div>
         </div>

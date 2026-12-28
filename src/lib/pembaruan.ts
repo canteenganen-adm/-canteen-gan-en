@@ -6,6 +6,7 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-28", butir: [
+    "Semua layar: ukuran dan bentuk huruf nama sekarang sama di Pre-order, Transaksi, dan Menu.",
     "Pre-order: di Rekap Masak, ketuk nama menu untuk lihat siapa yang pesan.",
     "Penjualan: uang yang masuk hari ini terlihat di bawah judul.",
     "Penjualan: lembar Pesanan menulis tanggal dan jam. Total dan Tunai selalu terlihat.",

@@ -5,7 +5,7 @@ import {
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import KotakPesan from "../components/KotakPesan";
 import { KapsulAnak, KartuTagihan } from "../components/KartuTagihan";
-import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
+import { t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
 import RailGeser from "../components/RailGeser";
@@ -32,7 +32,6 @@ const BLN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","
 /** Rincian transaksi (tanggal · item · harga) pakai font thermal/mono
  * seperti struk PO — kontras dengan Inter di kartu info anak,
  * supaya fokus tidak terbagi. */
-const MONO = "'Red Hat Mono', ui-monospace, 'Cascadia Mono', 'SF Mono', 'Roboto Mono', 'Courier New', monospace";
 /* Tepi zigzag struk thermal — dipakai popup rincian & konfirmasi Lunaskan */
 const ZIGZAG = "polygon(0 4px, 4% 0, 8% 4px, 12% 0, 16% 4px, 20% 0, 24% 4px, 28% 0, 32% 4px, 36% 0, 40% 4px, 44% 0, 48% 4px, 52% 0, 56% 4px, 60% 0, 64% 4px, 68% 0, 72% 4px, 76% 0, 80% 4px, 84% 0, 88% 4px, 92% 0, 96% 4px, 100% 0, 100% calc(100% - 4px), 96% 100%, 92% calc(100% - 4px), 88% 100%, 84% calc(100% - 4px), 80% 100%, 76% calc(100% - 4px), 72% 100%, 68% calc(100% - 4px), 64% 100%, 60% calc(100% - 4px), 56% 100%, 52% calc(100% - 4px), 48% 100%, 44% calc(100% - 4px), 40% 100%, 36% calc(100% - 4px), 32% 100%, 28% calc(100% - 4px), 24% 100%, 20% calc(100% - 4px), 16% 100%, 12% calc(100% - 4px), 8% 100%, 4% calc(100% - 4px), 0 100%)";
 /** Label transaksi memakai TANGGAL OPERASIONAL (Tanggal Layanan), bukan
@@ -522,7 +521,7 @@ export default function Tagihan({
   const dateTap = (tx: Transaction) => (
     <button onClick={() => setDetailTx(tx)}
       style={{ background: "transparent", border: "none", padding: "10px 4px", margin: "-10px -4px", cursor: "pointer", minHeight: 44, display: "inline-flex", alignItems: "center" }}>
-      <span style={{ fontSize: 11.5, fontWeight: 600, color: t.text2, fontFamily: MONO, borderBottom: `1.5px dashed ${t.border}`, paddingBottom: 1 }}>
+      <span style={{ fontSize: 13.5, fontWeight: 600, color: t.text2, borderBottom: `1.5px dashed ${t.border}`, paddingBottom: 1 }}>
         {fmtTxOp(tx).split(" · ")[0]}
       </span>
     </button>
@@ -639,8 +638,8 @@ export default function Tagihan({
         <button onClick={() => toggleGroup(key)} style={{ width: "100%", minHeight: 72, padding: expanded ? "14px 16px" : "12px 2px", background: "transparent", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
           <div className="flex items-center justify-between" style={{ gap: 10 }}>
             <div style={{ minWidth: 0, flex: 1, lineHeight: 1.35 }}>
-              <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.customer.nama}</div>
-              <div className="flex items-center" style={{ fontSize: 12.5, fontWeight: 400, color: t.text2, fontFamily: MONO, gap: 6, marginTop: 4 }}>
+              <div style={{ ...NAMA_DAFTAR, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.customer.nama}</div>
+              <div className="flex items-center" style={{ ...KET_DAFTAR, color: t.text2, gap: 6, marginTop: 1 }}>
                 <span>{g.customer.kelas || g.customer.tingkat}{expanded && g.customer.wa ? ` · ${g.customer.wa}` : ""}</span>
                 {g.txs.every((tx) => tx.billedAt) && <span aria-label="Sudah ditagih" title="Sudah ditagih" style={{ display: "grid", placeItems: "center", color: "#4A8FC4" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>}
               </div>
@@ -880,11 +879,8 @@ export default function Tagihan({
                     <div role="button" aria-expanded={buka} onClick={() => setBukaLunas((p) => ({ ...p, [kunciKartu]: !buka }))}
                       className="flex items-center justify-between" style={{ padding: "12px 0", minHeight: 72, gap: 10, cursor: "pointer" }}>
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25, color: t.text }}>{g.customer.nama?.trim() ? g.customer.nama : "Cash"}</div>
-                        <div style={{ marginTop: 4 }}>
-                          {(g.customer.kelas || g.customer.tingkat) && <span style={{ fontFamily: MONO, fontSize: 12.5, color: t.text2 }}>{g.customer.kelas || g.customer.tingkat}{" · "}</span>}
-                          <span style={{ fontSize: 12, color: t.textDis === "#B3AF9F" ? "#756B5D" : t.text2 }}>{g.txs.length} pesanan</span>
-                        </div>
+                        <div style={{ ...NAMA_DAFTAR, color: t.text }}>{g.customer.nama?.trim() ? g.customer.nama : "Cash"}</div>
+                        <div style={{ marginTop: 1, ...KET_DAFTAR, color: t.text2 }}>{[g.customer.kelas || g.customer.tingkat, `${g.txs.length} pesanan`].filter(Boolean).join(" · ")}</div>
                       </div>
                       <span style={{ fontSize: 15, fontWeight: 600, color: batalTab ? t.text2 : t.successText, flex: "none" }}>
                         {rupiah(batalTab ? g.txs.reduce((s2, tx) => s2 + tx.total, 0) : g.totalMasuk)}

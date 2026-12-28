@@ -4,7 +4,7 @@ import {
   Plus, Search, X, Utensils, ShoppingCart, Trash2,
   Check, Tag, Layers, Pencil, Users, Banknote, LayoutGrid, Settings, Calendar, Lock, RefreshCw, Pin, Package, ChevronDown, ListChecks } from "lucide-react";
 import RailKategori from "../components/RailKategori";
-import { t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH } from "../../lib/theme";
+import { t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { priceLabel, uid, serviceDateLabel, todayISO, toTitleCase } from "../../lib/format";
 import { KATEGORI_ORTU_LIST, KATEGORI_ORTU_ORDER, KATEGORI_ORTU_FALLBACK, AWAL_OPERASIONAL } from "../../lib/constants";
 import PaperTabs from "../components/PaperTabs";
@@ -815,10 +815,10 @@ function MenuCard({ m, onEdit, onToggle, stok, onStok }: {
       <div className="flex items-center justify-between" style={{ gap: 12 }}>
         <div style={{ minWidth: 0 }}>
           <div className="flex items-center gap-2">
-            <div style={{ fontSize: 15.5, fontWeight: 600, lineHeight: 1.35 }}>{toTitleCase(m.name)}</div>
+            <div style={{ ...NAMA_DAFTAR }}>{toTitleCase(m.name)}</div>
           </div>
           {/* Satu baris redup: kategori · harga (menu berukuran = rentang harga) */}
-          <div style={{ marginTop: 1, fontSize: 13.5, fontWeight: 500, color: t.text2, lineHeight: 1.4 }}>
+          <div style={{ marginTop: 1, ...KET_DAFTAR, color: t.text2 }}>
             {m.category} · {priceLabel(m)}
           </div>
         </div>

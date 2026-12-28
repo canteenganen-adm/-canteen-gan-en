@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { Lembar } from "../components/LembarKantin";
 import RailKategori from "../components/RailKategori";
-import { t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH } from "../../lib/theme";
+import { t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { rupiah, uid, nowLabel, todayISO, serviceDateLabel, toTitleCase } from "../../lib/format";
 import { TINGKAT_LIST, NO_KELAS_TINGKAT } from "../../lib/constants";
 import { isAkhirPekan, namaHari, labelHariTgl, hariKerjaSebelum } from "../../lib/pekan";
@@ -479,8 +479,8 @@ export default function Penjualan({
                   <button key={`${c.nama.toLowerCase()}|${c.kelas.toLowerCase()}`} onClick={() => pilihSaran(c)} className="flex items-center gap-3"
                     style={{ width: "100%", minHeight: 56, padding: "6px 12px", background: "transparent", border: "none", borderBottom: `1px solid ${t.bg}`, cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: t.text }}>
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: 15.5, fontWeight: 700, overflowWrap: "anywhere" }}>{c.nama}</span>
-                      <span style={{ display: "block", fontSize: 13, color: t.text2, fontFamily: STRUK_MONO }}>{c.kelas || c.tingkat || "—"}</span>
+                      <span style={{ display: "block", ...NAMA_DAFTAR, overflowWrap: "anywhere" }}>{c.nama}</span>
+                      <span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{c.kelas || c.tingkat || "—"}</span>
                     </span>
                     {c.utang > 0 && (
                       <span style={{ flex: "none", textAlign: "right", color: t.error, fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>

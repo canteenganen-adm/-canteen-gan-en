@@ -59,3 +59,7 @@ export const NAV_HEIGHT = 76;
 export const STRUK_MONO = "'Red Hat Mono', ui-monospace, 'Cascadia Mono', 'SF Mono', 'Roboto Mono', 'Courier New', monospace";
 
 /** Tepi zigzag ala struk thermal — dipakai semua popup bergaya struk. */
+
+/* Baris daftar di SEMUA layar (Pre-order, Utang, Lunas, Dibatalkan, Menu, saran nama): satu ukuran, satu huruf. Ubah di sini saja. */
+export const NAMA_DAFTAR = { fontSize: 16, fontWeight: 600, lineHeight: 1.35 } as const;
+export const KET_DAFTAR = { fontSize: 13.5, fontWeight: 500, lineHeight: 1.4 } as const;

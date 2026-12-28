@@ -4,7 +4,7 @@ import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import IkonDitagih from "./IkonDitagih";
 import KotakPesan from "./KotakPesan";
 import { KapsulAnak, KartuTagihan } from "./KartuTagihan";
-import { t, STRUK_MONO } from "../../lib/theme";
+import { t, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { tglBulan, rupiah } from "../../lib/format";
 import { mondayOf, isAkhirPekan, namaHari, labelPekan, sudahDitagih } from "../../lib/pekan";
 import type { Transaction } from "../../types";
@@ -296,8 +296,8 @@ export default function TagihSatuSatu({
                     <button key={idx} onClick={() => { if (modeTambah) { setExtras((a) => [...a, ...gsx.map((g) => ({ ...g, kunci: undefined }))]); setModeTambah(false); } else setI(idx); setDaftar(false); }} className="flex items-center justify-between"
                       style={{ width: "100%", minHeight: 58, padding: "6px 2px", gap: 10, background: "transparent", border: "none", borderBottom: `1px solid ${t.divider}`, textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: t.text }}>
                       <span style={{ minWidth: 0, lineHeight: 1.35 }}>
-                        <span style={{ display: "block", fontSize: 16.5, fontWeight: 600 }}>{gsx.map((g) => g.customer.nama).join(" + ")}</span>
-                        <span style={{ display: "block", fontSize: 12.5, fontWeight: 400, color: t.text2, fontFamily: STRUK_MONO }}>{gsx.map((g) => g.customer.kelas || g.customer.tingkat || "-").join(" + ")}</span>
+                        <span style={{ display: "block", ...NAMA_DAFTAR }}>{gsx.map((g) => g.customer.nama).join(" + ")}</span>
+                        <span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{gsx.map((g) => g.customer.kelas || g.customer.tingkat || "-").join(" + ")}</span>
                       </span>
                       <span className="flex items-center gap-2" style={{ flex: "none" }}>
                         <span style={{ fontSize: 16, fontWeight: 600 }}>{rupiah(gsx.reduce((s, g) => s + g.total, 0))}</span>
