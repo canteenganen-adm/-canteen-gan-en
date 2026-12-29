@@ -8,6 +8,15 @@ import "./kantin.css";
    Diam = satu kartu saja. Diusap = gerak widget iPhone: kartu mengikuti jari, kartu bulan lain membesar dari belakang.
    Tiap bulan punya warna sendiri (krem/beige/abu). Isi: Sudah dibayar dan Belum dibayar; Pre-order/Penjualan ada di Rincian. */
 
+
+/** Gambar mangkuk hangat di pojok kartu uang (pilihan pemilik 29 Des dari A taplak, B mangkuk, C garis harian). Hiasan saja, tidak boleh menyentuh angka. */
+const Mangkuk = () => (
+  <svg aria-hidden width="88" height="82" viewBox="0 0 138 128" fill="none" stroke="#C98A1B" strokeOpacity=".42" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", right: 20, bottom: 0, pointerEvents: "none" }}>
+    <path d="M8 62h112c0 32-22 52-56 52S8 94 8 62z" fill="#fff" fillOpacity=".45" />
+    <path d="M44 122h40M22 62c4-12 16-12 22-4 4-14 24-14 28 0 6-10 20-8 24 4M46 38c-8-9 8-14 0-24M66 34c-8-9 8-14 0-24M86 38c-8-9 8-14 0-24M100 60l26-34M108 62l28-30" />
+  </svg>
+);
+
 export const OAT = "#F1EBE0", BEIGE = "#E6DCC8", KREM = "#FBEFC0", ABU = "#E3DFD6";
 export const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const WARNA_BULAN = [KREM, BEIGE, ABU];
@@ -68,7 +77,7 @@ export default function KantinAtas({ koin, ym, kini, awal, angkaDari, onYm, onPi
   const tekan: React.CSSProperties = { border: "none", background: "transparent", fontFamily: "inherit", color: t.text, cursor: "pointer", padding: 0 };
   const kartu = (a: Ym) => {
     const d = angkaDari(a);
-    /* Susunan pilihan pemilik: bulan, angka besar, tiga baris pendek. TANPA gambar (toples, koin, teratai ditolak) dan tanpa kolom ("kepenuhan"). */
+    /* Susunan pilihan pemilik: bulan, angka besar, tiga baris pendek. Gambarnya hanya `Mangkuk` (toples, koin, teratai ditolak), tanpa kolom ("kepenuhan"). */
     const bulan = <button onClick={onPilihBulan} aria-label={`Pilih bulan, sekarang ${BULAN[a.m]} ${a.y}`} className="flex items-center"
       style={{ ...tekan, gap: 4, height: 44, margin: "-12px 0", fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>{BULAN[a.m]} {a.y}<ChevronDown size={16} strokeWidth={2.2} color={t.text2} /></button>;
     const angka = (n: number) => rupiah(n).replace(/^Rp\s?/, "");
@@ -86,6 +95,7 @@ export default function KantinAtas({ koin, ym, kini, awal, angkaDari, onYm, onPi
         <div style={{ position: "relative", pointerEvents: "none" }}>
           <div key={koin} aria-label="Uang masuk" className={koin ? "kantin-uang kantin-uang-baru" : "kantin-uang"}>{d ? rupiah(d.sudah) : "…"}</div>
           <div style={{ fontSize: 15.5, fontWeight: 500, lineHeight: "26px", color: t.text2, marginTop: 8 }}>{baris}</div>
+          <Mangkuk />
           <ChevronRight size={20} strokeWidth={2} color={t.text2} aria-hidden style={{ position: "absolute", right: -4, bottom: 3 }} />
         </div>
       </div>
