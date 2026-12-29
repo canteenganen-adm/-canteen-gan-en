@@ -10,7 +10,8 @@ import { ulangSorot } from "../components/PetunjukSorot";
 import KepalaSub, { TombolTutup } from "../components/KepalaSub";
 import RailKategori from "../components/RailKategori";
 import AkunSheet from "../components/AkunSheet";
-import { TINGGI_CARI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
+import { KET_DAFTAR, NAMA_DAFTAR, TINGGI_CARI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
+import { TEMPAT } from "../../lib/isiPetunjuk";
 import { fetchRingkasBulan, type RingkasBulan } from "../../lib/canteenApi";
 import KantinAtas, { type Ym } from "../components/KantinAtas";
 import CatatanHidup, { SemuaCatatan } from "../components/CatatanHidup";
@@ -99,7 +100,7 @@ export default function Pengaturan({
   const [printerOpen, setPrinterOpen] = useState(false);
   const [tesCetak, setTesCetak] = useState(false);
   const [tagihanOpen, setTagihanOpen] = useState(false);
-  const [panduanOpen, setPanduanOpen] = useState(false);
+  const [panduanOpen, setPanduanOpen] = useState(false), [pilihPanduan, setPilihPanduan] = useState(false);
   /* Uang per bulan (tab Kantin): bulan yang dilihat + bulan sebelumnya (terlihat saat kartu diusap); disimpan per bulan selama layar terbuka */
   const nowWib = new Date(Date.now() + 7 * 3_600_000);
   const kini: Ym = { y: nowWib.getUTCFullYear(), m: nowWib.getUTCMonth() };
@@ -775,12 +776,25 @@ export default function Pengaturan({
     );
   }
 
-  /* ===== VIEW: Panduan (panduan-kantin.html apa adanya, di dalam bingkai) ===== */
+  /* ===== VIEW: Panduan bacaan = isi yang SAMA dengan petunjuk di layar (lib/isiPetunjuk.ts), jadi tidak pernah ketinggalan zaman ===== */
   if (panduanOpen) {
     return (
-      <div style={{ background: t.bg, height: `calc(100dvh - ${NAV_HEIGHT}px)`, display: "flex", flexDirection: "column" }}>
+      <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
+        <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 60px" }}>
           <KepalaSub judul="Panduan" onBack={() => setPanduanOpen(false)} />
-        <iframe title="Panduan Kantin" src="/panduan-kantin.html" style={{ flex: 1, minHeight: 0, width: "100%", border: "none", background: t.bg }} />
+          <div style={{ padding: "0 20px" }}>
+            {TEMPAT.map((x) => (
+              <section key={x.id} style={{ marginBottom: 18 }}>
+                <h3 style={{ margin: "0 2px 8px", fontSize: 17, fontWeight: 700 }}>{x.judul}</h3>
+                <div style={{ background: t.surface, borderRadius: SUDUT.kartu, padding: "2px 18px" }}>
+                  {x.langkah.map((l, n) => (
+                    <div key={n} style={{ padding: "11px 0", borderTop: n ? `1px solid ${t.divider}` : "none", fontSize: 16, lineHeight: 1.45 }}><b style={{ fontWeight: 700 }}>{l.nama}</b><div style={{ color: t.text2 }}>{l.teks}</div></div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -831,10 +845,21 @@ export default function Pengaturan({
           <div className="kantin-daftar">
             {barisAkun(Store, "Kantin", settings.namaKantin || "Nama dan nomor WA", () => setProfilOpen(true))}
             {barisAkun(UserRound, WAJIB_LOGIN ? "Masuk sebagai" : "Pengguna", nama || "belum dipilih", () => { if (WAJIB_LOGIN) setAkunOpen(true); else setGantiNama(true); })}
-            {barisAkun(BookOpen, "Panduan", "", () => setPanduanOpen(true))}
             {barisAkun(Printer, "Printer", "", () => setPrinterOpen(true))}
-            {barisAkun(Lightbulb, "Petunjuk", "", () => { setLembar(null); ulangSorot(); })}
-            {barisAkun(Sparkles, "Fitur baru", "", () => setLembar("baru"))}
+            {barisAkun(BookOpen, "Panduan", "", () => setPilihPanduan(true))}
+            {barisAkun(Sparkles, "Pembaruan", "", () => setLembar("baru"))}
+          </div>
+        </Lembar>
+      )}
+      {pilihPanduan && (
+        <Lembar judul="Panduan" onClose={() => setPilihPanduan(false)}>
+          <div style={{ margin: "0 20px", background: t.surface, borderRadius: SUDUT.kartu, padding: "2px 18px" }}>
+            {([[Lightbulb, "Panduan langsung", "Tombolnya ditunjuk satu per satu di layar", () => ulangSorot()], [BookOpen, "Panduan bacaan", "Baca penjelasan semua tombol", () => setPanduanOpen(true)]] as [typeof Pencil, string, string, () => void][]).map(([Ic, a, b, jalan], n) => (
+              <button key={a} onClick={() => { setPilihPanduan(false); setLembar(null); jalan(); }} className="flex items-center"
+                style={{ width: "100%", minHeight: 68, gap: 16, padding: 0, border: "none", borderTop: n ? `1px solid ${t.divider}` : "none", background: "transparent", color: t.text, fontFamily: "inherit", textAlign: "left", cursor: "pointer" }}>
+                <Ic size={22} strokeWidth={1.8} style={{ flex: "none" }} /><span><span style={{ display: "block", ...NAMA_DAFTAR }}>{a}</span><span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{b}</span></span>
+              </button>
+            ))}
           </div>
         </Lembar>
       )}

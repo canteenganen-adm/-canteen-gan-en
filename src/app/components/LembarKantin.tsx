@@ -78,19 +78,21 @@ export function PilihBulan({ ym, kini, awal, onPilih, onClose }: { ym: Ym; kini:
 export const GERIGI = "conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%";
 export const PUTUS: React.CSSProperties = { borderTop: `1.5px dashed ${t.borderStrong}`, margin: "14px 0" };
 
+const BULAT: React.CSSProperties = { width: 36, height: 36, borderRadius: 12, background: HALUS, display: "grid", placeItems: "center" };
+
 type Baris = { k: string; nama: string; ket?: string; kanan: string; warna?: string };
 /** Satu baris ringkas; diketuk = daftar lengkapnya terbuka di tempat. */
 function Bagian({ judul, nilai, ket, warna, isi, garis }: { judul: string; nilai: string; ket?: string; warna?: string; isi: Baris[]; garis?: boolean }) {
   const [buka, setBuka] = useState(false), ada = isi.length > 0;
   return (
     <section aria-label={judul} style={{ borderTop: garis ? `1px solid ${t.divider}` : "none" }}>
-      <button onClick={() => setBuka(!buka)} disabled={!ada} aria-expanded={buka} className="flex items-center" style={{ width: "100%", minHeight: 60, gap: 10, padding: "6px 0", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 15.5, lineHeight: 1.35, color: t.text, textAlign: "left", cursor: ada ? "pointer" : "default" }}>
+      <button onClick={() => setBuka(!buka)} disabled={!ada} aria-expanded={buka} className="flex items-center" style={{ width: "100%", minHeight: 54, gap: 10, padding: "4px 0", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 16, lineHeight: 1.35, color: t.text, textAlign: "left", cursor: ada ? "pointer" : "default" }}>
         <span style={{ flex: "none", color: t.text2 }}>{judul}</span>
         <span style={{ flex: 1, minWidth: 0, textAlign: "right", fontWeight: 700, color: warna }}>{nilai}{ket && <span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{ket}</span>}</span>
         {ada && <ChevronRight size={18} color={t.text2} style={{ flex: "none", transform: buka ? "rotate(90deg)" : "none", transition: "transform .15s" }} />}
       </button>
       {buka && <div style={{ padding: "0 0 10px" }}>{isi.map((b) => (
-        <div key={b.k} className="flex items-center justify-between" style={{ gap: 14, minHeight: 38, fontSize: 15, lineHeight: 1.35 }}>
+        <div key={b.k} className="flex items-center justify-between" style={{ gap: 14, minHeight: 40, fontSize: 16, lineHeight: 1.35 }}>
           <span style={{ minWidth: 0 }}>{b.nama}{b.ket && <span style={{ color: t.text2 }}> {b.ket}</span>}</span><span style={{ flex: "none", fontWeight: 600, color: b.warna ?? t.text }}>{b.kanan}</span>
         </div>
       ))}</div>}
@@ -125,19 +127,20 @@ export function RincianBulan({ ym, kini, awal, data, onYm, onClose }: { ym: Ym; 
   const hari = (data?.hari ?? []).map((h) => ({ ...h, total: h.po + h.pj })).filter((h) => h.total > 0).sort((a, b) => a.tgl.localeCompare(b.tgl));
   return (
     <Lembar judul="Rincian" kepala={
-      <div className="flex items-center" style={{ height: 32, whiteSpace: "nowrap" }}>
-        <span style={{ marginRight: 6 }}>{BULAN[ym.m]} {ym.y}</span>
-        <button aria-label="Bulan sebelumnya" disabled={!bisaMundur} onClick={() => onYm(geser(-1))} style={panah(bisaMundur)}><ChevronLeft size={22} /></button>
-        <button aria-label="Bulan berikutnya" disabled={!bisaMaju} onClick={() => onYm(geser(1))} style={panah(bisaMaju)}><ChevronRight size={22} /></button>
+      /* Panah mengapit nama bulan; lebar tengah tetap, jadi panah tidak bergeser saat bulan berganti */
+      <div className="flex items-center" style={{ height: 40, marginLeft: -4, whiteSpace: "nowrap" }}>
+        <button aria-label="Bulan sebelumnya" disabled={!bisaMundur} onClick={() => onYm(geser(-1))} style={panah(bisaMundur)}><span style={BULAT}><ChevronLeft size={21} /></span></button>
+        <span style={{ minWidth: 148, textAlign: "center" }}>{BULAN[ym.m]} {ym.y}</span>
+        <button aria-label="Bulan berikutnya" disabled={!bisaMaju} onClick={() => onYm(geser(1))} style={panah(bisaMaju)}><span style={BULAT}><ChevronRight size={21} /></span></button>
       </div>
-    } onClose={onClose} kaki={
+    } sub={<span>{!d ? "…" : d.persen == null ? "Uang masuk per hari" : d.persen === 0 ? `Sama dengan ${d.banding}` : `${d.persen > 0 ? "Naik" : "Turun"} ${Math.abs(d.persen)}% dibanding ${d.banding}`}</span>} onClose={onClose} kaki={
       <>
         <div className="flex" style={{ gap: 10, paddingTop: 12 }}>
           {!pilihUnduh ? (
-            <button onClick={() => setPilihUnduh(true)} className="flex items-center justify-center" style={{ flex: 1, height: 48, gap: 8, border: "none", borderRadius: SUDUT.tombol, background: HALUS, fontFamily: "inherit", fontSize: 15.5, fontWeight: 600, color: t.text, cursor: "pointer" }}><Download size={17} />Unduh laporan</button>
+            <button onClick={() => setPilihUnduh(true)} className="flex items-center justify-center" style={{ flex: 1, height: 48, gap: 8, border: "none", borderRadius: SUDUT.tombol, background: HALUS, fontFamily: "inherit", fontSize: 16, fontWeight: 600, color: t.text, cursor: "pointer" }}><Download size={18} />Unduh laporan</button>
           ) : (["pdf", "xlsx"] as const).map((j) => (
             <button key={j} onClick={() => unduh(j)} disabled={!!sibuk} aria-label={j === "pdf" ? "Unduh PDF" : "Unduh Excel"}
-              style={{ flex: 1, height: 48, border: "none", borderRadius: SUDUT.tombol, background: t.primary, fontFamily: "inherit", fontSize: 15.5, fontWeight: 700, color: t.text, cursor: "pointer", opacity: sibuk && sibuk !== j ? 0.4 : 1 }}>
+              style={{ flex: 1, height: 48, border: "none", borderRadius: SUDUT.tombol, background: t.primary, fontFamily: "inherit", fontSize: 16, fontWeight: 700, color: t.text, cursor: "pointer", opacity: sibuk && sibuk !== j ? 0.4 : 1 }}>
               {sibuk === j ? "Membuat…" : j === "pdf" ? "PDF" : "Excel"}
             </button>
           ))}

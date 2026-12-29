@@ -496,7 +496,7 @@ export default function MasterMenu({
                       belum, atau dikira kosong itu bug. */}
                   {!isPast && menuHarianReady && snapLoaded && snapshot === null && (
                     <div style={{ padding: "10px 14px", borderRadius: 14, background: t.primaryLight, fontSize: 13.5, fontWeight: 500, color: t.text }}>
-                      Belum disimpan. Simpan di Buku Menu.
+                      {tetapMenus.length ? "Memakai Menu Tetap." : "Belum disimpan. Simpan di Buku Menu."}
                     </div>
                   )}
                 </div>
@@ -541,7 +541,7 @@ export default function MasterMenu({
                     };
                     const zigzag = "polygon(0 6px, 4% 0, 8% 6px, 12% 0, 16% 6px, 20% 0, 24% 6px, 28% 0, 32% 6px, 36% 0, 40% 6px, 44% 0, 48% 6px, 52% 0, 56% 6px, 60% 0, 64% 6px, 68% 0, 72% 6px, 76% 0, 80% 6px, 84% 0, 88% 6px, 92% 0, 96% 6px, 100% 0, 100% calc(100% - 6px), 96% 100%, 92% calc(100% - 6px), 88% 100%, 84% calc(100% - 6px), 80% 100%, 76% calc(100% - 6px), 72% 100%, 68% calc(100% - 6px), 64% 100%, 60% calc(100% - 6px), 56% 100%, 52% calc(100% - 6px), 48% 100%, 44% calc(100% - 6px), 40% 100%, 36% calc(100% - 6px), 32% 100%, 28% calc(100% - 6px), 24% 100%, 20% calc(100% - 6px), 16% 100%, 12% calc(100% - 6px), 8% 100%, 4% calc(100% - 6px), 0 100%)";
                     return (
-                      <div style={{ background: t.bg, margin: "0 6px", padding: "20px 18px 22px",
+                      <div style={{ background: t.bg, margin: 0, padding: "20px 20px 22px",
                         fontFamily: STRUK_MONO, fontSize: 13, fontWeight: 500, lineHeight: 1.7, color: t.text,
                         boxShadow: "0 3px 14px rgba(47,42,36,.12)", clipPath: zigzag }}>
                         {/* Kop: ikon garpu-sendok dalam bulatan krem (KETUK = segarkan pratinjau; pilihan pemilik 2 Nov, opsi D) + tanggal di bawahnya, keduanya di TENGAH (pemilik 29 Des: kanan kiri harus seimbang).
@@ -715,7 +715,7 @@ export default function MasterMenu({
                   return (
                     <button key={m.id} onClick={() => tandaiTetap([m.id], !on)} role="checkbox" aria-checked={on} className="flex items-center"
                       style={{ gap: 14, width: "100%", minHeight: 54, padding: "6px 0", border: "none", borderTop: i ? `1px solid ${t.divider}` : "none", background: "none", textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: t.text }}>
-                      <span aria-hidden style={{ flex: "none", width: 26, height: 26, boxSizing: "border-box", borderRadius: 13, display: "grid", placeItems: "center", border: `2px solid ${on ? t.primary : t.borderStrong}`, background: on ? t.primary : "transparent", color: t.onPrimary }}>{on && <Check size={15} strokeWidth={3.5} />}</span>
+                      <span aria-hidden style={{ flex: "none", width: 26, height: 26, boxSizing: "border-box", borderRadius: 13, display: "grid", placeItems: "center", border: `2px solid ${on ? t.bandAltLine : t.borderStrong}`, background: on ? t.bandAltLine : "transparent", color: t.text }}>{on && <Check size={15} strokeWidth={3.5} />}</span>
                       <span style={{ flex: 1, minWidth: 0, ...NAMA_DAFTAR }}>{toTitleCase(m.name)}</span>
                     </button>
                   );
@@ -760,13 +760,13 @@ export default function MasterMenu({
   );
 }
 
-/** Panci pratinjau (ketuk = segarkan). diam = tertutup; masak = tutup MELETUP naik-turun, uap naik; matang = letupan terakhir lalu tertutup lagi, uap dan isi hijau (sudah diperbarui). */
+/** Panci pratinjau (ketuk = segarkan). diam = tertutup; masak = tutup tetap menempel dan BERGOYANG kanan-kiri (pemilik 29 Des: tidak melayang), uap naik; matang = goyangan terakhir lalu diam, uap dan isi hijau (sudah diperbarui). */
 function Panci({ keadaan }: { keadaan: "diam" | "masak" | "matang" }) {
   const gerak = keadaan !== "diam";
   return (
     <svg width={30} height={35} viewBox="0 0 24 28" fill="none" stroke={t.text2} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ overflow: "visible" }}>
-      <style>{`@keyframes ganen-tutup-panci{0%,45%,100%{transform:none}20%{transform:translateY(-4.5px) rotate(-9deg)}70%{transform:translateY(-3.5px) rotate(9deg)}}
-@keyframes ganen-tutup-letup{0%,60%,100%{transform:none}28%{transform:translateY(-7px) rotate(6deg)}78%{transform:translateY(-1.5px)}}
+      <style>{`@keyframes ganen-tutup-panci{0%,50%,100%{transform:none}25%{transform:translateY(-.9px) rotate(-7deg)}75%{transform:translateY(-.9px) rotate(7deg)}}
+@keyframes ganen-tutup-letup{0%,50%,100%{transform:none}25%{transform:translateY(-.6px) rotate(-5deg)}75%{transform:translateY(-.3px) rotate(2.5deg)}}
 @keyframes ganen-uap-naik{0%{transform:translateY(3px);opacity:0}40%{opacity:1}100%{transform:translateY(-3px);opacity:0}}`}</style>
       <path d="M4 18v6a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6Z" fill={keadaan === "matang" ? t.successBg : t.primaryLight} style={{ transition: "fill .3s" }} />
       <path d="M2 18h20" />

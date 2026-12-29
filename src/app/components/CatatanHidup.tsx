@@ -70,7 +70,7 @@ export default function CatatanHidup({ onBuka, onBayar }: { onBuka: () => void; 
   );
 }
 
-const SARING: { id: FilterCatatan; label: string }[] = [{ id: "semua", label: "Semua" }, { id: "pesanan", label: "Pesan" }, { id: "lunas", label: "Bayar" }, { id: "ubah", label: "Ubah" }, { id: "hapus", label: "Hapus" }, { id: "menu", label: "Menu" }, { id: "pengaturan", label: "Atur" }, { id: "masuk", label: "Masuk" }, { id: "pembaruan", label: "Fitur baru" }];
+const SARING: { id: FilterCatatan; label: string }[] = [{ id: "semua", label: "Semua" }, { id: "pesanan", label: "Pesan" }, { id: "lunas", label: "Bayar" }, { id: "ubah", label: "Ubah" }, { id: "hapus", label: "Hapus" }, { id: "menu", label: "Menu" }, { id: "pengaturan", label: "Atur" }, { id: "masuk", label: "Masuk" }, { id: "pembaruan", label: "Pembaruan" }];
 const ORANG = ["Mama", "Papa", "Ching", "Pemesan"];
 /** Daftar bawaan HP, transparan di atas ikon atau pil (tidak perlu popup di atas popup). */
 const Daftar = ({ label, nilai, onPilih, isi }: { label: string; nilai: string; onPilih: (v: string) => void; isi: [string, string][] }) => (

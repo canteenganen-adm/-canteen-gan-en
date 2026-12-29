@@ -22,20 +22,20 @@ export default function KalenderUang({ y, m, hari, namaBulan }: { y: number; m: 
           const d = i + 1, u = uang.get(kunci(d)), on = !!u && u === h;
           return (
             <button key={d} disabled={!u} onClick={() => setPilih(kunci(d))} aria-pressed={on} aria-label={`${d} ${namaBulan}${u ? `, ${rupiah(u.total)}` : ""}`}
-              style={{ height: 46, padding: 0, border: "none", borderRadius: 12, background: on ? t.primary : "transparent", color: u ? t.text : t.textDis, fontFamily: "inherit", lineHeight: 1.2, cursor: u ? "pointer" : "default" }}>
+              style={{ height: 43, padding: 0, border: "none", borderRadius: 12, background: on ? t.primary : "transparent", color: u ? t.text : t.textDis, fontFamily: "inherit", lineHeight: 1.2, cursor: u ? "pointer" : "default" }}>
               <span style={{ display: "block", fontSize: 16, fontWeight: on ? 800 : 600 }}>{d}</span>
-              {u && <span style={{ display: "block", fontSize: 12, fontWeight: on ? 700 : 500, color: on ? t.text : t.text2 }}>{Math.round(u.total / 1000).toLocaleString("id-ID")}</span>}
+              {u && <span style={{ display: "block", fontSize: 13, fontWeight: on ? 700 : 500, color: on ? t.text : t.text2 }}>{Math.round(u.total / 1000).toLocaleString("id-ID")}</span>}
             </button>
           );
         })}
       </div>
       {h && (
-        <div aria-live="polite" className="flex items-center justify-between" style={{ margin: "8px 10px 0", padding: "11px 0 13px", borderTop: `1px solid ${t.divider}`, gap: 12, lineHeight: 1.35 }}>
+        <div aria-live="polite" className="flex items-center justify-between" style={{ margin: "6px 10px 0", padding: "9px 0 11px", borderTop: `1px solid ${t.divider}`, gap: 12, lineHeight: 1.35 }}>
           <span style={{ minWidth: 0 }}>
-            <span style={{ display: "block", fontSize: 15.5, fontWeight: 600 }}>{HARI[(new Date(`${h.tgl}T00:00:00`).getDay() + 6) % 7]}, {Number(h.tgl.slice(8))} {namaBulan}</span>
-            {h === ramai && <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: t.successText }}>Paling ramai</span>}
+            <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{HARI[(new Date(`${h.tgl}T00:00:00`).getDay() + 6) % 7]}, {Number(h.tgl.slice(8))} {namaBulan}</span>
+            {h === ramai && <span style={{ display: "block", fontSize: 13.5, fontWeight: 600, color: t.successText }}>Paling ramai</span>}
           </span>
-          <b style={{ flex: "none", fontSize: 20, fontWeight: 800, letterSpacing: "-.02em" }}>{rupiah(h.total)}</b>
+          <b style={{ flex: "none", fontSize: 16, fontWeight: 700 }}>{rupiah(h.total)}</b>
         </div>
       )}
     </div>

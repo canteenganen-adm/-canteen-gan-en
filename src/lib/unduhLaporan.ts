@@ -65,8 +65,8 @@ function perOrang(txs: Transaction[]) {
 
 /** Isi Rincian di tab Kantin: angka yang SAMA dengan berkas PDF/Excel. tunai = Penjualan lunas tanpa nama. */
 export async function isiBulan(year: number, month: number) {
-  const txs = await fetchTransactionsMonth(year, month), orang = perOrang(txs), r = buildReport(txs);
-  return { orang, menu: r.menuList.map(([nama, m]) => ({ nama, qty: m.qty })), tunai: r.masuk - orang.reduce((n, o) => n + o.lunas, 0) };
+  const { txs, banding } = await bahan(year, month), orang = perOrang(txs), r = buildReport(txs);
+  return { persen: banding && banding.prevMasuk > 0 ? Math.round(((r.masuk - banding.prevMasuk) / banding.prevMasuk) * 100) : null, banding: banding?.prevLabel ?? "", orang, menu: r.menuList.map(([nama, m]) => ({ nama, qty: m.qty })), tunai: r.masuk - orang.reduce((n, o) => n + o.lunas, 0) };
 }
 export type IsiBulan = Awaited<ReturnType<typeof isiBulan>>;
 
@@ -300,110 +300,83 @@ function buildUlasan(txs: Transaction[], urutAmbil: string[] = []) {
   };
 }
 
+/** PDF = SATU laporan lengkap yang padat dan santai (pemilik 29 Des: tanpa kalender, tidak terlalu bisnis, jangan boros halaman). Ringkasannya ada di layar Rincian. */
 async function unduhPdf(txs: Transaction[], year: number, month: number, banding: Banding | null) {
   const { jsPDF } = await import("jspdf");
-  const r = buildReport(txs);
-  const u = buildUlasan(txs);
-  const { hi, lo } = tinggiRendah(r);
+  const r = buildReport(txs), u = buildUlasan(txs), { hi } = tinggiRendah(r);
   const doc = new jsPDF({ unit: "mm", format: "a4" });
-  const M = 16, W = 210 - M * 2;
-  const GELAP: [number, number, number] = [42, 40, 32], REDUP: [number, number, number] = [95, 92, 77];
-  const HIJAU: [number, number, number] = [31, 122, 46], MERAH: [number, number, number] = [168, 47, 36];
-  const KUNING: [number, number, number] = [255, 230, 109], KHAKI: [number, number, number] = [214, 208, 176], MADU: [number, number, number] = [242, 181, 60];
-  const GARIS: [number, number, number] = [232, 224, 210];
-  const txt = (s: string, x: number, y: number, o?: { size?: number; bold?: boolean; color?: [number, number, number]; align?: "left" | "right" | "center" }) => {
-    doc.setFont("helvetica", o?.bold ? "bold" : "normal");
-    doc.setFontSize(o?.size ?? 10);
-    doc.setTextColor(...(o?.color ?? GELAP));
-    doc.text(s, x, y, { align: o?.align ?? "left" });
+  type Rgb = [number, number, number];
+  const M = 18, W = 210 - M * 2, SELA = 10, KOL = (W - SELA) / 2, BARIS = 6.3, BATAS = 277;
+  const GELAP: Rgb = [42, 40, 32], REDUP: Rgb = [95, 92, 77], MERAH: Rgb = [168, 47, 36], KUNING: Rgb = [255, 244, 191], GARIS: Rgb = [232, 224, 210];
+  const txt = (s: string, x: number, y: number, o: { size?: number; bold?: boolean; color?: Rgb; kanan?: boolean } = {}) => {
+    doc.setFont("helvetica", o.bold ? "bold" : "normal"); doc.setFontSize(o.size ?? 10); doc.setTextColor(...(o.color ?? GELAP));
+    doc.text(s, x, y, { align: o.kanan ? "right" : "left" });
   };
-  const judul = `${BULAN[month]} ${year}`;
-  const dibuat = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
-  const footer = (hal: number) => txt(`Canteen Gan En · dibuat ${dibuat} · hal. ${hal}`, M, 289, { size: 8, color: REDUP });
+  /** Nama panjang dipotong dengan "..." supaya tidak menabrak angka di kanannya. */
+  const muat = (s: string, lebar: number) => { doc.setFont("helvetica", "normal"); doc.setFontSize(10); if (doc.getTextWidth(s) <= lebar) return s; let n = s.length; while (n > 1 && doc.getTextWidth(s.slice(0, n) + "...") > lebar) n--; return s.slice(0, n).trimEnd() + "..."; };
 
-  /* Halaman 1 */
-  txt("Laporan Kantin Gan En", M, 22, { size: 18, bold: true });
-  txt(judul, M, 29, { size: 12, color: REDUP });
-  doc.setFillColor(...KUNING); doc.rect(M, 32, W, 1.4, "F");
+  txt("Laporan Kantin", M, 24, { size: 20, bold: true });
+  txt(`${BULAN[month]} ${year}`, M, 31, { size: 12, color: REDUP });
+  txt("Canteen Gan En", M + W, 24, { size: 11, bold: true, kanan: true });
 
-  const kotak = (x: number, w: number, label: string, nilai: string, warna: [number, number, number], sub: string) => {
-    doc.setDrawColor(...GARIS); doc.setLineWidth(0.4); doc.roundedRect(x, 38, w, 24, 3, 3, "S");
-    txt(label, x + 4, 45, { size: 9, color: REDUP });
-    txt(nilai, x + 4, 54, { size: 15, bold: true, color: warna });
-    txt(sub, x + 4, 59.5, { size: 8.5, color: REDUP });
-  };
-  kotak(M, (W - 4) / 2, "Masuk (Lunas)", rupiah(r.masuk), HIJAU, `${r.nMasuk} transaksi`);
-  kotak(M + (W + 4) / 2, (W - 4) / 2, "Belum Dibayar", rupiah(r.belum), r.belum > 0 ? MERAH : GELAP, `${r.nBelum} transaksi`);
-
-  let y = 70;
   const bandingTeks = teksBanding(r.masuk, banding);
-  if (bandingTeks) { txt(bandingTeks, M, y, { size: 10 }); y += 5.5; }
-  txt(`Dari Pre-order ${rupiah(r.masukPO)}  ·  Dari Penjualan ${rupiah(r.masukPJ)}  ·  Dibatalkan ${r.nBatal} (tidak dihitung)`, M, y, { size: 9, color: REDUP });
-  y += 5.5;
-  if (hi && lo) {
-    txt(`Tertinggi ${labelHari(hi[0])} ${rupiah(hi[1].masuk)}  ·  Terendah ${labelHari(lo[0])} ${rupiah(lo[1].masuk)}`, M, y, { size: 9, color: REDUP });
-    y += 5.5;
-  }
+  doc.setFillColor(...KUNING); doc.roundedRect(M, 37, W, 34, 4, 4, "F");
+  txt("Uang masuk", M + 7, 46, { size: 10, color: REDUP });
+  txt(rupiah(r.masuk), M + 7, 56, { size: 23, bold: true });
+  if (bandingTeks) txt(bandingTeks, M + 7, 64, { size: 9.5, color: REDUP });
+  ([["Pre-order", rupiah(r.masukPO), GELAP], ["Penjualan", rupiah(r.masukPJ), GELAP], ["Belum bayar", rupiah(r.belum), r.belum > 0 ? MERAH : GELAP]] as [string, string, Rgb][])
+    .forEach(([a, b, c], n) => { txt(a, M + W - 66, 48 + n * 8, { size: 10.5, color: REDUP }); txt(b, M + W - 7, 48 + n * 8, { size: 10.5, bold: true, color: c, kanan: true }); });
 
-  /* Grafik batang pemasukan per hari */
-  y += 5;
-  txt("Pemasukan per hari", M, y, { size: 12, bold: true });
-  y += 4;
-  const gTop = y, gH = 42, jumlahHari = new Date(year, month + 1, 0).getDate();
-  const harian = new Map(r.hari);
-  const maxMasuk = Math.max(1, ...r.hari.map(([, v]) => v.masuk));
-  const slot = W / jumlahHari;
-  for (let d = 1; d <= jumlahHari; d++) {
-    const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    const v = harian.get(key)?.masuk ?? 0;
-    const h = v > 0 ? Math.max(0.8, (v / maxMasuk) * gH) : 0.4;
-    doc.setFillColor(...(hi && hi[0] === key ? MADU : KHAKI));
-    doc.rect(M + (d - 1) * slot + 0.3, gTop + gH - h, slot - 0.6, h, "F");
-    if (d === 1 || d % 5 === 0 || d === jumlahHari) txt(String(d), M + (d - 0.5) * slot, gTop + gH + 4.5, { size: 7.5, color: REDUP, align: "center" });
-  }
-  y = gTop + gH + 12;
-
-  /* Menu teratas (omzet) */
-  txt("Menu teratas (berdasarkan omzet)", M, y, { size: 12, bold: true });
-  y += 6;
-  doc.setFillColor(...KUNING); doc.rect(M, y - 4.2, W, 6, "F");
-  txt("Menu", M + 2, y, { size: 9, bold: true }); txt("Terjual", M + W - 40, y, { size: 9, bold: true, align: "right" }); txt("Omzet", M + W - 2, y, { size: 9, bold: true, align: "right" });
-  y += 6;
-  menuOmzet(r).slice(0, 5).forEach(([k, v], i) => {
-    txt(`${i + 1}. ${k}`, M + 2, y, { size: 9.5 }); txt(String(v.qty), M + W - 40, y, { size: 9.5, align: "right" }); txt(rupiah(v.nilai), M + W - 2, y, { size: 9.5, align: "right" });
-    y += 5.8;
-  });
-
-  /* Per tingkat */
-  y += 5;
-  txt("Per tingkat (nilai pesanan)", M, y, { size: 12, bold: true });
-  y += 6;
-  u.tingkat.slice(0, 7).forEach(([k, v]) => {
-    txt(k, M + 2, y, { size: 9.5 }); txt(`${v.n} pesanan`, M + W - 40, y, { size: 9.5, align: "right" }); txt(rupiah(v.nilai), M + W - 2, y, { size: 9.5, align: "right" });
-    y += 5.8;
-  });
-  footer(1);
-
-  /* Halaman 2: tabel per hari (terbaru dulu) */
-  doc.addPage();
-  txt(`Pemasukan per hari · ${judul}`, M, 22, { size: 14, bold: true });
-  let ty = 32;
-  const kolom = (yy: number, a: string, b: string, c: string, d: string, bold = false) => {
-    txt(a, M + 2, yy, { size: 9.5, bold }); txt(b, M + 62, yy, { size: 9.5, bold, align: "right" }); txt(c, M + 112, yy, { size: 9.5, bold, align: "right" }); txt(d, M + W - 2, yy, { size: 9.5, bold, align: "right" });
+  /* Tiap kolom mengalir sendiri; penuh = lanjut di halaman berikutnya, kolom yang sama. */
+  type Titik = { hal: number; y: number };
+  const turun = (p: Titik, perlu = BARIS) => { if (p.y + perlu > BATAS) { p.hal++; p.y = 24; if (p.hal > doc.getNumberOfPages()) doc.addPage(); } doc.setPage(p.hal); };
+  const garis = (x: number, y: number) => { doc.setDrawColor(...GARIS); doc.setLineWidth(0.2); doc.line(x, y, x + KOL, y); };
+  const daftar = (p: Titik, x: number, judul: string, ket: string, isi: { kiri: string; tengah?: string; kanan: string; warna?: Rgb }[], kosong: string) => {
+    turun(p, BARIS * 4);
+    txt(judul, x, p.y, { size: 12.5, bold: true }); if (ket) txt(ket, x + KOL, p.y, { size: 9.5, color: REDUP, kanan: true });
+    p.y += 7;
+    if (!isi.length) { txt(kosong, x, p.y, { color: REDUP }); p.y += BARIS; }
+    for (const b of isi) {
+      turun(p);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+      txt(muat(b.kiri, KOL - 28 - (b.tengah ? doc.getTextWidth(b.tengah) : 0)), x, p.y); if (b.tengah) txt(b.tengah, x + KOL - 25, p.y, { color: REDUP, kanan: true });
+      txt(b.kanan, x + KOL, p.y, { bold: true, color: b.warna, kanan: true });
+      garis(x, p.y + 2); p.y += BARIS;
+    }
+    p.y += 7;
   };
-  doc.setFillColor(...KUNING); doc.rect(M, ty - 4.5, W, 6.5, "F");
-  kolom(ty, "Tanggal", "Transaksi", "Masuk (Lunas)", "Belum Dibayar", true);
-  ty += 7;
-  for (const [d, v] of [...r.hari].reverse()) {
-    if (ty > 278) { footer(2); doc.addPage(); ty = 22; }
-    kolom(ty, labelHari(d), String(v.n), rupiah(v.masuk), rupiah(v.belum));
-    doc.setDrawColor(...GARIS); doc.setLineWidth(0.2); doc.line(M, ty + 1.8, M + W, ty + 1.8);
-    ty += 6.2;
-  }
-  doc.setDrawColor(...GELAP); doc.setLineWidth(0.4); doc.line(M, ty - 3.2, M + W, ty - 3.2);
-  kolom(ty + 1, "Total", String(r.nMasuk + r.nBelum), rupiah(r.masuk), rupiah(r.belum), true);
-  footer(doc.getNumberOfPages());
 
+  /* Uang per hari: dua kolom berdampingan; hari paling ramai diberi kuning */
+  let y = 82;
+  txt("Uang per hari", M, y, { size: 12.5, bold: true });
+  if (hi) txt(`Paling ramai ${labelHari(hi[0])}`, M + W, y, { size: 9.5, color: REDUP, kanan: true });
+  y += 7;
+  const tengah = Math.ceil(r.hari.length / 2);
+  [r.hari.slice(0, tengah), r.hari.slice(tengah)].forEach((bagian, k) => {
+    if (!bagian.length) return;
+    const x = M + k * (KOL + SELA);
+    txt("Tanggal", x, y, { size: 9, color: REDUP }); txt("Masuk", x + KOL - 28, y, { size: 9, color: REDUP, kanan: true }); txt("Belum bayar", x + KOL, y, { size: 9, color: REDUP, kanan: true });
+    bagian.forEach(([d, v], n) => {
+      const yy = y + (n + 1) * BARIS;
+      if (hi && hi[0] === d) { doc.setFillColor(...KUNING); doc.rect(x - 2, yy - 4.3, KOL + 4, BARIS, "F"); }
+      txt(labelHari(d), x, yy); txt(rupiah(v.masuk), x + KOL - 28, yy, { bold: true, kanan: true }); txt(v.belum ? rupiah(v.belum) : "-", x + KOL, yy, { color: v.belum ? MERAH : REDUP, kanan: true });
+      garis(x, yy + 2);
+    });
+  });
+  y += (tengah + 1) * BARIS + 8;
+
+  const kiri: Titik = { hal: 1, y }, kanan: Titik = { hal: 1, y };
+  const utang = perOrang(txs).filter((o) => o.belum > 0).sort((a, b) => b.belum - a.belum);
+  daftar(kiri, M, "Paling laku", "10 teratas, x = porsi", r.menuList.slice(0, 10).map(([k, v]) => ({ kiri: k, tengah: `${v.qty}x`, kanan: rupiah(v.nilai) })), "Belum ada pesanan.");
+  daftar(kanan, M + KOL + SELA, "Belum bayar", utang.length ? `${utang.length} orang` : "", utang.map((o) => ({ kiri: o.nama, tengah: o.kelas.replace(/^(SD|SMP|SMA) (?=\d)/, ""), kanan: rupiah(o.belum), warna: MERAH })), "Semua sudah bayar.");
+  daftar(kiri, M, "Per tingkat", "", u.tingkat.map(([k, v]) => ({ kiri: k, tengah: `${v.n} pesanan`, kanan: rupiah(v.nilai) })), "-");
+
+  const dibuat = new Date(Date.now() + 7 * 3_600_000), jumlahHal = doc.getNumberOfPages();
+  for (let h = 1; h <= jumlahHal; h++) {
+    doc.setPage(h);
+    txt(`Dibuat ${dibuat.getUTCDate()} ${BULAN[dibuat.getUTCMonth()]} ${dibuat.getUTCFullYear()}${r.nBatal ? `. ${r.nBatal} pesanan dibatalkan tidak dihitung.` : ""}`, M, 288, { size: 8.5, color: REDUP });
+    txt(`Halaman ${h} dari ${jumlahHal}`, M + W, 288, { size: 8.5, color: REDUP, kanan: true });
+  }
   unduhBlob(doc.output("blob"), `Laporan Gan En ${BULAN[month]} ${year}.pdf`);
 }
 
