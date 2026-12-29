@@ -8,7 +8,7 @@ import {
 import RailKategori from "../components/RailKategori";
 import RekapMasak from "../components/RekapMasak";
 import LembarCetakPO from "../components/LembarCetakPO";
-import { SUDUT, t, STRUK_MONO, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { PIL_KEMBALI, SUDUT, t, STRUK_MONO, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { rupiah, itemsText, serviceDateLabel, nextSchoolDayISO, hhmm, autoClosedNow, wibTimeHHMM, wibTodayISO, reopenActiveNow, wibClock, toTitleCase } from "../../lib/format";
 import { tingkatColor } from "../../lib/constants";
 import type { Transaction, PickupSchedule } from "../../types";
@@ -399,7 +399,7 @@ export default function PreOrderAdmin({
               {/* Kembali SELALU di kanan atas saat melihat tanggal lain. TANPA panah dan TANPA tanggal: menabrak panah tanggal di kiri (pemilik 26 Des). */}
               <button onClick={() => setViewDate(serviceDate)} aria-label={"Kembali ke " + serviceDateLabel(serviceDate)}
                 style={{ minHeight: 44, padding: 0, background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
-                <span style={{ display: "block", padding: "7px 14px", borderRadius: 12, background: t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap" }}>{serviceDate === wibTodayISO() ? "Hari ini" : "Kembali"}</span>
+                <span style={PIL_KEMBALI}>{serviceDate === wibTodayISO() ? "Hari ini" : "Kembali"}</span>
               </button>
               {!tanggalLewat && (
               /* Saklar mati untuk tanggal lain: ketuk = konfirmasi pindah sesi ke tanggal ini (tidak langsung membuka). */

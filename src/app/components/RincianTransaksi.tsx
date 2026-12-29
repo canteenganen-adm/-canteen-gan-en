@@ -1,4 +1,5 @@
-import { ShoppingCart, Utensils } from "lucide-react";
+import { Utensils } from "lucide-react";
+import { IkonKeranjang } from "./IkonKeranjang";
 import { t } from "../../lib/theme";
 import { rupiah, tglBulan, toTitleCase } from "../../lib/format";
 import type { Transaction } from "../../types";
@@ -9,7 +10,7 @@ const jam = (iso?: string | null) => { if (!iso) return ""; const d = new Date(i
 /** Popup satu transaksi = STRUK (pilihan pemilik 28 Des, gabungan empat contoh): nama, keterangan, kode di atas; isi; total + cap; lalu Masuk, Ditagih, Lunas.
  * Tanpa garis kemajuan (ditolak). Tombol aksinya dikirim lewat children, di LUAR kertas. */
 export default function RincianTransaksi({ x, tanggal, onClose, children }: { x: Transaction; tanggal: string; onClose: () => void; children?: React.ReactNode }) {
-  const batal = !!x.cancelledAt, pre = x.source === "preorder", Ikon = pre ? Utensils : ShoppingCart, cap = batal ? "BATAL" : x.paid ? "LUNAS" : "", warnaCap = batal ? t.error : t.successText;
+  const batal = !!x.cancelledAt, pre = x.source === "preorder", Ikon = pre ? Utensils : IkonKeranjang, cap = batal ? "BATAL" : x.paid ? "LUNAS" : "", warnaCap = batal ? t.error : t.successText;
   const waktu = ([
     ["Masuk", jam(x.createdAt)],
     ["Ditagih", jam(x.billedAt)],

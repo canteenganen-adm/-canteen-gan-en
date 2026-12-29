@@ -1,10 +1,11 @@
 import { TombolTutup } from "../components/KepalaSub";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Plus, Search, X, Utensils, ShoppingCart, Trash2,
+  Plus, Search, X, Utensils, Trash2,
   Check, Tag, Layers, Pencil, Users, Banknote, LayoutGrid, Settings, Calendar, Lock, RefreshCw, Pin, Package, ChevronDown, ListChecks } from "lucide-react";
 import RailKategori from "../components/RailKategori";
-import { SUDUT, t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { IkonKeranjang } from "../components/IkonKeranjang";
+import { PIL_KEMBALI, SUDUT, t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { priceLabel, uid, serviceDateLabel, todayISO, toTitleCase } from "../../lib/format";
 import { KATEGORI_ORTU_LIST, KATEGORI_ORTU_ORDER, KATEGORI_ORTU_FALLBACK, AWAL_OPERASIONAL } from "../../lib/constants";
 import PaperTabs from "../components/PaperTabs";
@@ -399,8 +400,8 @@ export default function MasterMenu({
               <DerekTanggal nilai={tanggal} hariIni={todayISO()} awal={AWAL_OPERASIONAL} onPilih={setTanggal}
                 kanan={tanggal !== tanggalBawaan() ? (
                   <button onClick={() => setTanggal(tanggalBawaan())} aria-label="Kembali ke tanggal menu bawaan"
-                    style={{ flex: "none", height: 40, padding: "0 14px", borderRadius: 14, border: "none", background: t.primaryLight, color: t.text, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 700, whiteSpace: "nowrap" }}>
-                    {tanggalBawaan() === todayISO() ? "Hari ini" : "Kembali"}
+                    style={{ flex: "none", minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit" }}>
+                    <span style={PIL_KEMBALI}>{tanggalBawaan() === todayISO() ? "Hari ini" : "Kembali"}</span>
                   </button>
                 ) : undefined} />
             </div>
@@ -589,7 +590,7 @@ export default function MasterMenu({
           ) : (
             filtered.map((m) => (
               // Ikon Utensils = "jual di PO tanggal terpilih" (draft, disahkan
-              // lewat Simpan); ikon ShoppingCart tetap ketersediaan Penjualan.
+              // lewat Simpan); ikon keranjang tetap ketersediaan Penjualan.
               <MenuCard key={m.id} m={{ ...m, channels: { ...m.channels, preorder: poOn(m) } }}
                 stok={stokReady && !isPast && poOn(m) ? (stokMap?.[m.id] ?? null) : undefined}
                 onStok={stokReady && !isPast && poOn(m) ? () => openStok(m) : undefined}
@@ -831,7 +832,7 @@ function MenuCard({ m, onEdit, onToggle, stok, onStok }: {
           </ChannelIcon>
           <ChannelIcon on={m.channels.sales} label="Tersedia di Penjualan"
             onClick={(e) => { e.stopPropagation(); onToggle("sales"); }}>
-            <ShoppingCart size={17} />
+            <IkonKeranjang size={17} />
           </ChannelIcon>
         </div>
       </div>
@@ -1037,7 +1038,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
           {/* Tampil di: dua ikon yang langsung diketuk (menyala = tampil) */}
           <Baris ik={<LayoutGrid size={21} />} label="Tampil di">
             <div className="flex gap-2">
-              {([["preorder", "Pre-order", Utensils], ["sales", "Penjualan", ShoppingCart]] as const).map(([k, lbl, Ic]) => {
+              {([["preorder", "Pre-order", Utensils], ["sales", "Penjualan", IkonKeranjang]] as const).map(([k, lbl, Ic]) => {
                 const on = m.channels[k];
                 return (
                   <button key={k} onClick={() => onPatch({ channels: { ...m.channels, [k]: !on } })} aria-label={lbl} aria-pressed={on} title={lbl}

@@ -1,10 +1,11 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import {
-  Search, X, Check, Trash2, ShoppingCart, Utensils, Undo2, History, Ban, ChevronDown, ChevronUp, ChevronRight, RotateCcw, SlidersHorizontal,
+  Search, X, Check, Trash2, Utensils, Undo2, History, Ban, ChevronDown, ChevronUp, ChevronRight, RotateCcw, SlidersHorizontal,
 } from "lucide-react";
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import KotakPesan from "../components/KotakPesan";
 import { KapsulAnak, KartuTagihan } from "../components/KartuTagihan";
+import { IkonKeranjang } from "../components/IkonKeranjang";
 import { SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
@@ -897,7 +898,7 @@ export default function Tagihan({
                             kiri={cancelled ? { label: "Tong Sampah", ikon: <Trash2 size={18} />, bg: t.errorBg, warna: t.error, onAksi: () => { sudahBisa("batal"); buangKeTong(tx); } } : { label: "Belum lunas", ikon: <Undo2 size={18} />, bg: t.primaryLight, warna: t.text, onAksi: () => { sudahBisa("lunas"); unpay(tx); } }}>
                             <button onClick={() => setDetailTx(tx)} className="flex items-center"
                               style={{ width: "100%", gap: 12, minHeight: 56, padding: "0 16px", border: "none", background: "transparent", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: t.text }}>
-                              {tx.source === "preorder" ? <Utensils size={15} color={t.text2} style={{ flex: "none" }} /> : <ShoppingCart size={15} color={t.text2} style={{ flex: "none" }} />}
+                              {tx.source === "preorder" ? <Utensils size={15} color={t.text2} style={{ flex: "none" }} /> : <IkonKeranjang size={15} color={t.text2} style={{ flex: "none" }} />}
                               <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: cancelled ? t.text2 : t.text }}>{tglSingkat(tx)}</span>
                               <span style={{ flex: "none", fontSize: 15, fontWeight: 600, textDecoration: cancelled ? "line-through" : "none", color: cancelled ? t.text2 : t.text }}>{rupiah(tx.total)}</span>
                               <ChevronRight size={18} color={t.text2} style={{ flex: "none" }} />
@@ -1076,7 +1077,7 @@ function SourceTag({ source, muted }: { source: Transaction["source"]; muted?: b
   return (
     <span title={pre ? "Pre-order" : "Penjualan"} aria-label={pre ? "Pre-order" : "Penjualan"}
       style={{ width: 22, height: 22, display: "grid", placeItems: "center", flex: "none", color: muted ? "#8A8579" : t.text2 }}>
-      {pre ? <Utensils size={17} /> : <ShoppingCart size={17} />}
+      {pre ? <Utensils size={17} /> : <IkonKeranjang size={17} />}
     </span>
   );
 }

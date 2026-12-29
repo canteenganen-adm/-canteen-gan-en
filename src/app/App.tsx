@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
-import { ClipboardList, ShoppingBag, BookOpen, AlertTriangle, Store, WifiOff, Clock, Check, RefreshCw } from "lucide-react";
+import { CalendarCheck, BookOpen, AlertTriangle, Store, WifiOff, Clock, Check, RefreshCw } from "lucide-react";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../lib/theme";
 import { nowLabel, orderNo, serviceDateLabel, autoClosedNow, reopenActiveNow, todayISO } from "../lib/format";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -23,6 +23,7 @@ import MasterMenu, { type MenuView } from "./screens/MasterMenu";
 import Penjualan from "./screens/Penjualan";
 import Tagihan from "./screens/Tagihan";
 import PreOrderAdmin from "./screens/PreOrderAdmin";
+import { IkonKeranjang } from "./components/IkonKeranjang";
 import { IkonStruk } from "./components/IkonStruk";
 import PreOrderParentLama, { type PreOrderReceipt } from "./screens/PreOrderParent";
 import PreOrderParentBaru from "./screens/PreOrderParentBaru";
@@ -923,9 +924,9 @@ function MainShell({ store }: { store: CanteenStore }) {
     return () => clearTimeout(id);
   }, [store.saveError, store.clearSaveError]);
 
-  const tabs: { id: Tab; label: string; Icon: typeof ClipboardList; badge?: number }[] = [
-    { id: "preorder", label: "Pre-order", Icon: ClipboardList },
-    { id: "penjualan", label: "Penjualan", Icon: ShoppingBag },
+  const tabs: { id: Tab; label: string; Icon: typeof CalendarCheck; badge?: number }[] = [
+    { id: "preorder", label: "Pre-order", Icon: CalendarCheck },
+    { id: "penjualan", label: "Penjualan", Icon: IkonKeranjang },
     { id: "tagihan", label: "Transaksi", Icon: IkonStruk, badge: unpaidCount },
     { id: "menu", label: "Menu", Icon: BookOpen },
     { id: "kantin", label: "Kantin", Icon: Store },
@@ -1056,17 +1057,17 @@ function MainShell({ store }: { store: CanteenStore }) {
               style={{ flex: 1, background: "transparent", border: "none", cursor: "pointer", position: "relative" }}
             >
               <span style={{
-                width: 40, height: 32, borderRadius: 12, display: "grid", placeItems: "center",
+                width: 46, height: 34, borderRadius: 12, display: "grid", placeItems: "center",
                 background: active ? t.primary : "transparent",
               }}>
-                <Icon size={19} color={active ? t.onPrimary : t.textDis} strokeWidth={active ? 2.25 : 1.75} />
+                <Icon size={24} color={active ? t.onPrimary : t.text2} strokeWidth={active ? 2.1 : 1.9} />
               </span>
               {!!badge && (
-                <span style={{ position: "absolute", top: 2, right: "22%", minWidth: 16, height: 16, padding: "0 4px", borderRadius: 999, background: t.error, color: "#fff", fontSize: 10, fontWeight: 800, display: "grid", placeItems: "center" }}>
+                <span style={{ position: "absolute", top: 3, left: "calc(50% + 8px)", minWidth: 16, height: 16, padding: "0 4px", borderRadius: 999, background: t.error, color: "#fff", fontSize: 10, fontWeight: 800, display: "grid", placeItems: "center" }}>
                   {badge}
                 </span>
               )}
-              <span style={{ fontSize: 10.5, fontWeight: 700, color: active ? t.amberText : t.text2 }}>{label}</span>
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: active ? t.amberText : t.text2 }}>{label}</span>
             </button>
           );
         })}

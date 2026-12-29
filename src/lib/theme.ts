@@ -49,6 +49,9 @@ export const t = {
 /** SATU sudut untuk semua popup layar kasir (pemilik 29 Des: "ada yang terlalu kotak, ada yang terlalu bulat"): lembar/kotak popup, kartu dan menu kecil di dalamnya, lalu tombol dan kolom isian. Popup baru WAJIB memakai ini. */
 export const SUDUT = { lembar: 26, kartu: 20, tombol: 16 } as const;
 
+/** Pil "Hari ini" / "Kembali" di samping tanggal (Pre-order, Penjualan, Menu): tipis, pas di tulisannya (pemilik 29 Des); tombol pembungkusnya tetap 44px. */
+export const PIL_KEMBALI = { display: "block", padding: "3px 10px", borderRadius: 10, background: t.primaryLight, color: t.text, fontSize: 14, fontWeight: 700, lineHeight: 1.35, whiteSpace: "nowrap" } as const;
+
 /** SATU bentuk untuk semua bar dan toast yang melayang di bawah layar kasir (pemilik 27 Des: warna dan bentuknya harus selaras; toast gelap dan bar abu-krem ditolak). */
 export const BAR_BAWAH = { background: t.surface, color: t.text, border: `1px solid ${t.border}`, borderRadius: 28, boxShadow: "0 6px 20px rgba(60,48,20,.14)" } as const;
 

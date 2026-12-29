@@ -7,7 +7,7 @@ import {
 import { Lembar } from "../components/LembarKantin";
 import { IkonStruk } from "../components/IkonStruk";
 import RailKategori from "../components/RailKategori";
-import { SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { PIL_KEMBALI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { rupiah, uid, nowLabel, todayISO, serviceDateLabel, toTitleCase } from "../../lib/format";
 import { TINGKAT_LIST, NO_KELAS_TINGKAT } from "../../lib/constants";
 import { isAkhirPekan, namaHari, labelHariTgl, hariKerjaSebelum } from "../../lib/pekan";
@@ -345,7 +345,7 @@ export default function Penjualan({
             {isBackdate && (
               <button onClick={() => setTxDate(todayIso)} aria-label="Kembali ke hari ini"
                 style={{ flex: "none", minHeight: 44, padding: 0, background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
-                <span style={{ display: "block", padding: "7px 14px", borderRadius: 12, background: t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap" }}>Hari ini</span>
+                <span style={PIL_KEMBALI}>Hari ini</span>
               </button>
             )}
           </div>
@@ -459,7 +459,7 @@ export default function Penjualan({
 
       {/* Anak baru — form lama */}
       {billing === "baru" && (
-        <Sheet onClose={() => setBilling(null)} title="Tagihan" sub={rupiah(total)}>
+        <Sheet onClose={() => setBilling(null)} title="Tagihan">
           <Field label="Nama Lengkap" req tried={tried} val={form.nama}>
             <input autoFocus value={form.nama} onChange={(e) => namaBerubah(e.target.value)} placeholder="Nama lengkap" style={inputStyle(tried && !form.nama.trim())} />
             {saranNama.length > 0 && (
@@ -546,14 +546,13 @@ export default function Penjualan({
 }
 
 /* ---- shared bits ---- */
-function Sheet({ title, sub, children, onClose }: { title: string; sub?: string; children: React.ReactNode; onClose: () => void }) {
+function Sheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
       <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
         <div style={{ position: "sticky", top: 0, background: t.surface, padding: "16px 20px 12px", zIndex: 1 }} className="flex items-center gap-2">
           <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>{title}</div>
-          {sub && <div style={{ fontSize: 17, fontWeight: 700 }}>{sub}</div>}
           <TombolTutup onClick={onClose} />
         </div>
         <div style={{ padding: "4px 20px 20px" }}>{children}</div>
