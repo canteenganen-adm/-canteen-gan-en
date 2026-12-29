@@ -940,7 +940,7 @@ export default function Tagihan({
                 : `Transaksi dibatalkan — ${undo.tx.customer.nama}`}
             </span>
             <button onClick={doUndo} className="flex items-center gap-1"
-              style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 10, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
               <Undo2 size={16} /> Urungkan
             </button>
           </div>

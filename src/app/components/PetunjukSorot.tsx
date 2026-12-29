@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { t } from "../../lib/theme";
 import { TEMPAT, type Langkah, type Tempat } from "../../lib/isiPetunjuk";
 import { sudahBisa } from "./PetunjukGeser";
 
 /* Petunjuk tahun baru (pemilik 28-29 Des: bubble kecil, tanpa judul, tanpa "Oke", dan menjelaskan SEMUA fungsi): mulai 1 Jan 2027, saat sebuah tab atau popup
-   PERTAMA kali dibuka, barangnya disorot satu per satu (isi: lib/isiPetunjuk.ts). Ketuk di mana saja = lanjut, "Lewati" = berhenti. Sekali per tempat per HP.
+   PERTAMA kali dibuka, barangnya disorot satu per satu (isi: lib/isiPetunjuk.ts). Ketuk di mana saja = lanjut (kecuali langkah terakhir: harus tombol centang), panah kiri = kembali, "Lewati" = berhenti. Sekali per tempat per HP.
    Barang yang sedang tidak terlihat dilompati. Diulang dari ikon orang → Petunjuk (`ulangSorot`, berlaku juga sebelum 1 Jan). */
+/** Simulasi di Penjualan (langkah `sim`): detail true = mulai/ulang dengan keranjang kosong, false = kembalikan keranjang asli. */
+export const SIMULASI = "ganen-simulasi";
+let simJalan: Tempat | null = null;
+const simulasi = (x: Tempat | null) => { if (x || simJalan) window.dispatchEvent(new CustomEvent(SIMULASI, { detail: !!x })); simJalan = x; };
 const MULAI = Date.parse("2027-01-01T00:00:00+07:00"), KUNCI = "ganen_sorot", ULANG = "ganen-sorot";
 type Ingat = { paksa?: boolean; sudah: string[] };
 let ingatan: Ingat | null = null;
@@ -22,22 +26,25 @@ type Kotak = { x: number; y: number; w: number; h: number };
 const terlihat = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 /** Popup yang dikenal menang atas tab; popup lain yang terbuka = diam. */
 const tempatKini = (tab: string): Tempat | undefined => {
+  if (simJalan) return simJalan;
   const popup = TEMPAT.filter((x) => x.ada && [...document.querySelectorAll(x.ada)].some(terlihat));
   if (popup.length) return popup.find((x) => sorotMenunggu(x.id)) ?? popup[0];
   return document.querySelector("[role=dialog]:not([data-petunjuk])") ? undefined : TEMPAT.find((x) => x.id === tab);
 };
 /** Kotak barang yang benar-benar terlihat (tidak tertutup popup, tidak terpotong tepi layar). */
-const ukur = (l: Langkah): Kotak | null => {
+const cariBarang = (l: Langkah): { el: HTMLElement; k: Kotak } | null => {
   const kata = l.kata ? new RegExp(l.kata) : null, L = window.innerWidth;
-  for (const el of document.querySelectorAll<HTMLElement>(l.cari ?? "button")) {
+  /* selektor berkoma = urutan pilihan, bukan urutan di layar */
+  for (const el of (l.cari ?? "button").split(", ").flatMap((c) => [...document.querySelectorAll<HTMLElement>(c)])) {
     if (kata && !kata.test(el.innerText.trim())) continue;
     const r = el.getBoundingClientRect(), x = Math.max(r.left, 6), w = Math.min(r.right, L - 6) - x;
     if (w <= 0 || !r.height || r.top < 0 || r.bottom > window.innerHeight) continue;
     const atas = document.elementsFromPoint(x + w / 2, r.top + r.height / 2).find((e) => !e.closest("[data-petunjuk]"));
-    if (atas && el.contains(atas)) return { x, y: r.top, w, h: r.height };
+    if (atas && el.contains(atas)) return { el, k: { x, y: r.top, w, h: r.height } };
   }
   return null;
 };
+const ukur = (l: Langkah) => cariBarang(l)?.k ?? null;
 const sama = (a: Kotak, b: Kotak) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h) < 1;
 type Tampil = { tempat: Tempat; i: number; k: Kotak };
 
@@ -47,7 +54,7 @@ export default function PetunjukSorot({ tab }: { tab: string }) {
   const mulai = useRef<{ id: string; i: number }>({ id: "", i: 0 });
   const cek = useRef<(langsung?: boolean) => void>(() => {});
   useEffect(() => { const f = () => { mulai.current = { id: "", i: 0 }; setPutar((n) => n + 1); }; window.addEventListener(ULANG, f); return () => window.removeEventListener(ULANG, f); }, []);
-  const selesai = (id: string) => { const a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); };
+  const selesai = (id: string) => { simulasi(null); const a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); };
 
   /* Tampil sesudah barangnya diam di dua pengukuran berturut-turut; ikut bergerak bila isi layar berubah. */
   useEffect(() => {
@@ -66,27 +73,57 @@ export default function PetunjukSorot({ tab }: { tab: string }) {
       lalu = kini;
     };
     const id = setInterval(() => cek.current(), 400);
-    return () => clearInterval(id);
+    return () => { clearInterval(id); simulasi(null); };
   }, [tab, putar]);
+
+  /* Langkah usap: sentuhan diteruskan ke barangnya, tetapi KETUKAN di sana ditahan supaya tidak membuka layar lain. */
+  const usap = !!v?.tempat.langkah[v.i].usap;
+  useEffect(() => {
+    if (!usap) return;
+    const f = (e: MouseEvent) => { if (!(e.target as Element).closest("[data-petunjuk]")) { e.stopPropagation(); e.preventDefault(); } };
+    window.addEventListener("click", f, true);
+    return () => window.removeEventListener("click", f, true);
+  }, [usap]);
 
   if (!v) return null;
   const { tempat, i, k } = v, l = tempat.langkah[i], akhir = i === tempat.langkah.length - 1;
-  const lanjut = () => { mulai.current = { id: tempat.id, i: i + 1 }; if (akhir) selesai(tempat.id); else cek.current(true); };
+  const lanjut = () => {
+    if (l.ketuk) {
+      if (!simJalan) simulasi(tempat);
+      cariBarang(l)?.el.click();
+      if (akhir) { selesai(tempat.id); return; }
+      mulai.current = { id: tempat.id, i: i + 1 }; setV(null); return; // tunggu layarnya berubah; pengukuran berikutnya memunculkan langkah lanjutannya
+    }
+    mulai.current = { id: tempat.id, i: i + 1 }; if (akhir) selesai(tempat.id); else cek.current(true);
+  };
+  /** Langkah sebelumnya yang masih terlihat; di dalam simulasi yang layarnya sudah berganti = ulang simulasi dari awal. */
+  const kembali = () => {
+    let j = i - 1; while (j >= 0 && !cariBarang(tempat.langkah[j])) j--;
+    if (simJalan && j < 0) { j = tempat.langkah.findIndex((x) => x.sim); simulasi(tempat); }
+    if (j < 0) return;
+    mulai.current = { id: tempat.id, i: j }; if (simJalan) setV(null); else cek.current(true);
+  };
   const L = window.innerWidth, lebar = Math.min(300, L - 28), kiri = Math.max(14, Math.min(k.x - 4, L - lebar - 14)), bawah = k.y + k.h + 170 < window.innerHeight;
   const ujung = Math.max(kiri + 14, Math.min(k.x + Math.min(k.w / 2, 40) - 7, kiri + lebar - 28));
   return (
-    <div data-petunjuk role="dialog" aria-label="Petunjuk" onClick={lanjut} style={{ position: "fixed", inset: 0, zIndex: 120, overflow: "hidden", cursor: "pointer" }}>
+    <div data-petunjuk role="dialog" aria-label="Petunjuk" onClick={akhir || usap ? undefined : lanjut} style={{ position: "fixed", inset: 0, zIndex: 120, overflow: "hidden", cursor: "pointer", pointerEvents: usap ? "none" : "auto" }}>
       <style>{"@keyframes jari-kiri{0%{opacity:0;transform:translateX(70px)}20%{opacity:1}75%{opacity:1;transform:translateX(-70px)}100%{opacity:0;transform:translateX(-70px)}}@keyframes jari-kanan{0%{opacity:0;transform:translateX(-70px)}20%{opacity:1}75%{opacity:1;transform:translateX(70px)}100%{opacity:0;transform:translateX(70px)}}"}</style>
-      <div style={{ position: "absolute", left: k.x - 4, top: k.y - 4, width: k.w + 8, height: k.h + 8, borderRadius: 16, boxShadow: "0 0 0 2000px rgba(42,40,32,.45)" }} />
+      <div style={{ position: "absolute", left: k.x - 4, top: k.y - 4, width: k.w + 8, height: k.h + 8, borderRadius: 14, boxShadow: "0 0 0 2000px rgba(42,40,32,.45)" }} />
+      {usap && [{ left: 0, right: 0, top: 0, height: k.y }, { left: 0, right: 0, top: k.y + k.h, bottom: 0 }].map((s, n) => <div key={n} aria-hidden style={{ position: "absolute", pointerEvents: "auto", ...s }} />)}
       {l.gerak && <span key={i} aria-hidden data-jari style={{ position: "absolute", left: k.x + k.w / 2 - 17, top: k.y + k.h / 2 - 17, width: 34, height: 34, borderRadius: 999, background: "rgba(42,40,32,.35)", border: "3px solid #fff", boxSizing: "border-box", animation: `jari-${l.gerak} 1.8s ease-in-out 3 both` }} />}
       <span aria-hidden style={{ position: "absolute", left: ujung, ...(bawah ? { top: k.y + k.h + 11 } : { top: k.y - 25 }), width: 14, height: 14, borderRadius: 3, background: t.surface, transform: "rotate(45deg)" }} />
-      <div style={{ position: "absolute", left: kiri, width: lebar, boxSizing: "border-box", ...(bawah ? { top: k.y + k.h + 17 } : { bottom: window.innerHeight - k.y + 17 }), background: t.surface, borderRadius: 16, padding: "12px 8px 6px 16px" }}>
-        <div aria-live="polite" style={{ fontSize: 15.5, fontWeight: 500, lineHeight: 1.42, color: t.text, paddingRight: 8 }}><b style={{ fontWeight: 700 }}>{l.nama}:</b> {l.teks}</div>
+      <div style={{ position: "absolute", left: kiri, width: lebar, boxSizing: "border-box", ...(bawah ? { top: k.y + k.h + 17 } : { bottom: window.innerHeight - k.y + 17 }), background: t.surface, borderRadius: 14, padding: "12px 8px 6px 16px", pointerEvents: "auto" }}>
+        <div aria-live="polite" style={{ fontSize: 15.5, fontWeight: 500, lineHeight: 1.42, color: t.text, paddingRight: 8 }}><b style={{ fontWeight: 700 }}>{l.nama}:</b> {l.teks}{l.sim && <span style={{ display: "block", fontSize: 13.5, color: t.text2 }}>Hanya contoh, tidak dicatat.</span>}</div>
         <div className="flex items-center justify-between">
           {akhir ? <span /> : <button onClick={(e) => { e.stopPropagation(); selesai(tempat.id); }} style={{ height: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2, cursor: "pointer" }}>Lewati</button>}
-          <button aria-label={akhir ? "Selesai" : "Lanjut"} style={{ width: 44, height: 44, border: "none", background: "transparent", padding: 0, cursor: "pointer", display: "grid", placeItems: "center" }}>
-            <span style={{ width: 34, height: 34, borderRadius: 11, background: t.primary, color: t.onPrimary, display: "grid", placeItems: "center" }}>{akhir ? <Check size={18} strokeWidth={2.6} /> : <ChevronRight size={20} strokeWidth={2.4} />}</span>
+          <span className="flex">
+          {i > 0 && <button aria-label="Kembali" onClick={(e) => { e.stopPropagation(); kembali(); }} style={{ width: 44, height: 44, border: "none", background: "transparent", padding: 0, cursor: "pointer", display: "grid", placeItems: "center" }}>
+            <span style={{ width: 34, height: 34, borderRadius: 10, background: t.divider, color: t.text, display: "grid", placeItems: "center" }}><ChevronLeft size={20} strokeWidth={2.4} /></span>
+          </button>}
+          <button aria-label={akhir ? "Selesai" : "Lanjut"} onClick={(e) => { e.stopPropagation(); lanjut(); }} style={{ width: 44, height: 44, border: "none", background: "transparent", padding: 0, cursor: "pointer", display: "grid", placeItems: "center" }}>
+            <span style={{ width: 34, height: 34, borderRadius: 10, background: t.primary, color: t.onPrimary, display: "grid", placeItems: "center" }}>{akhir ? <Check size={18} strokeWidth={2.6} /> : <ChevronRight size={20} strokeWidth={2.4} />}</span>
           </button>
+          </span>
         </div>
       </div>
     </div>

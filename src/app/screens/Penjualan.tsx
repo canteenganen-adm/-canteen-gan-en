@@ -5,6 +5,7 @@ import {
   Wallet, Trash2, Undo2, Calendar, ChevronDown,
 } from "lucide-react";
 import { Lembar } from "../components/LembarKantin";
+import { SIMULASI } from "../components/PetunjukSorot";
 import { IkonStruk } from "../components/IkonStruk";
 import RailKategori from "../components/RailKategori";
 import { PIL_KEMBALI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
@@ -156,8 +157,19 @@ export default function Penjualan({
       return [...c, { key, menuId: menu.id, name: menu.name, variant: variant?.name || null, price, qty: 1 }];
     });
   };
+  /* Simulasi petunjuk: keranjang asli disimpan dulu, dikembalikan sesudahnya; selama simulasi tidak ada yang bisa dicatat (commit ditolak). */
+  const simulasi = useRef<CartLine[] | null>(null), cartKini = useRef(cart); cartKini.current = cart;
+  useEffect(() => {
+    const f = (e: Event) => {
+      if ((e as CustomEvent<boolean>).detail) { if (!simulasi.current) simulasi.current = cartKini.current; setCart([]); }
+      else if (simulasi.current) { setCart(simulasi.current); simulasi.current = null; }
+      setCartUndo(null); setVariantFor(null); setBilling(null); setLihatPesanan(false);
+    };
+    window.addEventListener(SIMULASI, f);
+    return () => window.removeEventListener(SIMULASI, f);
+  }, []);
   const tapMenu = (menu: MenuItem) => {
-    if (perluTanya) { setTanyaTgl(true); return; }
+    if (perluTanya && !simulasi.current) { setTanyaTgl(true); return; }
     if (menu.variants.length) setVariantFor(menu); else addLine(menu);
   };
   /** Minus pada jumlah 1 = hapus baris LEWAT jalur Undo (bukan hilang senyap). */
@@ -232,7 +244,7 @@ export default function Penjualan({
   /** Pengaman ketuk dua kali / sinyal lambat: satu pencatatan per 2 detik (dua ketukan cepat dulu bisa jadi dua transaksi sama). */
   const catatTerakhir = useRef(0);
   const commit = (paid: boolean, customer?: Cust) => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || simulasi.current) return;
     const sekarang = Date.now();
     if (sekarang - catatTerakhir.current < 2000) return;
     catatTerakhir.current = sekarang;
@@ -273,7 +285,7 @@ export default function Penjualan({
   const menuCard = (m: MenuItem) => {
     const inCart = qtyOf(m.id);
     return (
-      <button key={m.id} data-sorot="jajan" onClick={() => tapMenu(m)}
+      <button key={m.id} data-sorot="jajan" data-ukuran={m.variants.length ? "" : undefined} onClick={() => tapMenu(m)}
         className="flex flex-col justify-center"
         style={{ position: "relative", minWidth: 0, width: "100%", minHeight: 62, boxSizing: "border-box", textAlign: "left", cursor: "pointer", background: inCart ? t.primaryLight : t.surface, border: "none", borderRadius: 14, padding: "10px 12px", fontFamily: "inherit", color: t.text }}>
         {inCart > 0 && (
@@ -391,7 +403,7 @@ export default function Penjualan({
               <div style={{ fontSize: 17, fontWeight: 700, color: t.text }}>{rupiah(total)}</div>
             </div>
             <button onClick={() => setLihatPesanan(true)}
-              style={{ height: 48, padding: "0 22px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ height: 48, padding: "0 22px", borderRadius: 10, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
               Lihat Pesanan
             </button>
           </div>
@@ -403,7 +415,7 @@ export default function Penjualan({
         <Lembar judul="Pesanan" sub={<>
           {/* Tanggal susulan WAJIB terlihat di sini (oranye): uang bisa masuk hari yang salah */}
           <span style={{ color: isBackdate ? t.warnText : t.text2 }}>{tglPil.split(", ")[1]} <JamJalan /></span>
-          {cart.length > 1 && <button onClick={clearCart} aria-label="Kosongkan semua" style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", color: t.error, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Kosongkan</button>}
+          <button onClick={clearCart} aria-label="Kosongkan semua" style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", color: t.error, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Kosongkan</button>
         </>} z={45} onClose={() => setLihatPesanan(false)} kaki={
           <>
             {cartUndo?.type === "line" && (
@@ -449,7 +461,7 @@ export default function Penjualan({
         <Sheet onClose={() => setVariantFor(null)} title={variantFor.name}>
           <div style={{ fontSize: 13, color: t.text2, marginBottom: 12 }}>Pilih ukuran / jenis:</div>
           {variantFor.variants.map((v) => (
-            <button key={v.id} onClick={() => { addLine(variantFor, v); setVariantFor(null); }} className="flex items-center justify-between" style={{ width: "100%", height: 56, marginBottom: 10, borderRadius: SUDUT.tombol, border: "none", background: t.divider, padding: "0 16px", cursor: "pointer", fontFamily: "inherit" }}>
+            <button key={v.id} data-sorot="ukuran" onClick={() => { addLine(variantFor, v); setVariantFor(null); }} className="flex items-center justify-between" style={{ width: "100%", height: 56, marginBottom: 10, borderRadius: SUDUT.tombol, border: "none", background: t.divider, padding: "0 16px", cursor: "pointer", fontFamily: "inherit" }}>
               <span style={{ fontSize: 16, fontWeight: 600 }}>{v.name}</span>
               <span className="flex items-center gap-2" style={{ fontSize: 16, fontWeight: 600 }}>{rupiah(v.price)} <Plus size={18} color={t.text2} /></span>
             </button>
@@ -535,7 +547,7 @@ export default function Penjualan({
               {cartUndo ? (cartUndo.type === "line" ? `${cartUndo.line.name} dihapus` : "Keranjang dikosongkan") : snack?.msg}
             </span>
             <button onClick={cartUndo ? undoCart : snack?.undo} className="flex items-center gap-1"
-              style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 10, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
               <Undo2 size={16} /> Urungkan
             </button>
           </div>

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, Copy, GripVertical, Minus, Plus } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Check, AlertTriangle, Calendar, Search, Copy, GripVertical } from "lucide-react";
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import IkonDitagih from "./IkonDitagih";
 import KotakPesan from "./KotakPesan";
 import { KapsulAnak, KartuTagihan } from "./KartuTagihan";
-import { t, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { Lembar } from "./LembarKantin";
+import { SUDUT, t, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { tglBulan, rupiah } from "../../lib/format";
 import { mondayOf, isAkhirPekan, namaHari, labelPekan, sudahDitagih } from "../../lib/pekan";
 import type { Transaction } from "../../types";
@@ -85,6 +86,15 @@ export default function TagihSatuSatu({
   const gs = useMemo(() => [...gs0, ...extras], [gs0, extras]);
   const gsAktif = useMemo(() => gs.filter((g) => !(g.kunci && pisah.has(g.kunci))), [gs, pisah]);
   const [modeTambah, setModeTambah] = useState(false);
+  /** Lembar "Tambah ke tagihan": saudara satu WA, utang lama, anak lain. */
+  const [tambah, setTambah] = useState(false);
+  const gantiAnak = (g: GrupTagih, gi: number) => {
+    /* Anak tambahan = dilepas (halamannya sendiri masih ada di antrean); kakak-adik satu WA = pindah ke halaman berikutnya. */
+    if (!g.kunci) { setExtras((a) => a.filter((e) => e !== g)); return; }
+    const kunci = g.kunci, on = !dipisah(g), letak = i + 1 + gs0.slice(0, gi).filter(dipisah).length;
+    setKirimIdx((a) => a.filter((n) => on || n !== letak).map((n) => (on ? (n >= letak ? n + 1 : n) : n > letak ? n - 1 : n)));
+    setPisah((a) => { const n = new Set(a); if (on) n.add(kunci); else n.delete(kunci); return n; });
+  };
 
   /* Entri yang isinya habis (sudah lunas/pindah pekan/terkirim) dilompati otomatis */
   useEffect(() => {
@@ -190,33 +200,10 @@ export default function TagihSatuSatu({
                 anak={gsAktif.map((g) => ({ nama: g.customer.nama, kelas: g.customer.kelas || g.customer.tingkat || "-", total: g.total }))}
                 hari={[...new Set(gsAktif.flatMap((g) => g.txs.map(opDate)))].sort()}
                 total={gsAktif.reduce((n, g) => n + g.total, 0) + (sertakan ? totalTunggakan : 0)}
-                kapsul={<>
-                  {gs.map((g, gi) => {
-                    if (gi === 0) return null;
-                    const on = !dipisah(g);
-                    return (
-                      <KapsulAnak key={gi} kurang={on} nama={g.customer.nama.trim().split(" ")[0]} label={`${on ? "Pisahkan" : "Tagih"} ${g.customer.nama}`}
-                        onClick={() => {
-                          /* Anak tambahan = dilepas (halamannya sendiri masih ada di antrean); kakak-adik satu WA = pindah ke halaman berikutnya. */
-                          if (!g.kunci) { setExtras((a) => a.filter((e) => e !== g)); return; }
-                          const kunci = g.kunci;
-                          const letak = i + 1 + gs0.slice(0, gi).filter(dipisah).length;
-                          setKirimIdx((a) => a.filter((n) => on || n !== letak).map((n) => (on ? (n >= letak ? n + 1 : n) : n > letak ? n - 1 : n)));
-                          setPisah((a) => { const n = new Set(a); if (on) n.add(kunci); else n.delete(kunci); return n; });
-                        }} />
-                    );
-                  })}
-                  <KapsulAnak nama={gs.length > 1 ? undefined : "Tambah anak"} label="Tambah anak" onClick={() => { setCariNama(""); setModeTambah(true); setDaftar(true); }} />
-                </>}
+                kapsul={
+                  /* SATU tombol saja (pemilik 29 Des: kapsul + Alice, + Tambah anak, dan baris Tagihan sebelumnya "overwhelm"); pilihannya ada di lembar. */
+                  <KapsulAnak nama={totalTunggakan && !sertakan ? `Utang lama ${rupiah(totalTunggakan)}` : "Tambah"} label="Tambah ke tagihan" onClick={() => setTambah(true)} />}
                 pesan={<KotakPesan key={i} teks={pesan} onUbah={setTeks} gagal={gagalSalin} />}>
-                {tunggakan.length > 0 && (
-                  <button onClick={() => setSertakan((v) => !v)} role="checkbox" aria-checked={sertakan} aria-label="Tagihan sebelumnya" className="flex items-center"
-                    style={{ gap: 10, width: "100%", minHeight: 48, padding: "0 16px 6px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
-                    <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", background: t.divider }}>{sertakan ? <Minus size={15} strokeWidth={2.4} /> : <Plus size={15} strokeWidth={2.4} />}</span>
-                    <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>Tagihan sebelumnya</span>
-                    <span style={{ flex: "none", fontSize: 14.5, fontWeight: 600, opacity: sertakan ? 1 : 0.5 }}>{rupiah(totalTunggakan)}</span>
-                  </button>
-                )}
                 {gsAktif.flatMap((g) => g.txs.filter((x) => isAkhirPekan(opDate(x)))).map((x) => (
                   <div key={x.id} className="flex items-center gap-2"
                     style={{ margin: "0 12px 12px", padding: "8px 10px", background: t.warnFill, borderRadius: 12, color: t.warnText, fontSize: 14.5, fontWeight: 600 }}>
@@ -271,41 +258,57 @@ export default function TagihSatuSatu({
           </>
         )}
 
+        {tambah && (
+          <Lembar judul="Tambah ke tagihan" z={90} onClose={() => setTambah(false)}>
+            <div style={{ margin: "0 20px", background: t.surface, borderRadius: SUDUT.kartu, padding: "4px 16px" }}>
+              {[...gs.slice(1).map((g, n) => ({ k: g.kunci ?? g.txs[0].id, nama: g.customer.nama, ket: g.customer.kelas || g.customer.tingkat || "", rp: g.total, on: !dipisah(g), ganti: () => gantiAnak(g, n + 1) })),
+                ...(tunggakan.length ? [{ k: "lama", nama: "Utang lama", ket: tunggakan.length > 2 ? `${tunggakan.length} minggu sebelumnya` : tunggakan.map((x) => x.label).join(", "), rp: totalTunggakan, on: sertakan, ganti: () => setSertakan((v) => !v) }] : [])].map((b) => (
+                <button key={b.k} role="checkbox" aria-checked={b.on} onClick={b.ganti} className="flex items-center"
+                  style={{ width: "100%", minHeight: 62, gap: 14, padding: 0, border: "none", borderBottom: `1px solid ${t.divider}`, background: "transparent", color: t.text, fontFamily: "inherit", textAlign: "left", cursor: "pointer" }}>
+                  <span aria-hidden style={{ flex: "none", width: 26, height: 26, boxSizing: "border-box", borderRadius: 13, display: "grid", placeItems: "center", border: `2px solid ${b.on ? t.success : t.borderStrong}`, background: b.on ? t.success : "transparent", color: t.surface }}>{b.on && <Check size={15} strokeWidth={3.5} />}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", ...NAMA_DAFTAR }}>{b.nama}</span><span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{b.ket}</span></span>
+                  <span style={{ flex: "none", fontSize: 15, fontWeight: 600 }}>{rupiah(b.rp)}</span>
+                </button>
+              ))}
+              <button onClick={() => { setTambah(false); setCariNama(""); setModeTambah(true); setDaftar(true); }} className="flex items-center justify-between"
+                style={{ width: "100%", minHeight: 56, padding: 0, border: "none", background: "transparent", color: t.text, fontFamily: "inherit", ...NAMA_DAFTAR, cursor: "pointer" }}>Pilih anak lain<ChevronRight size={20} color={t.text2} /></button>
+            </div>
+          </Lembar>
+        )}
+
         {daftar && (
           <div style={{ position: "absolute", inset: 0, zIndex: 5, background: t.bg, display: "flex", flexDirection: "column" }}>
             <div style={{ maxWidth: 460, width: "100%", margin: "0 auto", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-              <div className="flex items-center justify-between" style={{ padding: "20px 20px 8px", minHeight: 70 }}>
-                <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.02em" }}>{modeTambah ? "Tambah anak" : "Siapa dulu?"}</div>
+              {/* Susunan, ukuran, dan jarak SAMA dengan daftar Utang (pemilik 29 Des; judul "Siapa dulu?" ditolak): satu baris satu anak */}
+              <div className="flex items-center justify-between" style={{ padding: "10px 20px 8px", minHeight: 52 }}>
+                <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.35 }}>{modeTambah ? "Tambah anak" : "Pilih anak"}</div>
                 <button onClick={() => { setDaftar(false); setModeTambah(false); }} aria-label="Tutup daftar" className="flex items-center justify-center"
                   style={{ width: 44, height: 44, marginRight: -12, border: "none", background: "transparent", color: t.text, cursor: "pointer" }}>
                   <X size={23} />
                 </button>
               </div>
-              <div className="flex items-center gap-2" style={{ margin: "0 20px 8px", background: t.surface, borderRadius: 12, padding: "0 12px", height: 44 }}>
+              <div style={{ flex: 1, minHeight: 0, margin: "0 10px", background: t.surface, borderRadius: "22px 22px 0 0", display: "flex", flexDirection: "column" }}>
+              <div className="flex items-center gap-2" style={{ flex: "none", margin: "16px 10px 6px", background: t.bg, borderRadius: 12, padding: "0 12px", height: 44 }}>
                 <Search size={18} color={t.text2} style={{ flex: "none" }} />
                 <input value={cariNama} onChange={(e) => setCariNama(e.target.value)} placeholder="Cari nama…"
                   style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
               </div>
-              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "0 20px 24px" }}>
-                {entri.map((e, idx) => ({ gsx: e.filter((g) => !dipisah(g)), idx })).filter(({ gsx }) => {
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "0 10px 24px" }}>
+                {entri.flatMap((e, idx) => e.filter((g) => !dipisah(g)).map((g) => ({ g, idx }))).filter(({ g }) => {
                   const q = cariNama.trim().toLowerCase();
-                  return gsx.length > 0 && !(modeTambah && gsx.some((g) => gs.some((h) => h.txs[0].id === g.txs[0].id))) && (!q || gsx.some((g) => `${g.customer.nama} ${g.customer.kelas || ""}`.toLowerCase().includes(q)));
-                }).map(({ gsx, idx }) => {
-                  const sudah = gsx.every((g) => g.txs.every((x) => sudahDitagih(x.billedAt)));
-                  return (
-                    <button key={idx} onClick={() => { if (modeTambah) { setExtras((a) => [...a, ...gsx.map((g) => ({ ...g, kunci: undefined }))]); setModeTambah(false); } else setI(idx); setDaftar(false); }} className="flex items-center justify-between"
-                      style={{ width: "100%", minHeight: 58, padding: "6px 2px", gap: 10, background: "transparent", border: "none", borderBottom: `1px solid ${t.divider}`, textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: t.text }}>
-                      <span style={{ minWidth: 0, lineHeight: 1.35 }}>
-                        <span style={{ display: "block", ...NAMA_DAFTAR }}>{gsx.map((g) => g.customer.nama).join(" + ")}</span>
-                        <span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{gsx.map((g) => g.customer.kelas || g.customer.tingkat || "-").join(" + ")}</span>
-                      </span>
-                      <span className="flex items-center gap-2" style={{ flex: "none" }}>
-                        <span style={{ fontSize: 16, fontWeight: 600 }}>{rupiah(gsx.reduce((s, g) => s + g.total, 0))}</span>
-                        {sudah && <span aria-label="Sudah ditagih" style={{ display: "grid", placeItems: "center", color: t.ditagih }}><IkonDitagih size={18} strokeWidth={2.4} /></span>}
-                      </span>
-                    </button>
-                  );
-                })}
+                  return !(modeTambah && gs.some((h) => h.txs[0].id === g.txs[0].id)) && (!q || `${g.customer.nama} ${g.customer.kelas || ""}`.toLowerCase().includes(q));
+                }).map(({ g, idx }, n) => (
+                  <button key={g.txs[0].id} onClick={() => { if (modeTambah) { setExtras((a) => [...a, { ...g, kunci: undefined }]); setModeTambah(false); } else setI(idx); setDaftar(false); }} className="flex items-center justify-between"
+                    style={{ width: "100%", minHeight: 68, padding: "8px 2px", gap: 10, background: "transparent", border: "none", borderTop: n ? `1px solid ${t.divider}` : "none", textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: t.text }}>
+                    <span style={{ minWidth: 0, flex: 1 }}>
+                      <span style={{ display: "block", ...NAMA_DAFTAR, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.customer.nama}</span>
+                      <span className="flex items-center" style={{ ...KET_DAFTAR, color: t.text2, gap: 6, marginTop: 1 }}>{g.customer.kelas || g.customer.tingkat || "-"}
+                        {g.txs.every((x) => sudahDitagih(x.billedAt)) && <span aria-label="Sudah ditagih" style={{ display: "grid", placeItems: "center", color: "#4A8FC4" }}><IkonDitagih size={16} strokeWidth={2.4} /></span>}</span>
+                    </span>
+                    <span style={{ flex: "none", fontSize: 15, fontWeight: 600 }}>{rupiah(g.total)}</span>
+                  </button>
+                ))}
+              </div>
               </div>
             </div>
           </div>

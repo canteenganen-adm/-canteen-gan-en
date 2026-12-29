@@ -1,7 +1,7 @@
 /* ISI PETUNJUK (pemilik 28-29 Des: "menjelaskan semua detail fungsi, ini buat apa, apa yang terjadi setelah diketuk").
    Tiap langkah = satu barang di layar: `nama` (tampil tebal di depan kalimat), `cari` (selektor) dan/atau `kata` (tulisan tombolnya), `teks` = buat apa + akibatnya.
    ATURAN: tombol baru / akibat yang berubah → perbarui langkahnya di sini pada commit yang sama. Kata-katanya TULISAN PEMILIK (29 Des): satu kalimat pendek baku, jangan dipanjangkan; harus sesuai kode. */
-export type Langkah = { nama: string; cari?: string; kata?: string; teks: string; gerak?: "kiri" | "kanan" };
+export type Langkah = { nama: string; cari?: string; kata?: string; teks: string; gerak?: "kiri" | "kanan"; /** boleh DIUSAP sungguhan (hanya barang yang tidak mengubah data) */ usap?: boolean; /** bagian simulasi: lanjut = barangnya benar-benar diketuk, keranjang asli disimpan dan tidak ada yang tercatat */ ketuk?: boolean; sim?: boolean };
 /** `ada` = tanda bahwa tempat itu sedang terbuka (popup/lembar). Tanpa `ada` = tab biasa. */
 export type Tempat = { id: string; judul: string; ada?: string; langkah: Langkah[] };
 
@@ -20,12 +20,14 @@ export const TEMPAT: Tempat[] = [
   { id: "penjualan", judul: "Penjualan", langkah: [
     { nama: "Kalender", cari: '[aria-label="Tanggal transaksi"]', teks: "Pilih tanggal penjualan." },
     { nama: "Kategori", cari: "[data-sorot=rel]", teks: "Filter makanan berdasarkan kelompok." },
-    { nama: "Makanan", cari: "[data-sorot=jajan]", teks: "Pilih makanan yang dibeli anak." },
-  ] },
-  { id: "pesanan", judul: "Penjualan, lembar Pesanan", ada: '[role=dialog][aria-label="Pesanan"]', langkah: [
-    { nama: "Tambah / Kurang", cari: '[aria-label="Tambah"]', teks: "Atur jumlah pesanan." },
-    { nama: "Tunai", kata: "^Tunai$", teks: "Catat pembayaran langsung sebagai Lunas." },
-    { nama: "Tagihan", kata: "^Tagihan$", teks: "Catat pesanan yang belum dibayar sebagai Utang." },
+    /* SIMULASI (pemilik 29 Des): satu contoh dari pilih makanan sampai Kosongkan */
+    { nama: "Makanan", cari: "[data-sorot=jajan][data-ukuran], [data-sorot=jajan]", ketuk: true, sim: true, teks: "Pilih makanan yang dibeli anak." },
+    { nama: "Ukuran", cari: "[data-sorot=ukuran]", ketuk: true, sim: true, teks: "Pilih ukuran atau jenisnya." },
+    { nama: "Lihat Pesanan", kata: "^Lihat Pesanan$", ketuk: true, sim: true, teks: "Cek pesanan sebelum dibayar." },
+    { nama: "Tambah / Kurang", cari: '[role=dialog] [aria-label="Tambah"]', ketuk: true, sim: true, teks: "Atur jumlah pesanan." },
+    { nama: "Tunai", kata: "^Tunai$", sim: true, teks: "Catat pembayaran langsung sebagai Lunas." },
+    { nama: "Tagihan", kata: "^Tagihan$", sim: true, teks: "Catat pesanan yang belum dibayar sebagai Utang." },
+    { nama: "Kosongkan", cari: '[aria-label="Kosongkan semua"]', ketuk: true, sim: true, teks: "Hapus semua isi pesanan." },
   ] },
   { id: "tagihan", judul: "Transaksi", langkah: [
     { nama: "Tagih", cari: '[aria-label="Tagih semua yang masih utang"]', teks: "Kirim tagihan lewat WhatsApp." },
@@ -39,7 +41,7 @@ export const TEMPAT: Tempat[] = [
   ] },
   { id: "tagih", judul: "Transaksi, layar Tagih", ada: '[aria-label="Isi pesan"]', langkah: [
     { nama: "Isi pesan", cari: '[aria-label="Isi pesan"]', teks: "Edit pesan tagihan." },
-    { nama: "Gabung anak", cari: '[aria-label^="Gabung dengan "], [aria-label="Tambah anak"]', teks: "Gabungkan tagihan kakak dan adik." },
+    { nama: "Tambah", cari: '[aria-label="Tambah ke tagihan"]', teks: "Gabungkan tagihan kakak dan adik, atau utang lama." },
     { nama: "Salin", cari: '[aria-label="Salin pesan"]', teks: "Salin pesan tanpa mengubah status tagihan." },
     { nama: "Buka WA", kata: "^Buka WA$", teks: "Buka WhatsApp untuk mengirim tagihan." },
     { nama: "Panah kanan", cari: '[aria-label="Lewati"]', teks: "Lewati anak tanpa mengirim tagihan." },
@@ -76,7 +78,7 @@ export const TEMPAT: Tempat[] = [
     { nama: "Ikon orang", cari: "[aria-label=Akun]", teks: "Akses informasi kantin, akun, panduan, dan printer." },
     { nama: "Tameng", cari: '[aria-label^="Kesehatan"]', teks: "Lihat apakah ada pesanan yang perlu diperiksa." },
     { nama: "Kartu uang (ketuk)", cari: "[data-depan] > *", teks: "Lihat laporan penjualan bulan ini." },
-    { nama: "Kartu uang (usap)", cari: "[data-depan] > *", gerak: "kanan", teks: "Lihat laporan bulan lainnya." },
+    { nama: "Kartu uang (usap)", cari: "[data-kartu-bulan]", gerak: "kanan", usap: true, teks: "Lihat laporan bulan lainnya." },
     { nama: "Catatan", cari: '[aria-label="Buka semua catatan"]', teks: "Lihat riwayat aktivitas." },
     { nama: "Edit", kata: "^Edit$", teks: "Perbaiki nama atau kelas anak." },
     { nama: "Waktu", kata: "^Waktu$", teks: "Atur jam pengambilan pesanan." },
