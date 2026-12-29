@@ -410,6 +410,21 @@ export async function fetchTransactionsMonth(year: number, month: number): Promi
   return rows.map(txRowToTransaction);
 }
 
+/** Kolom kecil saja, untuk membandingkan ramai dan cepatnya bayar dengan bulan sebelumnya. Yang dibatalkan tidak ikut. month: 0–11, sampaiHari inklusif. */
+export async function fetchJejakBayar(year: number, month: number, sampaiHari?: number): Promise<{ billedAt?: string | null; paidAt?: string | null }[]> {
+  const WIB = 7 * 3_600_000, dari = new Date(Date.UTC(year, month, 1) - WIB).toISOString();
+  const sampai = new Date(Math.min(Date.UTC(year, month + 1, 1), sampaiHari ? Date.UTC(year, month, sampaiHari + 1) : Infinity) - WIB).toISOString();
+  const hasil: { billedAt?: string | null; paidAt?: string | null }[] = [];
+  for (let n = 0; ; n += 1000) {
+    const { data, error } = await supabase.from("transaksi").select("paid, billed_at, paid_at").gte("created_at", dari).lt("created_at", sampai)
+      .is("cancelled_at", null).is("deleted_at", null).order("created_at", { ascending: true }).order("id", { ascending: true }).range(n, n + 999);
+    if (error) throw error;
+    /* Bulan berjalan dibandingkan adil: yang baru lunas SESUDAH tanggal yang sama bulan lalu dianggap belum lunas. */
+    for (const r of data as { paid: boolean; billed_at: string | null; paid_at: string | null }[]) hasil.push({ billedAt: r.billed_at, paidAt: r.paid && r.paid_at && (!sampaiHari || Date.parse(r.paid_at) < Date.parse(sampai)) ? r.paid_at : null });
+    if (!data || data.length < 1000) return hasil;
+  }
+}
+
 /** Ringkasan ringan satu bulan (hanya total Lunas) — untuk perbandingan "dibanding bulan lalu".
  * Hanya mengambil 3 kolom kecil, bukan seluruh baris transaksi. month: 0–11. */
 /** sampaiHari (opsional): hanya sampai tanggal itu (inklusif) — untuk membandingkan periode yang sama dengan bulan berjalan. */

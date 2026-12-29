@@ -16,45 +16,35 @@ await cdp("Page.navigate",{url:"http://localhost:4555/dapur-gan-en"});await tidu
 
 const geser=async(sel,dx)=>{const r=JSON.parse(await js("(()=>{const e="+sel+";const r=e.getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2])})()"));await cdp("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:r[0],y:r[1]}]});for(let z=1;z<=8;z++){await cdp("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:r[0]+dx*z/8,y:r[1]}]});await tidur(20)}await cdp("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await tidur(500)};
 const LB_FOTO=390,TG=700;await cdp("Emulation.setDeviceMetricsOverride",{width:LB_FOTO,height:TG,deviceScaleFactor:1.5,mobile:true});
-const OUT=path.resolve(__dirname,"../public/panduan/kasir"),hasil=[];let topik=null;
+const OUT=path.resolve(__dirname,"../public/panduan/kasir"),hasil=[];
 await js("localStorage.setItem('ganen_siapa','Mama');localStorage.setItem('ganen_sorot',JSON.stringify({sudah:['preorder','penjualan','tagihan','tagih','panjang','lunaskan','struk','strukBatal','menu','kantin']}))");
 const muat=async()=>{await cdp("Page.reload");await tidur(1600);await js("(()=>{const s=document.createElement('style');s.textContent='*::-webkit-scrollbar{display:none!important}';document.head.append(s)})()")},tab=async id=>{await js("document.querySelector('[data-testid=tab-"+id+"]').click()");await tidur(800)};
 /* cari barang: selektor CSS, atau "=tulisan" untuk tombol dengan awalan tulisan itu */
 const EL=s=>s[0]==="="?"[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&b.innerText.trim().startsWith("+JSON.stringify(s.slice(1))+")).at(-1)":"[...document.querySelectorAll("+JSON.stringify(s)+")].find(e=>e.getClientRects().length)";
 const klik=async(s,jeda=600)=>{const r=await js("(()=>{const e="+EL(s)+";if(!e)return 'TIDAK ADA';e.click()})()");if(r)throw new Error(r+" "+s);await tidur(jeda)};
-const Bab=(judul,isi)=>{topik={judul,isi,gambar:[]};hasil.push(topik)};
-/** satu POTONGAN gambar: nama, [atas, bawah] dalam px layar 390x700, lalu tanda bernomor [barang, catatan kaki] */
-const G=async(nama,[y0,y1],tanda)=>{
+/** satu topik = satu POTONGAN gambar: [atas, bawah] dalam px layar 390x700; tunjuk = satu barang yang dilingkari (boleh kosong) */
+const Bab=async(judul,isi,[y0,y1],tunjuk)=>{const X0=8,LEBAR=374;
 await js("(()=>{const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode())if(/\\d{10}/.test(n.data))n.data=n.data.replace(/\\d{10}/g,'1234567890');document.querySelectorAll('textarea').forEach(e=>{e.value=e.value.replace(/\\d{10}/g,'1234567890').replace(/a\\.n\\.[^\\n]*/gi,'a.n. Nama Contoh')})})()");
-const ts=[];for(const [s,teks] of tanda){const p=await js("(()=>{const e="+EL(s)+";if(!e)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})()");if(!p||p[3]<y0||p[1]>y1)throw new Error("tidak terlihat: "+s+" "+p);
-ts.push({x:+(Math.min(Math.max(p[0]-5,13),376)/390*100).toFixed(1),y:+((Math.min(Math.max(p[1]-1,y0+13),y1-14)-y0)/(y1-y0)*100).toFixed(1),teks})}
-const foto=hasil.length+"-"+(topik.gambar.length+1)+".webp";fs.writeFileSync(path.join(OUT,foto),Buffer.from((await cdp("Page.captureScreenshot",{format:"webp",quality:80,clip:{x:0,y:y0,width:390,height:y1-y0,scale:1.4}})).result.data,"base64"));topik.gambar.push({nama,foto,tinggi:y1-y0,tanda:ts})};
+let kotak=null;if(tunjuk){const p=await js("(()=>{const e="+EL(tunjuk)+";if(!e)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()");if(!p||p[1]+p[3]<y0||p[1]>y1)throw new Error("tidak terlihat: "+tunjuk+" "+p);
+const q=5;p[2]+=Math.min(0,p[0]-q-X0-2);p[0]=Math.max(p[0],X0+q+2);kotak=[(p[0]-q-X0)/LEBAR,(p[1]-q-y0)/(y1-y0),(p[2]+2*q)/LEBAR,(p[3]+2*q)/(y1-y0)].map(v=>+(v*100).toFixed(1))}
+const foto=(hasil.length+1)+".webp";fs.writeFileSync(path.join(OUT,foto),Buffer.from((await cdp("Page.captureScreenshot",{format:"webp",quality:82,clip:{x:X0,y:y0,width:LEBAR,height:y1-y0,scale:1.4}})).result.data,"base64"));hasil.push({judul,isi,foto,lebar:LEBAR,tinggi:y1-y0,tunjuk:kotak})};
 await fetch("http://127.0.0.1:4557/atur?buka=1&jam=23:59");
-Bab("Mencatat penjualan","Ketuk makanan yang dibeli, lalu ketuk Lihat Pesanan.");await muat();await tab("penjualan");
-await klik("[data-sorot=jajan]:not([data-ukuran])");await G("Memilih makanan",[216,440],[["[data-sorot=jajan]:not([data-ukuran])","Makanan yang sudah dipilih berwarna kuning."]]);await klik("=Lihat Pesanan");
-await G("Memilih cara bayar",[425,700],[["=Tagihan","Belum dibayar. Isi namanya, lalu pesanan masuk ke Utang."],["=Tunai","Sudah dibayar. Pesanan langsung tercatat Lunas."]]);
-Bab("Menagih lewat WhatsApp","Ketuk Tagih. Pesannya sudah terisi, tinggal dikirim.");await muat();await tab("tagihan");
-await G("Tombol Tagih",[0,150],[['[aria-label="Tagih semua yang masih utang"]',"Mulai menagih, satu nama demi satu nama."],['[aria-label="Filter dan urutan"]',"Menyaring dan mengurutkan daftar."]]);await klik('[aria-label="Tagih semua yang masih utang"]',900);
-await klik('[aria-label="Tambah ke tagihan"]');await klik("=Lepas semua");await klik('[role=dialog][aria-label="Tambah ke tagihan"] [aria-label=Tutup]');
-await G("Mengirim pesan",[520,700],[["=Salin","Menyalin pesan untuk ditempel sendiri."],["=Buka WA","Membuka WhatsApp dengan pesan yang sudah terisi."],['[aria-label="Lewati"]',"Pindah ke nama berikutnya."]]);
-Bab("Menandai sudah bayar","Geser nama ke kiri, ketuk Lunas, lalu pilih tanggalnya.");await muat();await tab("tagihan");
-await geser("document.querySelector('[data-sorot=utang]')",-170);await G("Nama digeser ke kiri",[190,420],[["[aria-label^=Tagih]:not([aria-label*=semua])","Menagih orang ini saja."],["[aria-label=Lunas]","Menandai sudah bayar."]]);
-await js("(()=>{const b=[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.innerText.trim()==='Lunas'&&e.getBoundingClientRect().left>195&&e.getBoundingClientRect().top>250)[0];if(b)b.click()})()");await tidur(700);
-await G("Memilih tanggal",[92,300],[["=Lepas semua","Melepas atau mencentang semua tanggal."],["[role=dialog] [role=checkbox]","Hijau berarti tanggal itu ikut dibayar."]]);
-Bab("Menyiapkan pre-order","Lihat jumlah porsinya, lalu centang yang sudah dikemas.");await muat();await tab("preorder");
-await G("Bagian atas Pre-order",[0,210],[['[aria-label^="Pre-order "]',"Hijau berarti orang tua bisa memesan. Ketuk untuk menutup."],['[aria-label="Rekap Masak"]',"Jumlah porsi yang harus disiapkan."],['[aria-label="Cetak"]',"Mencetak daftar pesanan."]]);
-await G("Satu pesanan",[340,480],[['[aria-label^="Tandai "][aria-label$=" sudah dikemas"]',"Ketuk kalau pesanan sudah dikemas."]]);
-Bab("Mengatur menu","Kuning berarti sedang dijual. Setelah mengubah garpu, ketuk Simpan.");await muat();await tab("menu");await klik('[aria-label="Tersedia di Pre-order"]');
-await G("Satu makanan",[318,430],[["div:has(> [data-sorot=menu])","Ketuk nama untuk mengubah harga atau ukuran."],['[aria-label="Tersedia di Pre-order"]',"Bisa dipesan orang tua."],['[aria-label="Tersedia di Penjualan"]',"Muncul di tab Penjualan."]]);
-Bab("Menu yang ada setiap hari","Cukup ditandai sekali, setelah itu otomatis ada setiap hari.");await muat();await tab("menu");await klik('[aria-label="Tambah menu atau Menu Tetap"]');
-await G("Tanda tambah di tab Menu",[488,700],[["=Menu baru","Menambahkan makanan yang belum ada."],["=Menu Tetap","Memilih makanan yang ada setiap hari."]]);await klik("=Menu Tetap");
+await muat();await tab("penjualan");await klik("[data-sorot=jajan]:not([data-ukuran])");await klik("=Lihat Pesanan");
+await Bab("Mencatat penjualan","Ketuk makanannya, lalu Lihat Pesanan. Pilih Tunai kalau langsung dibayar, atau Tagihan kalau belum.",[480,690]);
+await muat();await tab("tagihan");
+await Bab("Menagih lewat WhatsApp","Di tab Transaksi, ketuk Tagih. Pesannya sudah terisi, tinggal ketuk Buka WA.",[4,128],'[aria-label="Tagih semua yang masih utang"]');
+await geser("document.querySelector('[data-sorot=utang]')",-170);
+await Bab("Menandai sudah bayar","Geser namanya ke kiri, ketuk Lunas, lalu pilih tanggalnya.",[258,410],"[aria-label=Lunas]");
+await muat();await tab("preorder");
+await Bab("Menyiapkan pre-order","Centang kotaknya kalau pesanan sudah dikemas. Jumlah porsi ada di ikon panci di atas.",[338,476],'[aria-label^="Tandai "][aria-label$=" sudah dikemas"]');
+await muat();await tab("menu");await klik('[aria-label="Tersedia di Pre-order"]');
+await Bab("Mengatur menu","Garpu kuning berarti bisa dipesan orang tua. Keranjang kuning berarti ada di Penjualan. Setelah itu ketuk Simpan.",[318,402]);
+await muat();await tab("menu");await klik('[aria-label="Tambah menu atau Menu Tetap"]');await klik("=Menu Tetap");
 await js("(()=>{const i=document.querySelector('[aria-label=\"Cari menu untuk ditambahkan\"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'goreng');i.dispatchEvent(new Event('input',{bubbles:true}))})()");await tidur(400);await js("document.querySelector('[aria-label=\"Menu Tetap\"] [role=checkbox]').click()");await tidur(300);
-await G("Menandai Menu Tetap",[198,440],[['div:has(> [aria-label="Cari menu untuk ditambahkan"])',"Cari nama makanannya."],['[aria-label="Menu Tetap"] [role=checkbox]',"Hijau berarti ada setiap hari."]]);
-Bab("Melihat uang masuk","Ketuk kartu uang di tab Kantin.");await muat();await tab("kantin");
-await klik('[aria-label^="Rincian "]',1400);
-await G("Rincian per hari",[140,700],[['[aria-label="Bulan sebelumnya"]',"Melihat bulan sebelumnya."],['[aria-label^="10 Desember"], [role=dialog] [aria-pressed=true]',"Ketuk tanggal untuk melihat uang hari itu."],['[aria-label="Unduh PDF"]',"Unduh laporan."]]);
-Bab("Pengaturan lain","Ada empat tombol di tab Kantin.");await muat();await tab("kantin");
-await G("Tombol pengaturan",[480,620],[["=Edit","Memperbaiki nama atau kelas di pesanan."],["=Waktu","Mengatur jam pengambilan."],["=Draf WA","Mengatur isi pesan tagihan."],["=Sampah","Mengembalikan pesanan yang terhapus."]]);
-fs.writeFileSync(path.resolve(__dirname,"../src/lib/bukuPanduan.ts"),"/* DIBUAT OTOMATIS oleh alat/foto-panduan.cjs. Ubah kalimatnya di sana. x, y = letak nomor dalam persen. */\nexport type BabPanduan = { judul: string; isi: string; gambar: { nama: string; foto: string; tinggi: number; tanda: { x: number; y: number; teks: string }[] }[] };\nexport const BUKU_PANDUAN: BabPanduan[] = "+JSON.stringify(hasil,null,1)+";\n");
-console.log(hasil.map(h=>h.judul+" "+h.gambar.length).join(" | "));
+await Bab("Menu yang ada setiap hari","Di tab Menu, ketuk tanda tambah, pilih Menu Tetap, lalu centang makanannya. Cukup sekali.",[318,438]);
+await muat();await tab("kantin");await js("[...document.querySelectorAll('button')].filter(b=>/perlu dicek/.test(b.parentElement.innerText)&&b.querySelector('svg')&&!b.innerText.trim()).at(-1)?.click()");await tidur(400);
+await Bab("Melihat uang masuk","Di tab Kantin, usap kartunya untuk bulan lain. Ketuk untuk rincian dan unduh laporan.",[62,272]);
+await Bab("Pengaturan lain","Edit untuk memperbaiki nama pesanan. Waktu untuk jam ambil. Draf WA untuk isi pesan tagihan. Sampah untuk mengembalikan yang terhapus.",[484,614]);
+fs.writeFileSync(path.resolve(__dirname,"../src/lib/bukuPanduan.ts"),"/* DIBUAT OTOMATIS oleh alat/foto-panduan.cjs. Ubah kalimatnya di sana. tunjuk = [kiri, atas, lebar, tinggi] dalam persen. */\nexport type BabPanduan = { judul: string; isi: string; foto: string; lebar: number; tinggi: number; tunjuk: number[] | null };\nexport const BUKU_PANDUAN: BabPanduan[] = "+JSON.stringify(hasil,null,1)+";\n");
+console.log(hasil.length+" topik");
 console.log("galat:",galat.length?galat:"tidak ada");ws.close()}finally{chrome.kill()}process.exit(0)})();

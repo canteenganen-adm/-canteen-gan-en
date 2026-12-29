@@ -1,51 +1,26 @@
-import { useState } from "react";
-import { ChevronRight, Lightbulb } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import { BUKU_PANDUAN } from "../../lib/bukuPanduan";
 import KepalaSub from "./KepalaSub";
-import { NAMA_DAFTAR, SUDUT, t } from "../../lib/theme";
+import { SUDUT, t } from "../../lib/theme";
 
-const Nomor = ({ n }: { n: number }) => <span style={{ flex: "none", display: "grid", placeItems: "center", width: 22, height: 22, borderRadius: 11, background: t.primary, color: t.onPrimary, fontSize: 13, fontWeight: 800, lineHeight: 1 }}>{n}</span>;
-
-/** Buku Panduan seperti BUKU SEKOLAH (pemilik 29 Des): daftar isi, lalu SATU halaman = SATU topik: judul, satu kalimat, potongan gambar bernomor, catatan kaki.
- *  Ditolak: daftar buka-tutup, rel, slide bergerak, foto satu layar penuh, dan semua topik dalam satu gulungan ("terlalu sama, rame, bingung bacanya"). */
+/** Buku Panduan (pemilik 29 Des, paling akhir): SATU halaman digulir. Tiap topik satu kartu: judul, kalimat pendek, SATU potongan gambar; paling banyak satu lingkaran penunjuk.
+ *  Ditolak: daftar isi lalu pindah halaman ("terlalu rumit"), nomor 1-2-3 di gambar ("confusing"), daftar buka-tutup, rel, slide bergerak, foto satu layar penuh. */
 export default function BukuPanduan({ onTunjukkan, onTutup }: { onTunjukkan: () => void; onTutup: () => void }) {
-  const [n, setN] = useState<number | null>(null);
-  const buka = (x: number | null) => { setN(x); document.querySelectorAll("*").forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); window.scrollTo(0, 0); };
-  if (n === null) return (
+  return (
     <>
       <KepalaSub judul="Buku Panduan" onBack={onTutup} />
       <div style={{ padding: "0 20px" }}>
-        <div style={{ background: t.surface, borderRadius: SUDUT.kartu, padding: "4px 18px" }}>
-          {BUKU_PANDUAN.map((bab, i) => (
-            <button key={bab.judul} onClick={() => buka(i)} className="flex items-center" style={{ width: "100%", minHeight: 54, gap: 14, padding: 0, border: "none", borderTop: i ? `1px solid ${t.divider}` : "none", background: "transparent", color: t.text, fontFamily: "inherit", textAlign: "left", cursor: "pointer" }}>
-              <span style={{ width: 18, fontSize: 16, color: t.text2 }}>{i + 1}</span><span style={{ flex: 1, ...NAMA_DAFTAR }}>{bab.judul}</span><ChevronRight size={18} color={t.text2} />
-            </button>
-          ))}
-        </div>
-        <button onClick={onTunjukkan} className="flex items-center justify-center" style={{ width: "100%", height: 50, gap: 9, marginTop: 14, border: "none", borderRadius: SUDUT.tombol, background: t.divider, color: t.text, fontFamily: "inherit", fontSize: 16, fontWeight: 600, cursor: "pointer" }}><Lightbulb size={19} />Tunjukkan di layar</button>
-      </div>
-    </>
-  );
-  const bab = BUKU_PANDUAN[n], lanjut = BUKU_PANDUAN[n + 1];
-  return (
-    <>
-      <KepalaSub judul={bab.judul} onBack={() => buka(null)} />
-      <div style={{ padding: "0 20px" }}>
-        <p style={{ margin: "0 0 18px", fontSize: 16.5, lineHeight: 1.55 }}>{bab.isi}</p>
-        {bab.gambar.map((g) => (
-          <figure key={g.foto} style={{ margin: "0 0 28px" }}>
-            <div style={{ position: "relative", aspectRatio: `390 / ${g.tinggi}`, borderRadius: SUDUT.tombol, boxShadow: `0 0 0 1px ${t.border}` }}>
-              <img src={`/panduan/kasir/${g.foto}`} alt="" style={{ display: "block", width: "100%", height: "100%", borderRadius: SUDUT.tombol }} />
-              {g.tanda.map((x, i) => <span key={i} aria-hidden style={{ position: "absolute", left: `${x.x}%`, top: `${x.y}%`, transform: "translate(-50%,-50%)", borderRadius: 13, boxShadow: "0 0 0 2px #fff, 0 1px 5px rgba(42,40,32,.4)", display: "grid" }}><Nomor n={i + 1} /></span>)}
+        {BUKU_PANDUAN.map((bab) => (
+          <section key={bab.judul} style={{ marginBottom: 14, padding: 18, borderRadius: SUDUT.kartu, background: t.surface }}>
+            <h2 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 700, lineHeight: 1.35 }}>{bab.judul}</h2>
+            <p style={{ margin: "0 0 14px", fontSize: 16, lineHeight: 1.5, color: t.text2 }}>{bab.isi}</p>
+            <div style={{ position: "relative", overflow: "hidden", aspectRatio: `${bab.lebar} / ${bab.tinggi}`, borderRadius: SUDUT.tombol, background: t.bg }}>
+              <img src={`/panduan/kasir/${bab.foto}`} alt="" loading="lazy" style={{ display: "block", width: "100%", height: "100%" }} />
+              {bab.tunjuk && <span aria-hidden style={{ position: "absolute", left: `${bab.tunjuk[0]}%`, top: `${bab.tunjuk[1]}%`, width: `${bab.tunjuk[2]}%`, height: `${bab.tunjuk[3]}%`, boxSizing: "border-box", border: `2.5px solid ${t.text}`, borderRadius: 14 }} />}
             </div>
-            <figcaption style={{ marginTop: 14 }}>
-              {g.tanda.map((x, i) => <div key={i} className="flex" style={{ gap: 12, marginTop: i ? 10 : 0, fontSize: 16, lineHeight: 1.4 }}><Nomor n={i + 1} /><span style={{ flex: 1 }}>{x.teks}</span></div>)}
-            </figcaption>
-          </figure>
+          </section>
         ))}
-        {lanjut && (
-          <button onClick={() => buka(n + 1)} className="flex items-center justify-between" style={{ width: "100%", minHeight: 54, padding: "0 18px", border: "none", borderRadius: SUDUT.tombol, background: t.divider, color: t.text, fontFamily: "inherit", fontSize: 16, fontWeight: 600, textAlign: "left", cursor: "pointer" }}>{lanjut.judul}<ChevronRight size={20} /></button>
-        )}
+        <button onClick={onTunjukkan} className="flex items-center justify-center" style={{ width: "100%", height: 50, gap: 9, border: "none", borderRadius: SUDUT.tombol, background: t.divider, color: t.text, fontFamily: "inherit", fontSize: 16, fontWeight: 600, cursor: "pointer" }}><Lightbulb size={19} />Tunjukkan di layar</button>
       </div>
     </>
   );

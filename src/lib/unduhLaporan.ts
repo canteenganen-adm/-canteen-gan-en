@@ -1,5 +1,5 @@
 import { rupiah, toTitleCase } from "./format";
-import { fetchTransactionsMonth, fetchMasukBulan } from "./canteenApi";
+import { fetchTransactionsMonth, fetchJejakBayar, fetchMasukBulan } from "./canteenApi";
 import { fetchCatatanBulan, type Catatan } from "./catatan";
 import { JENIS_PANJANG, isiCatatan, ringkas } from "./bacaCatatan";
 import { bacaNamaCatatan } from "./siapa";
@@ -68,10 +68,19 @@ function perOrang(txs: Transaction[]) {
   return [...m.values()].sort((a, b) => a.nama.localeCompare(b.nama, "id"));
 }
 
+/** Berapa hari dari ditagih sampai lunas (tanggal WIB). tengah = nilai tengah, supaya satu orang yang telat sebulan tidak mengubah semuanya; null = kurang dari 3 pembayaran. */
+function lamaBayar(xs: { billedAt?: string | null; paidAt?: string | null }[]) {
+  const hari = xs.filter((x) => x.billedAt && x.paidAt && x.paidAt >= x.billedAt).map((x) => Math.round((Date.parse(wibTanggal(x.paidAt!)) - Date.parse(wibTanggal(x.billedAt!))) / 86_400_000)).sort((a, b) => a - b);
+  const n = (a: number, b: number) => hari.filter((h) => h >= a && h <= b).length;
+  return { tengah: hari.length >= 3 ? hari[Math.floor((hari.length - 1) / 2)] : null, rinci: [["Hari yang sama", n(0, 0)], ["1 sampai 3 hari", n(1, 3)], ["4 sampai 7 hari", n(4, 7)], ["Lebih dari 7 hari", n(8, Infinity)], ["Sudah ditagih, belum bayar", xs.filter((x) => x.billedAt && !x.paidAt).length]] as [string, number][] };
+}
+
 /** Isi Rincian di tab Kantin: angka yang SAMA dengan berkas PDF/Excel. tunai = Penjualan lunas tanpa nama. */
 export async function isiBulan(year: number, month: number) {
-  const { txs, banding } = await bahan(year, month), orang = perOrang(txs), r = buildReport(txs);
-  return { persen: banding && banding.prevMasuk > 0 ? Math.round(((r.masuk - banding.prevMasuk) / banding.prevMasuk) * 100) : null, banding: banding?.prevLabel ?? "", orang, menu: r.menuList.map(([nama, m]) => ({ nama, qty: m.qty })), tunai: r.masuk - orang.reduce((n, o) => n + o.lunas, 0) };
+  const kini = new Date(Date.now() + 7 * 3_600_000), berjalan = year === kini.getUTCFullYear() && month === kini.getUTCMonth();
+  const [{ txs, banding }, lalu] = await Promise.all([bahan(year, month), fetchJejakBayar(month ? year : year - 1, month ? month - 1 : 11, berjalan ? kini.getUTCDate() : undefined).catch(() => null)]);
+  const orang = perOrang(txs), r = buildReport(txs), n = r.nMasuk + r.nBelum;
+  return { pesanan: n, persenPesanan: lalu?.length ? Math.round(((n - lalu.length) / lalu.length) * 100) : null, bayar: lamaBayar(txs.filter((x) => !x.cancelledAt).map((x) => ({ billedAt: x.billedAt, paidAt: x.paid ? x.paidAt : null }))), bayarLalu: lalu && lamaBayar(lalu).tengah, persen: banding && banding.prevMasuk > 0 ? Math.round(((r.masuk - banding.prevMasuk) / banding.prevMasuk) * 100) : null, banding: banding?.prevLabel ?? "", orang, menu: r.menuList.map(([nama, m]) => ({ nama, qty: m.qty })), tunai: r.masuk - orang.reduce((n, o) => n + o.lunas, 0) };
 }
 export type IsiBulan = Awaited<ReturnType<typeof isiBulan>>;
 
