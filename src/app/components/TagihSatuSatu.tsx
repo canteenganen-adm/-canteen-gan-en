@@ -278,7 +278,7 @@ export default function TagihSatuSatu({
             <div style={{ margin: "0 20px", background: t.surface, borderRadius: SUDUT.kartu, padding: "4px 16px" }}>
               {baris.map((b) => (
                 <button key={b.k} role="checkbox" aria-checked={b.on} onClick={b.ganti} className="flex items-center"
-                  style={{ width: "100%", minHeight: 62, gap: 14, padding: 0, border: "none", borderBottom: `1px solid ${t.divider}`, background: "transparent", color: t.text, fontFamily: "inherit", textAlign: "left", cursor: "pointer" }}>
+                  style={{ width: "100%", minHeight: 62, gap: 14, padding: "9px 0", border: "none", borderBottom: `1px solid ${t.divider}`, background: "transparent", color: t.text, fontFamily: "inherit", textAlign: "left", cursor: "pointer" }}>
                   <span aria-hidden style={{ flex: "none", width: 26, height: 26, boxSizing: "border-box", borderRadius: 13, display: "grid", placeItems: "center", border: `2px solid ${b.on ? t.success : t.borderStrong}`, background: b.on ? t.success : "transparent", color: t.surface }}>{b.on && <Check size={15} strokeWidth={3.5} />}</span>
                   <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", ...NAMA_DAFTAR }}>{b.nama}</span><span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{b.ket}</span></span>
                   <span style={{ flex: "none", fontSize: 15, fontWeight: 600 }}>{rupiah(b.rp)}</span>

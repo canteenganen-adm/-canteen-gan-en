@@ -4,7 +4,7 @@ import {
   Wallet, Trash2, Undo2, Calendar, ChevronDown,
 } from "lucide-react";
 import { Lembar } from "../components/LembarKantin";
-import { SIMULASI } from "../components/PetunjukSorot";
+import { SIMULASI, keranjangAsli } from "../components/PetunjukSorot";
 import { IkonStruk } from "../components/IkonStruk";
 import RailKategori from "../components/RailKategori";
 import { TINGGI_CARI, PIL_KEMBALI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
@@ -158,6 +158,8 @@ export default function Penjualan({
   };
   /* Simulasi petunjuk: keranjang asli disimpan dulu, dikembalikan sesudahnya; selama simulasi tidak ada yang bisa dicatat (commit ditolak). */
   const simulasi = useRef<CartLine[] | null>(null), cartKini = useRef(cart); cartKini.current = cart;
+  keranjangAsli.isi = (simulasi.current ?? cart).length;
+  useEffect(() => () => { keranjangAsli.isi = 0; }, []);
   useEffect(() => {
     const f = (e: Event) => {
       if ((e as CustomEvent<boolean>).detail) { if (!simulasi.current) simulasi.current = cartKini.current; setCart([]); }

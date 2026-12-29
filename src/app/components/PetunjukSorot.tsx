@@ -9,6 +9,8 @@ import { sudahBisa } from "./PetunjukGeser";
    Barang yang sedang tidak terlihat dilompati. Diulang dari ikon orang → Petunjuk (`ulangSorot`, berlaku juga sebelum 1 Jan). */
 /** Simulasi di Penjualan (langkah `sim`): detail true = mulai/ulang dengan keranjang kosong, false = kembalikan keranjang asli. */
 export const SIMULASI = "ganen-simulasi";
+/** Jumlah isi keranjang ASLI di Penjualan. Selama ada isinya, petunjuk tidak pindah tab sendiri: pindah tab mengosongkan keranjang. */
+export const keranjangAsli = { isi: 0 };
 let simJalan: Tempat | null = null;
 const simulasi = (x: Tempat | null) => { if (x || simJalan) window.dispatchEvent(new CustomEvent(SIMULASI, { detail: !!x })); simJalan = x; };
 const MULAI = Date.parse("2027-01-01T00:00:00+07:00"), KUNCI = "ganen_sorot", ULANG = "ganen-sorot";
@@ -55,7 +57,7 @@ export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id:
   const cek = useRef<(langsung?: boolean) => void>(() => {});
   useEffect(() => { const f = () => { mulai.current = { id: "", i: 0 }; setPutar((n) => n + 1); onTab(TEMPAT[0].id); }; window.addEventListener(ULANG, f); return () => window.removeEventListener(ULANG, f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** Tab berikutnya yang belum dijelaskan: petunjuk berjalan SENDIRI dari tab ke tab (pemilik 29 Des: "jangan harus kubuka dulu baru tahu ada panduan"). */
-  const berikut = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada ? undefined : TEMPAT.slice(n + 1).find((x) => !x.ada && sorotMenunggu(x.id)); };
+  const berikut = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada || keranjangAsli.isi > 0 ? undefined : TEMPAT.slice(n + 1).find((x) => !x.ada && sorotMenunggu(x.id)); };
   const selesai = (id: string, terus = true) => { simulasi(null); const lagi = terus ? berikut(id) : undefined, a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); if (lagi) onTab(lagi.id); };
 
   /* Tampil sesudah barangnya diam di dua pengukuran berturut-turut; ikut bergerak bila isi layar berubah. */
