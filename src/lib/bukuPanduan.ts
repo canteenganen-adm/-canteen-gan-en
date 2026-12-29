@@ -3,7 +3,7 @@ export type BabPanduan = { judul: string; isi: string; gambar: { nama: string; f
 export const BUKU_PANDUAN: BabPanduan[] = [
  {
   "judul": "Mencatat penjualan",
-  "isi": "Buka tab Penjualan, lalu ketuk makanan yang dibeli. Makanan yang sama bisa diketuk lagi untuk menambah jumlahnya. Setelah selesai, ketuk Lihat Pesanan dan pilih cara bayarnya.",
+  "isi": "Ketuk makanan yang dibeli, lalu ketuk Lihat Pesanan.",
   "gambar": [
    {
     "nama": "Memilih makanan",
@@ -38,7 +38,7 @@ export const BUKU_PANDUAN: BabPanduan[] = [
  },
  {
   "judul": "Menagih lewat WhatsApp",
-  "isi": "Buka tab Transaksi, lalu ketuk Tagih. Pesannya sudah terisi dengan rincian pesanan dan jumlahnya, jadi Anda tinggal mengirimkannya.",
+  "isi": "Ketuk Tagih. Pesannya sudah terisi, tinggal dikirim.",
   "gambar": [
    {
     "nama": "Tombol Tagih",
@@ -83,7 +83,7 @@ export const BUKU_PANDUAN: BabPanduan[] = [
  },
  {
   "judul": "Menandai sudah bayar",
-  "isi": "Di tab Transaksi, geser nama ke kiri lalu ketuk Lunas. Setelah itu pilih tanggal yang dibayar. Kalau semuanya dibayar, langsung ketuk tombol Lunas di bawah.",
+  "isi": "Geser nama ke kiri, ketuk Lunas, lalu pilih tanggalnya.",
   "gambar": [
    {
     "nama": "Nama digeser ke kiri",
@@ -123,7 +123,7 @@ export const BUKU_PANDUAN: BabPanduan[] = [
  },
  {
   "judul": "Menyiapkan pre-order",
-  "isi": "Tab Pre-order menampilkan pesanan untuk satu tanggal. Lihat dulu jumlah porsi yang harus dimasak, lalu centang pesanan yang sudah dikemas.",
+  "isi": "Lihat jumlah porsinya, lalu centang yang sudah dikemas.",
   "gambar": [
    {
     "nama": "Bagian atas Pre-order",
@@ -163,7 +163,7 @@ export const BUKU_PANDUAN: BabPanduan[] = [
  },
  {
   "judul": "Mengatur menu",
-  "isi": "Tab Menu berisi semua makanan. Garpu dan keranjang yang berwarna kuning berarti makanan itu sedang dijual. Setelah mengubah garpu, ketuk Simpan.",
+  "isi": "Kuning berarti sedang dijual. Setelah mengubah garpu, ketuk Simpan.",
   "gambar": [
    {
     "nama": "Satu makanan",
@@ -191,7 +191,7 @@ export const BUKU_PANDUAN: BabPanduan[] = [
  },
  {
   "judul": "Menu yang ada setiap hari",
-  "isi": "Makanan yang selalu dijual cukup ditandai sekali di Menu Tetap. Setelah itu makanannya otomatis ada setiap hari, tanpa perlu Simpan.",
+  "isi": "Cukup ditandai sekali, setelah itu otomatis ada setiap hari.",
   "gambar": [
    {
     "nama": "Tanda tambah di tab Menu",
@@ -231,39 +231,27 @@ export const BUKU_PANDUAN: BabPanduan[] = [
  },
  {
   "judul": "Melihat uang masuk",
-  "isi": "Tab Kantin menampilkan uang masuk bulan ini. Usap kartunya untuk melihat bulan lain, atau ketuk untuk membuka rinciannya.",
+  "isi": "Ketuk kartu uang di tab Kantin.",
   "gambar": [
    {
-    "nama": "Kartu uang",
-    "foto": "7-1.webp",
-    "tinggi": 220,
-    "tanda": [
-     {
-      "x": 3.3,
-      "y": 5.9,
-      "teks": "Ketuk untuk membuka rincian."
-     }
-    ]
-   },
-   {
     "nama": "Rincian per hari",
-    "foto": "7-2.webp",
+    "foto": "7-1.webp",
     "tinggi": 560,
     "tanda": [
      {
-      "x": 3.3,
+      "x": 6.4,
       "y": 2.3,
       "teks": "Melihat bulan sebelumnya."
      },
      {
       "x": 43.8,
-      "y": 26.6,
+      "y": 21.8,
       "teks": "Ketuk tanggal untuk melihat uang hari itu."
      },
      {
-      "x": 3.8,
-      "y": 88,
-      "teks": "Menyimpan laporan dalam bentuk PDF atau Excel."
+      "x": 50.5,
+      "y": 88.8,
+      "teks": "Unduh laporan."
      }
     ]
    }
@@ -271,7 +259,7 @@ export const BUKU_PANDUAN: BabPanduan[] = [
  },
  {
   "judul": "Pengaturan lain",
-  "isi": "Empat tombol di bagian bawah tab Kantin dipakai untuk memperbaiki dan mengatur.",
+  "isi": "Ada empat tombol di tab Kantin.",
   "gambar": [
    {
     "nama": "Tombol pengaturan",

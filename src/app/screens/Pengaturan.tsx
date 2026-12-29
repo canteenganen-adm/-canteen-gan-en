@@ -781,8 +781,7 @@ export default function Pengaturan({
     return (
       <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
         <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 60px" }}>
-          <KepalaSub judul="Buku Panduan" onBack={() => setPanduanOpen(false)} />
-          <BukuPanduan onTunjukkan={() => { setPanduanOpen(false); setLembar(null); ulangSorot(); }} />
+          <BukuPanduan onTutup={() => setPanduanOpen(false)} onTunjukkan={() => { setPanduanOpen(false); setLembar(null); ulangSorot(); }} />
         </div>
       </div>
     );
