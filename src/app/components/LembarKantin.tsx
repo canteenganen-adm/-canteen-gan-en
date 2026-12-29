@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { TombolTutup } from "./KepalaSub";
 import { rupiah } from "../../lib/format";
 import { KET_DAFTAR, SUDUT, t } from "../../lib/theme";
-import { BULAN, arahDari, type Ym } from "./KantinAtas";
-import type { IsiBulan } from "../../lib/unduhLaporan";
+import { BULAN, type Ym } from "./KantinAtas";
+import { fetchIsiMasa, type IsiMasa } from "../../lib/canteenApi";
+import RodaTanggal, { type Pilihan } from "./RodaTanggal";
+import { hitungTepat } from "../../lib/tepatWaktu";
+import type { PickupSchedule } from "../../types";
 
 /* Lembar bawah milik tab Kantin: Pilih bulan, Rincian. Latar OAT, kotak beige, terpilih kuning (pemilik 28 Des: "jangan putih"). */
 const HALUS = "rgba(110,88,40,.10)";
@@ -76,48 +79,51 @@ export function PilihBulan({ ym, kini, awal, onPilih, onClose }: { ym: Ym; kini:
 export const GERIGI = "conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%";
 export const PUTUS: React.CSSProperties = { borderTop: `1.5px dashed ${t.borderStrong}`, margin: "14px 0" };
 
-/** Satu angka performa: angka besar, artinya, lalu angka bulan sebelumnya. */
-const Angka = ({ nilai, arti, lalu }: { nilai: string; arti: string; lalu: string }) => (
-  <div style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: "21px", color: t.text2 }}>
-    <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.02em", lineHeight: "30px", color: t.text, whiteSpace: "nowrap" }}>{nilai}</div>
-    <div>{arti}</div><div>{lalu}</div>
-  </div>
+const angka = (n: number) => rupiah(n).replace(/^Rp\s?/, "");
+/** Satu baris struk: nama, keterangan abu di sebelahnya, angka rata kanan. */
+const Baris = ({ nama, ket, nilai }: { nama: string; ket?: string; nilai: string }) => (
+  <div aria-label={nama} className="flex justify-between" style={{ gap: 10, fontSize: 15.5, lineHeight: "27px", whiteSpace: "nowrap" }}><span>{nama}{ket && <span style={{ color: t.text2 }}> · {ket}</span>}</span><span style={{ fontWeight: 600 }}>{nilai}</span></div>
 );
+/** "3/4"; "-" = belum ada datanya, "…" = masih dimuat */
+const per = (n: number | null | undefined, semua: number | undefined) => (semua === undefined ? "…" : n == null || !semua ? "-" : `${n}/${semua}`);
+const dua = (n: number) => String(n).padStart(2, "0");
 
-/** Rincian satu bulan = PERFORMA (pemilik 29 Des: "lebih ke performanya"): berapa pesanan dan naik/turunnya, uangnya sampai mana (bayar, ditagih, belum ditagih), sekali pesan berapa, bayarnya cepat apa tidak, apa yang laku.
- *  TANPA nama yang belum bayar (sudah ada di Kesehatan), tanpa "kalau semua lunas", tanpa uang per hari (itu di PDF). Ditolak: kalender, tabel berlabel, grafik batang, garis, donat, poster, cerita. */
-export function RincianBulan({ ym, kini, awal, onYm, onClose }: { ym: Ym; kini: Ym; awal: Ym; onYm: (a: Ym) => void; onClose: () => void }) {
-  const [isi, setIsi] = useState<Record<string, IsiBulan>>({}), [gagal, setGagal] = useState(false), [coba, setCoba] = useState(0);
-  const [sibuk, setSibuk] = useState<"pdf" | "xlsx" | null>(null), [galat, setGalat] = useState(false), [semua, setSemua] = useState(false);
-  const kunci = `${ym.y}-${ym.m}`, d = isi[kunci];
-  /* Transaksi sebulan diambil sekali per bulan selama lembar terbuka; ditunda sebentar supaya panah yang ditekan cepat tidak mengambil semua bulan (hemat kuota) */
+/** Rincian = STRUK KANTIN (pemilik 29 Des, versi akhir; "kurang kreatif", "per hari/bulan?"): RODA tanggal seperti timer di atas, lalu kertas struk berisi uang masuk, yang belum bayar (jumlah ORANG, tanpa nama), dan performa sebagai "8/9" (Pelanggan kembali = 回购率).
+ *  SEMUA angka ikut tanggal yang dipilih, tidak ada yang diam-diam per bulan. Roda diputar = struk baru tercetak. Ditolak: lingkaran, batang, garis, persen, kisi dua kolom, kalender, "paling ramai", nama orang, "kalau semua lunas", karakter (mangkuk, teratai, panda), panah pindah bulan. */
+export function RincianBulan({ ym, kini, awal, jadwal, ambilBawaan, onClose }: { ym: Ym; kini: Ym; awal: Ym; jadwal: PickupSchedule[]; ambilBawaan: string; onClose: () => void }) {
+  const berjalan = ym.y === kini.y && ym.m === kini.m;
+  const [pilih, setPilih] = useState<Pilihan>({ d: berjalan ? new Date(Date.now() + 7 * 3_600_000).getUTCDate() : null, m: ym.m, y: ym.y });
+  const [gagal, setGagal] = useState(false), [coba, setCoba] = useState(0);
+  const [uang, setUang] = useState<Record<string, IsiMasa>>({});
+  const [sibuk, setSibuk] = useState<"pdf" | "xlsx" | null>(null), [galat, setGalat] = useState(false);
+
+  const { d, m, y } = pilih, akhirBulan = dua(new Date(Date.UTC(y, (m ?? 0) + 1, 0)).getUTCDate());
+  const [a, b] = m == null ? [`${y}-01-01`, `${y}-12-31`] : d ? [`${y}-${dua(m + 1)}-${dua(d)}`, `${y}-${dua(m + 1)}-${dua(d)}`] : [`${y}-${dua(m + 1)}-01`, `${y}-${dua(m + 1)}-${akhirBulan}`];
+  const kunci = `${a}|${b}`, u = uang[kunci];
+  /* Ditunda sebentar supaya roda yang diputar jauh tidak mengambil semua tanggal di antaranya */
   useEffect(() => {
-    if (d) return;
-    let batal = false; setGagal(false);
-    const id = setTimeout(() => import("../../lib/unduhLaporan").then((m) => m.isiBulan(ym.y, ym.m)).then((x) => { if (!batal) setIsi((p) => ({ ...p, [kunci]: x })); }).catch(() => { if (!batal) setGagal(true); }), 350);
+    if (u) return;
+    let batal = false;
+    const id = setTimeout(() => fetchIsiMasa(a, b).then((x) => { if (!batal) setUang((p) => ({ ...p, [kunci]: x })); }).catch(() => { if (!batal) setGagal(true); }), 200);
     return () => { batal = true; clearTimeout(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kunci, coba]);
+  /* Selama masa baru dimuat, struk lama tetap di tempat (redup) supaya tidak berkedip */
+  const terakhir = useRef<IsiMasa | null>(null); if (u) terakhir.current = u;
+  const x = u ?? terakhir.current, rp = (n: number | undefined) => (n == null ? "…" : angka(n));
+  const tepat = x && hitungTepat(x.kemas, jadwal, ambilBawaan);
+  const unduhYm: Ym = { y, m: m ?? ym.m };
   const unduh = async (jenis: "pdf" | "xlsx") => {
     if (sibuk) return;
     setSibuk(jenis); setGalat(false);
-    try { const m = await import("../../lib/unduhLaporan"); await (jenis === "pdf" ? m.unduhPdfBulan : m.unduhExcelBulan)(ym.y, ym.m); } catch { setGalat(true); }
+    try { const m = await import("../../lib/unduhLaporan"); await (jenis === "pdf" ? m.unduhPdfBulan : m.unduhExcelBulan)(unduhYm.y, unduhYm.m); } catch { setGalat(true); }
     setSibuk(null);
   };
-  const geser = (n: number): Ym => { const v = ym.y * 12 + ym.m + n; return { y: Math.floor(v / 12), m: v % 12 }; };
-  const no = (a: Ym) => a.y * 12 + a.m, bisaMundur = no(ym) > no(awal), bisaMaju = no(ym) < no(kini);
-  const angka = (n: number) => rupiah(n).replace(/^Rp\s?/, ""), bulanLalu = BULAN[(ym.m + 11) % 12];
-  const lama = (h: number) => (h === 0 ? "Hari itu juga" : `${h} hari`);
-  const uang = d ? ([["Sudah bayar", d.sudah, t.primary], ["Sudah ditagih, belum bayar", d.ditagih, t.error], ["Belum ditagih", d.belumDitagih, "#DCD1BC"]] as const) : [];
-  const GARIS = <div style={{ height: 1, background: t.border, margin: "16px 0" }} />;
-  const panah = (Ic: typeof ChevronLeft, label: string, bisa: boolean, n: number) => (
-    <button aria-label={label} disabled={!bisa} onClick={() => onYm(geser(n))} style={{ width: 44, height: 44, padding: 0, border: "none", background: "transparent", color: t.text, display: "grid", placeItems: "center", cursor: bisa ? "pointer" : "default", opacity: bisa ? 1 : 0.25 }}><Ic size={23} /></button>
-  );
   return (
     <Lembar judul="Rincian" onClose={onClose} kaki={
       <>
         <div className="flex items-center justify-between" style={{ gap: 8, paddingTop: 14 }}>
-          <span className="flex items-center" style={{ flex: 1, gap: 8, fontSize: 16, fontWeight: 600, whiteSpace: "nowrap" }}><Download size={18} />Unduh laporan</span>
+          <span className="flex items-center" style={{ flex: 1, gap: 8, fontSize: 16, fontWeight: 600, whiteSpace: "nowrap" }}><Download size={18} />Laporan {BULAN[unduhYm.m].slice(0, 3)}</span>
           {(["pdf", "xlsx"] as const).map((j) => (
             <button key={j} onClick={() => unduh(j)} disabled={!!sibuk} aria-label={j === "pdf" ? "Unduh PDF" : "Unduh Excel"}
               style={{ flex: "none", width: 80, height: 44, padding: 0, border: "none", borderRadius: SUDUT.tombol, background: t.primary, fontFamily: "inherit", fontSize: 15.5, fontWeight: 700, color: t.onPrimary, cursor: "pointer", opacity: sibuk && sibuk !== j ? 0.4 : 1 }}>
@@ -129,39 +135,23 @@ export function RincianBulan({ ym, kini, awal, onYm, onClose }: { ym: Ym; kini: 
       </>
     }>
       <div style={{ padding: "0 20px" }}>
-        <div className="flex items-center justify-between" style={{ margin: "0 -8px 8px" }}>
-          {panah(ChevronLeft, "Bulan sebelumnya", bisaMundur, -1)}
-          <div style={{ fontSize: 17, fontWeight: 700 }}>{BULAN[ym.m]} {ym.y}</div>
-          {panah(ChevronRight, "Bulan berikutnya", bisaMaju, 1)}
-        </div>
-        {gagal && !d ? (
+        {gagal && (
           <div className="flex items-center justify-between" style={{ fontSize: 16, color: t.error }}>Gagal memuat.
-            <button onClick={() => setCoba((n) => n + 1)} style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 16, fontWeight: 700, color: t.text, cursor: "pointer" }}>Coba lagi</button>
-          </div>
-        ) : !d ? <div style={{ minHeight: 300, fontSize: 34, fontWeight: 800 }}>…</div> : !d.pesanan ? <div style={{ padding: "8px 0 24px", fontSize: 18, fontWeight: 700 }}>Belum ada pesanan</div> : (
-          <div>
-            <div aria-label="Pesanan" style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.025em", lineHeight: "40px" }}>{angka(d.pesanan)} pesanan</div>
-            {d.persenPesanan != null && <div style={{ fontSize: 18, fontWeight: 700, lineHeight: "24px", marginTop: 2 }}>{arahDari(d.persenPesanan, ym)}</div>}
-            <div aria-hidden className="flex" style={{ height: 14, gap: 3, margin: "18px 0 8px", borderRadius: 7, overflow: "hidden" }}>
-              {uang.filter(([, n]) => n > 0).map(([nama, n, warna]) => <div key={nama} style={{ flex: `${n} 0 6px`, background: warna, borderRadius: 3 }} />)}
-            </div>
-            <div aria-label="Pembayaran">{uang.map(([nama, n, warna]) => (
-              <div key={nama} className="flex items-center" style={{ gap: 9, fontSize: 16, lineHeight: "28px" }}>
-                <i aria-hidden style={{ flex: "none", width: 11, height: 11, borderRadius: 4, background: warna }} /><span style={{ flex: 1, color: t.text2 }}>{nama}</span><b style={{ fontWeight: 700 }}>{angka(n)}</b>
-              </div>
-            ))}</div>
-            {GARIS}
-            <div className="flex" style={{ gap: 16 }}>
-              <Angka nilai={d.rata == null ? "-" : rupiah(d.rata)} arti="sekali pesan" lalu={d.rataLalu == null ? "" : `${bulanLalu} ${angka(d.rataLalu)}`} />
-              <Angka nilai={d.bayar == null ? "-" : lama(d.bayar)} arti={d.bayar == null ? "lama bayar, belum cukup data" : "lama bayar"} lalu={d.bayarLalu == null ? "" : `${bulanLalu} ${lama(d.bayarLalu).toLowerCase()}`} />
-            </div>
-            {d.menu.length > 0 && <>{GARIS}
-              <section aria-label="Paling laku">
-                <button onClick={() => setSemua(!semua)} aria-expanded={semua} className="flex items-center justify-between" style={{ width: "100%", minHeight: 44, margin: "-10px 0", padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 18, fontWeight: 700, color: t.text, cursor: "pointer" }}>Menu paling laku<ChevronRight size={20} style={{ marginRight: -5, transform: semua ? "rotate(90deg)" : "none", transition: "transform .15s" }} /></button>
-                {semua && <div style={{ paddingTop: 12 }}>{d.menu.map((m) => <div key={m.nama} className="flex justify-between" style={{ gap: 14, padding: "3px 0", fontSize: 16, lineHeight: "24px" }}><span style={{ minWidth: 0 }}>{m.nama}</span><span style={{ flex: "none", color: t.text2 }}>{m.qty} porsi</span></div>)}</div>}
-              </section></>}
+            <button onClick={() => { setGagal(false); setCoba((x) => x + 1); }} style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 16, fontWeight: 700, color: t.text, cursor: "pointer" }}>Coba lagi</button>
           </div>
         )}
+        <div style={{ marginBottom: 12 }}><RodaTanggal nilai={pilih} awal={awal.y} akhir={kini.y} onGanti={(p) => { setGagal(false); setPilih(p); }} /></div>
+        <div style={{ filter: "drop-shadow(0 2px 7px rgba(80,60,20,.10))", overflow: "hidden", padding: "0 8px 8px" }}>
+          <div aria-hidden style={{ position: "relative", zIndex: 1, height: 7, margin: "0 -8px", borderRadius: 4, background: "#D3C8B2" }} />
+          <div data-struk key={u ? kunci : "muat"} className={u ? "kantin-keluar" : undefined} style={{ background: t.surface, padding: "10px 18px 20px", WebkitMask: GERIGI, mask: GERIGI, opacity: u ? 1 : 0.55 }}>
+            <div aria-label="Uang masuk" style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-.025em", lineHeight: "40px" }}>{x ? rupiah(x.po + x.pj) : "…"}</div>
+            <Baris nama="Pre-order" nilai={rp(x?.po)} /><Baris nama="Penjualan" nilai={rp(x?.pj)} />
+            <div style={{ ...PUTUS, margin: "9px 0" }} />
+            <Baris nama="Belum ditagih" ket={x?.orangBelum ? `${x.orangBelum} orang` : ""} nilai={rp(x?.belumDitagih)} /><Baris nama="Sudah ditagih" ket={x?.orangDitagih ? `${x.orangDitagih} orang` : ""} nilai={rp(x?.ditagih)} />
+            <div style={{ ...PUTUS, margin: "9px 0" }} />
+            <Baris nama="Dikemas tepat waktu" nilai={per(tepat?.[0], tepat?.[1])} /><Baris nama="Pelanggan kembali" nilai={per(x?.pernah, x?.orang)} />
+          </div>
+        </div>
       </div>
     </Lembar>
   );

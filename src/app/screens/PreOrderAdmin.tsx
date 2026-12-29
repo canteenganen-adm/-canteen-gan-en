@@ -9,6 +9,7 @@ import RailKategori from "../components/RailKategori";
 import RekapMasak from "../components/RekapMasak";
 import LembarCetakPO from "../components/LembarCetakPO";
 import { PIL_KEMBALI, SUDUT, t, STRUK_MONO, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { jamAmbil, telatDikemas } from "../../lib/tepatWaktu";
 import { rupiah, itemsText, serviceDateLabel, nextSchoolDayISO, hhmm, autoClosedNow, wibTimeHHMM, wibTodayISO, reopenActiveNow, wibClock, toTitleCase } from "../../lib/format";
 import { tingkatColor } from "../../lib/constants";
 import type { Transaction, PickupSchedule } from "../../types";
@@ -301,15 +302,7 @@ export default function PreOrderAdmin({
 
   // Jam waktu ambil (HH:MM) untuk grup ini — Guru/Karyawan hanya dicek
   // jika byTingkat diisi eksplisit.
-  const jamAmbilFor = (g: MergedGroup): string | null => {
-    if (!schedules.length) return null;
-    const sched = schedules.find(s => s.name === g.ambil);
-    if (!sched) return null;
-    const time = g.tingkat === "Guru/Karyawan"
-      ? sched.byTingkat?.[g.tingkat]
-      : (sched.byTingkat?.[g.tingkat] || sched.defaultTime);
-    return time || null;
-  };
+  const jamAmbilFor = (g: MergedGroup): string | null => jamAmbil(schedules, g.ambil, g.tingkat);
   // Deteksi telat (BELUM dikemas): berdasarkan TANGGAL LAYANAN yang sedang
   // dilihat, bukan disamaratakan jadi "hanya hari ini". Sesi BESOK (viewDate
   // > hari ini) belum bisa telat. Sesi yang tanggalnya sudah LEWAT (viewDate
@@ -332,11 +325,7 @@ export default function PreOrderAdmin({
   const isPackedLate = (g: MergedGroup): boolean => {
     if (!g.allPacked || !g.packedAt) return false;
     const time = jamAmbilFor(g);
-    if (!time) return false;
-    const packedDateWib = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(g.packedAt));
-    if (packedDateWib < viewDate) return false;
-    if (packedDateWib > viewDate) return true;
-    return wibClock(g.packedAt) > time;
+    return !!time && telatDikemas(g.packedAt, viewDate, time);
   };
 
   // Filter Sudah/Belum Dikemas dari kotak ringkasan (grup campuran dihitung Belum)

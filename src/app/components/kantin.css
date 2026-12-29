@@ -21,6 +21,9 @@
 .kantin-kertas b,.kantin-semua b{min-width:0;overflow:hidden;text-overflow:ellipsis}.kantin-hari em,.kantin-semua em{flex:none;font-style:normal}
 .kantin-kertas b,.kantin-semua b{font-weight:700;color:#2A2820}
 .kantin-cetak{animation:kantin-cetak .9s ease-out}
+/* Rincian: struk masa yang dipilih keluar dari celahnya tiap roda diputar */
+.kantin-keluar{animation:kantin-keluar .55s cubic-bezier(.2,.8,.3,1)}
+@keyframes kantin-keluar{from{transform:translateY(-75%)}}
 @keyframes kantin-cetak{from{transform:translateY(-38px)}}
 
 .kantin-semua{padding:0 20px;font-size:14px}
@@ -47,6 +50,8 @@
 .kantin-kalender{position:relative;flex:none;min-width:38px;height:36px;border-radius:18px;display:grid;place-items:center}
 .kantin-cari:focus-within,.kantin-pilih:focus-within{outline:2px solid #2A2820;outline-offset:2px}
 
+/* HP pendek: Catatan dua baris, supaya empat tombol tetap terlihat tanpa digulir */
+@media(max-height:700px){.kantin-kertas{height:92px}.kantin-kertas>span>span:nth-child(2){border:0}.kantin-kertas>span>span:nth-child(3){display:none}.kantin-kapsul.kantin-kapsul{margin-top:14px}}
 .kantin-kapsul{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:26px}
 .kantin-kapsul button,.kantin-daftar button{display:flex;align-items:center;border:0;color:inherit;font-family:inherit;font-weight:500;cursor:pointer;text-align:left}
 .kantin-kapsul button{height:50px;gap:12px;padding:0 18px;border-radius:25px;background:#F1EBE0;font-size:14px}
@@ -63,7 +68,7 @@
 .kantin-gelembung button+button{width:42px;padding:0;display:grid;place-items:center}
 @keyframes kantin-muncul{from{opacity:0;transform:scale(.6)}}
 
-@media(prefers-reduced-motion:reduce){.kantin-uang-baru,.kantin-cetak,.kantin-judul i,.kantin-gelembung{animation:none}}
+@media(prefers-reduced-motion:reduce){.kantin-uang-baru,.kantin-cetak,.kantin-keluar,.kantin-judul i,.kantin-gelembung{animation:none}}
 
 .kantin-isi{margin:8px 0 4px;padding:10px 14px;border-radius:16px;background:#FFFCF7;color:#5F5848;cursor:default}
 .kantin-semua section .kantin-isi p{padding:4px 0;font-size:14px;line-height:1.45;overflow-wrap:anywhere}

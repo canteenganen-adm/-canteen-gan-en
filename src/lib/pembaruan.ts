@@ -15,9 +15,10 @@ export const PEMBARUAN: Pembaruan[] = [
     "Menu: di Preview PO, panci dan tanggal sekarang di tengah.",
     "Menu: Menu Tetap otomatis ada setiap hari, tidak perlu Simpan lagi.",
     "Kantin: tombol Tagihan sekarang bernama Draf WA.",
-    "Kantin: kartu uang menulis naik atau turun dari bulan lalu. Di bawahnya ada hari paling ramai dan menu paling laku.",
+    "Kantin: kartu uang menulis naik atau turun dari bulan lalu. Lebih pendek, jadi semua tombol di bawah terlihat.",
     "Kantin: unduhan Excel sekarang memuat semua catatan sampai detiknya, termasuk siapa yang masuk aplikasi.",
-    "Kantin: Rincian sekarang menunjukkan jumlah pesanan, mana yang sudah bayar, sudah ditagih, atau belum ditagih, dan berapa lama orang membayar.",
+    "Kantin: di Rincian, geser tanggal, bulan, atau tahun, lalu struk masa itu keluar: uang masuk, berapa orang belum bayar, dan berapa pesanan yang tepat waktu.",
+    "Kantin: bulatan huruf di atas berarti orang itu sedang membuka aplikasi. Ketuk untuk lihat di tab mana.",
   ] },
   { tgl: "2026-12-28", butir: [
     "Semua layar: Kamis 31 Desember sore, semua HP kasir diminta masuk lagi. Cukup sekali.",

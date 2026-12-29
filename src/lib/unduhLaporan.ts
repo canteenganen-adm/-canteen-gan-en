@@ -1,5 +1,5 @@
 import { rupiah, toTitleCase } from "./format";
-import { fetchTransactionsMonth, fetchItemBulan, fetchJejakBayar, fetchMasukBulan } from "./canteenApi";
+import { fetchTransactionsMonth, fetchMasukBulan } from "./canteenApi";
 import { fetchCatatanBulan, type Catatan } from "./catatan";
 import { JENIS_PANJANG, isiCatatan, ringkas } from "./bacaCatatan";
 import { bacaNamaCatatan } from "./siapa";
@@ -67,39 +67,6 @@ function perOrang(txs: Transaction[]) {
   }
   return [...m.values()].sort((a, b) => a.nama.localeCompare(b.nama, "id"));
 }
-
-/** Berapa hari dari ditagih sampai lunas (tanggal WIB). tengah = nilai tengah, supaya satu orang yang telat sebulan tidak mengubah semuanya; null = kurang dari 3 pembayaran. */
-function lamaBayar(xs: { billedAt?: string | null; paidAt?: string | null }[]) {
-  const hari = xs.filter((x) => x.billedAt && x.paidAt && x.paidAt >= x.billedAt).map((x) => Math.round((Date.parse(wibTanggal(x.paidAt!)) - Date.parse(wibTanggal(x.billedAt!))) / 86_400_000)).sort((a, b) => a - b);
-  return hari.length >= 3 ? hari[Math.floor((hari.length - 1) / 2)] : null;
-}
-
-/** Isi Rincian di tab Kantin: angka yang SAMA dengan berkas PDF/Excel. tunai = Penjualan lunas tanpa nama. */
-export async function isiBulan(year: number, month: number) {
-  const kini = new Date(Date.now() + 7 * 3_600_000), berjalan = year === kini.getUTCFullYear() && month === kini.getUTCMonth();
-  const [txs, lalu] = await Promise.all([fetchTransactionsMonth(year, month), fetchJejakBayar(month ? year : year - 1, month ? month - 1 : 11, berjalan ? kini.getUTCDate() : undefined).catch(() => null)]);
-  const aktif = txs.filter((x) => !x.cancelledAt), r = buildReport(txs), n = aktif.length;
-  const ditagih = aktif.filter((x) => !x.paid && x.billedAt).reduce((j, x) => j + x.total, 0);
-  return {
-    pesanan: n, persenPesanan: lalu?.length ? Math.round(((n - lalu.length) / lalu.length) * 100) : null,
-    sudah: r.masuk, ditagih, belumDitagih: r.belum - ditagih,
-    rata: n ? Math.round((r.masuk + r.belum) / n) : null, rataLalu: lalu?.length ? Math.round(lalu.reduce((j, x) => j + x.total, 0) / lalu.length) : null,
-    bayar: lamaBayar(aktif.map((x) => ({ billedAt: x.billedAt, paidAt: x.paid ? x.paidAt : null }))), bayarLalu: lalu && lamaBayar(lalu),
-    menu: r.menuList.map(([nama, m]) => ({ nama, qty: m.qty })),
-  };
-}
-/** Satu menu paling laku untuk catatan kaki kartu uang. Hemat kuota: bulan berjalan diambil paling banyak sekali sehari per HP, bulan lewat sekali saja. */
-export async function menuTeratas(year: number, month: number): Promise<string | null> {
-  const kini = new Date(Date.now() + 7 * 3_600_000), berjalan = year === kini.getUTCFullYear() && month === kini.getUTCMonth();
-  const kunci = `ganen_laku_${year}_${month}`, cap = berjalan ? kini.toISOString().slice(0, 10) : "tetap";
-  try { const s = JSON.parse(localStorage.getItem(kunci) ?? "null"); if (s?.cap === cap) return s.nama; } catch { /* simpanan rusak: ambil lagi */ }
-  const m = new Map<string, number>();
-  for (const i of await fetchItemBulan(year, month)) { const k = itemLabel(i); m.set(k, (m.get(k) ?? 0) + i.qty); }
-  const nama = [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  try { localStorage.setItem(kunci, JSON.stringify({ cap, nama })); } catch { /* penyimpanan penuh: tidak apa-apa */ }
-  return nama;
-}
-export type IsiBulan = Awaited<ReturnType<typeof isiBulan>>;
 
 /* ---------- Bahan laporan: SATU sumber untuk layar, Excel, dan PDF ---------- */
 

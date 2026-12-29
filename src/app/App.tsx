@@ -33,6 +33,7 @@ import Pengaturan from "./screens/Pengaturan";
 import BackToTop from "./components/BackToTop";
 import PetunjukSorot from "./components/PetunjukSorot";
 import PilihNama from "./components/PilihNama";
+import { useAktif } from "../lib/aktif";
 import { bacaSiapa } from "../lib/siapa";
 import { WAJIB_LOGIN, useSesi, sesiTersimpan, keluarBersama } from "../lib/auth";
 import MasukKasir from "./components/MasukKasir";
@@ -859,6 +860,7 @@ function PitaKoneksi({ offlineSejak, antre, tersambung }: { offlineSejak: string
 
 function MainShell({ store }: { store: CanteenStore }) {
   const [tab, setTab] = useState<Tab>("preorder");
+  const aktif = useAktif(tab);
   /* Tanggal yang DIPILIH Mama (null = ikut tanggal bawaan/sesi). Disimpan DI SINI, bukan di dalam tab, supaya
      tidak "balik sendiri" ke hari ini saat pindah tab Pre-order ⇄ Menu atau saat data dimuat ulang realtime.
      Direset hanya kalau tanggal SESI diganti. */
@@ -994,6 +996,7 @@ function MainShell({ store }: { store: CanteenStore }) {
         {/* Kantin = uang per bulan + pengaturan (satu pintu) */}
         {tab === "kantin" && (
           <Pengaturan
+            aktif={aktif}
             settings={store.settings}
             onChange={store.patchSettings}
             kelasList={store.kelasList}

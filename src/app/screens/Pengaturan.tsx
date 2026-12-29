@@ -13,6 +13,8 @@ import AkunSheet from "../components/AkunSheet";
 import { KET_DAFTAR, NAMA_DAFTAR, TINGGI_CARI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import BukuPanduan from "../components/BukuPanduan";
 import { fetchRingkasBulan, type RingkasBulan } from "../../lib/canteenApi";
+import SiapaAktif from "../components/SiapaAktif";
+import type { Aktif } from "../../lib/aktif";
 import KantinAtas, { type Ym } from "../components/KantinAtas";
 import CatatanHidup, { SemuaCatatan } from "../components/CatatanHidup";
 import { Lembar, PilihBulan, RincianBulan } from "../components/LembarKantin";
@@ -72,7 +74,9 @@ export default function Pengaturan({
   poLink,
   serviceDate,
   preorderOpen,
+  aktif,
 }: {
+  aktif: Aktif[];
   settings: CanteenSettings;
   onChange: (patch: Partial<CanteenSettings>) => void;
   kelasList: Kelas[];
@@ -116,14 +120,6 @@ export default function Pengaturan({
       .then((d) => { if (!batal) setBulanData((x) => ({ ...x, [kunciBln(a)]: d })); })
       .catch(() => { if (!batal && i === 0 && a === ym) setBulanGagal(true); }));
     return () => { batal = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ym.y, ym.m, cobaLagi]);
-  /* Paling laku (catatan kaki kartu uang); ditunda sebentar supaya usapan cepat tidak mengambil semua bulan */
-  const [laku, setLaku] = useState<Record<string, string | null>>({});
-  useEffect(() => {
-    if (kunciBln(ym) in laku) return;
-    const id = setTimeout(() => import("../../lib/unduhLaporan").then((m) => m.menuTeratas(ym.y, ym.m)).then((n) => setLaku((x) => ({ ...x, [kunciBln(ym)]: n }))).catch(() => { /* catatan kaki boleh kosong */ }), 500);
-    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ym.y, ym.m, cobaLagi]);
   /* Ada yang bayar (dari Catatan hidup): angka uang masuk berdenyut dan uang bulan ini dimuat ulang tanpa mengosongkan yang tampil */
@@ -804,7 +800,6 @@ export default function Pengaturan({
     return dulu > 0 ? Math.round(((d.po + d.pj - dulu) / dulu) * 100) : null;
   };
   const angkaDari = (a: Ym) => { const d = bulanData[kunciBln(a)]; return d ? { sudah: d.po + d.pj, belum: d.belum, po: d.po, persen: persenDari(a) } : null; };
-  const ramai = bulanData[kunciBln(ym)]?.ramai, palingLaku = laku[kunciBln(ym)];
   const nama = namaUntukHeader();
   const barisAkun = (Ic: typeof Pencil, label: string, isi: string, onClick: () => void) => (
     <button onClick={() => { setLembar(null); onClick(); }}><Ic size={22} strokeWidth={1.7} />{label}<em style={{ color: t.text2 }}>{isi}</em></button>
@@ -817,23 +812,20 @@ export default function Pengaturan({
             <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Halo{nama ? `, ${nama}` : ""}</span><Senyum />
           </div>
           <span className="flex items-center" style={{ flex: "none", marginRight: -9 }}>
+            <SiapaAktif orang={aktif} />
             <button className="kantin-ikon" onClick={() => setLembar("akun")} aria-label="Akun"><UserRound size={23} strokeWidth={1.7} /></button>
             <KesehatanBaris transactions={transactions} menus={menus} />
           </span>
         </div>
 
         <KantinAtas koin={koin} ym={ym} kini={kini} awal={AWAL_DATA} angkaDari={angkaDari} onYm={setYm} onPilihBulan={() => setLembar("bulan")} onRincian={() => setLembar("rincian")} />
-        <div data-kaki-kartu style={{ minHeight: 44, padding: "8px 40px 0", fontSize: 15, lineHeight: "22px", color: t.text2 }}>
-          {ramai != null && <div>Paling ramai hari {["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][ramai]}</div>}
-          {palingLaku && <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Paling laku {palingLaku}</div>}
-        </div>
         {bulanGagal && (
           <div className="flex items-center justify-between" style={{ padding: "2px 20px 6px", fontSize: 15, color: t.error }}>Gagal memuat. Periksa koneksi.
             <button onClick={() => setCobaLagi((n) => n + 1)} style={{ height: 44, padding: "0 14px", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 15, fontWeight: 700, color: t.text, cursor: "pointer" }}>Coba lagi</button>
           </div>
         )}
 
-        <div style={{ padding: "16px 20px 0" }}>
+        <div style={{ padding: "14px 20px 0" }}>
           <CatatanHidup onBuka={() => setLembar("catatan")} onBayar={adaBayar} />
           <div className="kantin-kapsul">
             <button onClick={() => { setEditPesananOpen(true); setSearchQ(""); setEditingTx(null); }}><Pencil size={22} strokeWidth={1.7} />Edit</button>
@@ -845,7 +837,7 @@ export default function Pengaturan({
       </div>
 
       {lembar === "bulan" && <PilihBulan ym={ym} kini={kini} awal={AWAL_DATA} onPilih={setYm} onClose={() => setLembar(null)} />}
-      {lembar === "rincian" && <RincianBulan ym={ym} kini={kini} awal={AWAL_DATA} onYm={setYm} onClose={() => setLembar(null)} />}
+      {lembar === "rincian" && <RincianBulan ym={ym} kini={kini} awal={AWAL_DATA} jadwal={pickupSchedules} ambilBawaan={pickupPresets[0] || "Istirahat 1"} onClose={() => setLembar(null)} />}
       {(lembar === "catatan" || lembar === "baru") && <SemuaCatatan awal={lembar === "baru" ? "pembaruan" : "semua"} onClose={() => setLembar(null)} />}
       {lembar === "akun" && (
         <Lembar judul="Akun" onClose={() => setLembar(null)}>
