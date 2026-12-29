@@ -77,6 +77,8 @@ export function PilihBulan({ ym, kini, awal, onPilih, onClose }: { ym: Ym; kini:
 
 /** Kertas struk: gerigi bawah dan garis putus, dipakai struk transaksi. */
 export const GERIGI = "conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%";
+/** Sama, tetapi menempel di atas dan tidak berulang ke bawah, supaya panjang kertasnya bisa digerakkan (kelas kantin-keluar). */
+const GERIGI_ATAS = GERIGI.replace("50%/16px 100%", "50% 0/16px 100% repeat-x");
 export const PUTUS: React.CSSProperties = { borderTop: `1.5px dashed ${t.borderStrong}`, margin: "14px 0" };
 
 const angka = (n: number) => rupiah(n).replace(/^Rp\s?/, "");
@@ -143,7 +145,7 @@ export function RincianBulan({ ym, kini, awal, jadwal, ambilBawaan, onClose }: {
         <div style={{ marginBottom: 12 }}><RodaTanggal nilai={pilih} awal={awal.y} akhir={kini.y} onGanti={(p) => { setGagal(false); setPilih(p); }} /></div>
         <div style={{ filter: "drop-shadow(0 2px 7px rgba(80,60,20,.10))", overflow: "hidden", padding: "0 8px 8px" }}>
           <div aria-hidden style={{ position: "relative", zIndex: 1, height: 7, margin: "0 -8px", borderRadius: 4, background: "#D3C8B2" }} />
-          <div data-struk key={u ? kunci : "muat"} className={u ? "kantin-keluar" : undefined} style={{ background: t.surface, padding: "10px 18px 20px", WebkitMask: GERIGI, mask: GERIGI, opacity: u ? 1 : 0.55 }}>
+          <div data-struk key={u ? kunci : "muat"} className={u ? "kantin-keluar" : undefined} style={{ background: t.surface, marginTop: -4, padding: "14px 18px 20px", WebkitMask: GERIGI_ATAS, mask: GERIGI_ATAS, opacity: u ? 1 : 0.55 }}>
             <div aria-label="Uang masuk" style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-.025em", lineHeight: "40px" }}>{x ? rupiah(x.po + x.pj) : "…"}</div>
             <Baris nama="Pre-order" nilai={rp(x?.po)} /><Baris nama="Penjualan" nilai={rp(x?.pj)} />
             <div style={{ ...PUTUS, margin: "9px 0" }} />

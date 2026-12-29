@@ -20,11 +20,12 @@
 /* nama panjang yang disingkat, bukan kejadiannya */
 .kantin-kertas b,.kantin-semua b{min-width:0;overflow:hidden;text-overflow:ellipsis}.kantin-hari em,.kantin-semua em{flex:none;font-style:normal}
 .kantin-kertas b,.kantin-semua b{font-weight:700;color:#2A2820}
-.kantin-cetak{animation:kantin-cetak .9s ease-out}
-/* Rincian: struk masa yang dipilih keluar dari celahnya tiap roda diputar */
-.kantin-keluar{animation:kantin-keluar .55s cubic-bezier(.2,.8,.3,1)}
-@keyframes kantin-keluar{from{transform:translateY(-75%)}}
-@keyframes kantin-cetak{from{transform:translateY(-38px)}}
+/* Struk tercetak tersendat seperti printer kasir, tet tet tet, lalu mantul sedikit (pemilik 29 Des). Selalu di bawah 1 detik. */
+.kantin-cetak{animation:kantin-cetak .8s both}
+/* Rincian: kertasnya memanjang sebaris demi sebaris; jumlah uangnya sudah terlihat sejak awal. Gerigi bawah (mask) ikut turun. */
+.kantin-keluar{animation:kantin-keluar .85s both}
+@keyframes kantin-keluar{0%{-webkit-mask-size:16px 22%;mask-size:16px 22%;transform:none;animation-timing-function:steps(9,end)}80%{-webkit-mask-size:16px 100%;mask-size:16px 100%;transform:none;animation-timing-function:ease-out}90%{transform:translateY(3px)}100%{-webkit-mask-size:16px 100%;mask-size:16px 100%;transform:none}}
+@keyframes kantin-cetak{0%{transform:translateY(-38px);animation-timing-function:steps(7,end)}76%{transform:none;animation-timing-function:ease-out}88%{transform:translateY(2.5px)}}
 
 .kantin-semua{padding:0 20px;font-size:14px}
 .kantin-semua h3{margin:18px 0 2px;font-size:14.5px;font-weight:700;color:#2A2820}
