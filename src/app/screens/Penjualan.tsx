@@ -7,7 +7,7 @@ import {
 import { Lembar } from "../components/LembarKantin";
 import { IkonStruk } from "../components/IkonStruk";
 import RailKategori from "../components/RailKategori";
-import { t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { rupiah, uid, nowLabel, todayISO, serviceDateLabel, toTitleCase } from "../../lib/format";
 import { TINGKAT_LIST, NO_KELAS_TINGKAT } from "../../lib/constants";
 import { isAkhirPekan, namaHari, labelHariTgl, hariKerjaSebelum } from "../../lib/pekan";
@@ -304,12 +304,12 @@ export default function Penjualan({
       {tanyaTgl && (
         <div style={{ position: "fixed", inset: 0, zIndex: 90, display: "grid", placeItems: "center", padding: 24 }}>
           <div onClick={() => setTanyaTgl(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.4)" }} />
-          <div role="dialog" aria-label="Tanggal penjualan" style={{ position: "relative", background: t.surface, borderRadius: 22, width: "100%", maxWidth: 340, padding: "22px 20px 18px", boxShadow: "0 18px 50px rgba(47,42,36,.3)" }}>
+          <div role="dialog" aria-label="Tanggal penjualan" style={{ position: "relative", background: t.surface, borderRadius: SUDUT.lembar, width: "100%", maxWidth: 340, padding: "22px 20px 18px", boxShadow: "0 18px 50px rgba(47,42,36,.3)" }}>
             <button onClick={() => setTanyaTgl(false)} aria-label="Tutup" style={{ position: "absolute", top: 8, right: 8, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, display: "grid", placeItems: "center", cursor: "pointer" }}><X size={20} /></button>
             <div style={{ fontSize: 14.5, color: t.text2, fontWeight: 500 }}>Hari ini {labelHariTgl(todayIso)}</div>
             <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.2, margin: "4px 0 18px" }}>Catat untuk<br />{labelHariTgl(hariKerjaSebelum(todayIso, 1)[0])}?</div>
             <div className="flex gap-2">
-              <div style={{ position: "relative", flex: 1, minWidth: 0, height: 56, borderRadius: 14, background: t.divider, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: t.text, fontWeight: 700, fontSize: 15.5 }}>
+              <div style={{ position: "relative", flex: 1, minWidth: 0, height: 56, borderRadius: SUDUT.tombol, background: t.divider, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: t.text, fontWeight: 700, fontSize: 15.5 }}>
                 <Calendar size={18} /> Tanggal lain
                 <input type="date" max={todayIso} aria-label="Pilih tanggal lain"
                   onChange={(e) => e.target.value && jawabTgl(e.target.value)}
@@ -317,7 +317,7 @@ export default function Penjualan({
                   style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }} />
               </div>
               <button onClick={() => jawabTgl(hariKerjaSebelum(todayIso, 1)[0])}
-                style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 18, cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ flex: 1, minWidth: 0, height: 56, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 18, cursor: "pointer", fontFamily: "inherit" }}>
                 Ya
               </button>
             </div>
@@ -400,7 +400,11 @@ export default function Penjualan({
 
       {/* Lembar pesanan: daftar bergulir, total dan tombol selalu terlihat. Kuning HANYA di Tunai. */}
       {!kosong && lihatPesanan && (
-        <Lembar judul="Pesanan" z={45} onClose={() => setLihatPesanan(false)} kaki={
+        <Lembar judul="Pesanan" sub={<>
+          {/* Tanggal susulan WAJIB terlihat di sini (oranye): uang bisa masuk hari yang salah */}
+          <span style={{ color: isBackdate ? t.warnText : t.text2 }}>{tglPil.split(", ")[1]} <JamJalan /></span>
+          {cart.length > 1 && <button onClick={clearCart} aria-label="Kosongkan semua" style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", color: t.error, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Kosongkan</button>}
+        </>} z={45} onClose={() => setLihatPesanan(false)} kaki={
           <>
             {cartUndo?.type === "line" && (
               <div className="flex items-center justify-between" style={{ gap: 12, minHeight: 44, fontSize: 14, color: t.text2 }}>
@@ -425,12 +429,7 @@ export default function Penjualan({
           </>
         }>
           <div style={{ padding: "0 20px" }}>
-            {/* Tanggal susulan WAJIB terlihat di sini: uang bisa masuk hari yang salah */}
-            <div className="flex items-center justify-between" style={{ minHeight: 40, fontSize: 14, color: t.text2 }}>
-              <span><b style={{ fontWeight: 700, color: isBackdate ? t.warnText : t.text }}>{tglPil.split(", ")[1]} <JamJalan /></b></span>
-              {cart.length > 1 && <button onClick={clearCart} aria-label="Kosongkan semua" style={{ minHeight: 40, padding: 0, border: "none", background: "transparent", color: t.error, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Kosongkan</button>}
-            </div>
-            <div style={{ background: t.surface, borderRadius: 20, padding: "6px 10px 6px 16px" }}>
+            <div style={{ background: t.surface, borderRadius: SUDUT.kartu, padding: "6px 10px 6px 16px" }}>
               {cart.map((l) => (
                 <div key={l.key} className="flex items-center" style={{ minHeight: 64, gap: 12, padding: "9px 0", boxSizing: "border-box" }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -450,7 +449,7 @@ export default function Penjualan({
         <Sheet onClose={() => setVariantFor(null)} title={variantFor.name}>
           <div style={{ fontSize: 13, color: t.text2, marginBottom: 12 }}>Pilih ukuran / jenis:</div>
           {variantFor.variants.map((v) => (
-            <button key={v.id} onClick={() => { addLine(variantFor, v); setVariantFor(null); }} className="flex items-center justify-between" style={{ width: "100%", height: 56, marginBottom: 10, borderRadius: 14, border: "none", background: t.divider, padding: "0 16px", cursor: "pointer", fontFamily: "inherit" }}>
+            <button key={v.id} onClick={() => { addLine(variantFor, v); setVariantFor(null); }} className="flex items-center justify-between" style={{ width: "100%", height: 56, marginBottom: 10, borderRadius: SUDUT.tombol, border: "none", background: t.divider, padding: "0 16px", cursor: "pointer", fontFamily: "inherit" }}>
               <span style={{ fontSize: 16, fontWeight: 600 }}>{v.name}</span>
               <span className="flex items-center gap-2" style={{ fontSize: 16, fontWeight: 600 }}>{rupiah(v.price)} <Plus size={18} color={t.text2} /></span>
             </button>
@@ -464,7 +463,7 @@ export default function Penjualan({
           <Field label="Nama Lengkap" req tried={tried} val={form.nama}>
             <input autoFocus value={form.nama} onChange={(e) => namaBerubah(e.target.value)} placeholder="Nama lengkap" style={inputStyle(tried && !form.nama.trim())} />
             {saranNama.length > 0 && (
-              <div style={{ marginTop: 6, background: t.primaryLight, borderRadius: 12, overflow: "hidden" }}>
+              <div style={{ marginTop: 6, background: t.primaryLight, borderRadius: SUDUT.tombol, overflow: "hidden" }}>
                 {saranNama.map((c) => (
                   <button key={`${c.nama.toLowerCase()}|${c.kelas.toLowerCase()}`} onClick={() => pilihSaran(c)} className="flex items-center gap-3"
                     style={{ width: "100%", minHeight: 56, padding: "6px 12px", background: "transparent", border: "none", borderBottom: `1px solid ${t.bg}`, cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: t.text }}>
@@ -488,7 +487,7 @@ export default function Penjualan({
                 const on = tg === form.tingkat;
                 return (
                   <button key={tg} onClick={() => setForm({ ...form, tingkat: tg, kelas: "" })}
-                    style={{ height: 44, padding: "0 14px", borderRadius: 12, fontSize: 14, fontWeight: on ? 700 : 500, cursor: "pointer", border: "none", background: on ? t.primary : t.divider, color: t.text, fontFamily: "inherit" }}>
+                    style={{ height: 44, padding: "0 14px", borderRadius: SUDUT.tombol, fontSize: 14, fontWeight: on ? 700 : 500, cursor: "pointer", border: "none", background: on ? t.primary : t.divider, color: t.text, fontFamily: "inherit" }}>
                     {tg}
                   </button>
                 );
@@ -505,7 +504,7 @@ export default function Penjualan({
                     const on = k.nama === form.kelas;
                     return (
                       <button key={k.id} onClick={() => setForm({ ...form, kelas: k.nama })}
-                        style={{ height: 44, padding: "0 14px", borderRadius: 12, fontSize: 14, fontWeight: on ? 700 : 500, cursor: "pointer", border: "none", background: on ? t.primary : t.divider, color: t.text, fontFamily: "inherit" }}>
+                        style={{ height: 44, padding: "0 14px", borderRadius: SUDUT.tombol, fontSize: 14, fontWeight: on ? 700 : 500, cursor: "pointer", border: "none", background: on ? t.primary : t.divider, color: t.text, fontFamily: "inherit" }}>
                         {k.nama}
                       </button>
                     );
@@ -517,7 +516,7 @@ export default function Penjualan({
           <Field label="WhatsApp">
             <input value={form.wa} onChange={(e) => setForm({ ...form, wa: e.target.value.replace(/\D/g, "") })} placeholder="08…" inputMode="numeric" style={inputStyle(false)} />
           </Field>
-          <button onClick={submitBaru} className="flex items-center justify-center gap-2" style={{ width: "100%", height: 56, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", marginTop: 8, fontFamily: "inherit" }}>
+          <button onClick={submitBaru} className="flex items-center justify-center gap-2" style={{ width: "100%", height: 56, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", marginTop: 8, fontFamily: "inherit" }}>
             <Check size={20} /> Simpan ke Tagihan · {rupiah(total)}
           </button>
         </Sheet>
@@ -551,7 +550,7 @@ function Sheet({ title, sub, children, onClose }: { title: string; sub?: string;
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-      <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+      <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
         <div style={{ position: "sticky", top: 0, background: t.surface, padding: "16px 20px 12px", zIndex: 1 }} className="flex items-center gap-2">
           <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>{title}</div>
           {sub && <div style={{ fontSize: 17, fontWeight: 700 }}>{sub}</div>}
@@ -582,7 +581,7 @@ function Stepper({ onMinus, onPlus, val }: { onMinus: () => void; onPlus: () => 
 }
 const inputStyle = (err: boolean): React.CSSProperties => ({
   width: "100%", height: 52, fontSize: 16, color: t.text, background: t.divider,
-  border: err ? `1.5px solid ${t.error}` : "none", borderRadius: 12, padding: "0 14px", outline: "none", fontFamily: "inherit",
+  border: err ? `1.5px solid ${t.error}` : "none", borderRadius: SUDUT.tombol, padding: "0 14px", outline: "none", fontFamily: "inherit",
 });
 function Field({ label, children, req, tried, val }: { label: string; children: React.ReactNode; req?: boolean; tried?: boolean; val?: string }) {
   const err = req && tried && !String(val || "").trim();

@@ -11,14 +11,17 @@
 .kantin-struk{display:block}
 .kantin-struk:before{content:"";display:block;height:7px;border-radius:4px;background:#D3C8B2;margin-top:4px}
 .kantin-kertas{display:block;overflow:hidden;margin:-3px 10px 0;background:#FFFBF0;padding:4px 14px 11px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
-.kantin-kertas>span{display:flex;justify-content:space-between;gap:12px;line-height:37px;border-bottom:1.5px dashed #E4DAC4;white-space:nowrap}
-.kantin-kertas>span:last-child{border:0}
-.kantin-kertas>span>span:first-child,.kantin-semua section span{flex:1;min-width:0;display:flex;gap:4px}
+.kantin-kertas>span{display:block}
+/* Kertas SELALU setinggi tiga baris: yang bergerak hanya tulisannya, tombol di bawah diam (pemilik 29 Des) */
+.kantin-kertas{height:130px;box-sizing:border-box}
+.kantin-kertas>span>span{display:flex;justify-content:space-between;gap:12px;line-height:37px;border-bottom:1.5px dashed #E4DAC4;white-space:nowrap}
+.kantin-kertas>span>span:last-child{border:0}
+.kantin-kertas>span>span>span:first-child,.kantin-semua section span{flex:1;min-width:0;display:flex;gap:4px}
 /* nama panjang yang disingkat, bukan kejadiannya */
 .kantin-kertas b,.kantin-semua b{min-width:0;overflow:hidden;text-overflow:ellipsis}.kantin-hari em,.kantin-semua em{flex:none;font-style:normal}
 .kantin-kertas b,.kantin-semua b{font-weight:700;color:#2A2820}
 .kantin-cetak{animation:kantin-cetak .9s ease-out}
-@keyframes kantin-cetak{from{margin-top:-38px}}
+@keyframes kantin-cetak{from{transform:translateY(-38px)}}
 
 .kantin-semua{padding:0 20px;font-size:14px}
 .kantin-semua h3{margin:18px 0 2px;font-size:14.5px;font-weight:700;color:#2A2820}

@@ -8,7 +8,7 @@ import {
 import RailKategori from "../components/RailKategori";
 import RekapMasak from "../components/RekapMasak";
 import LembarCetakPO from "../components/LembarCetakPO";
-import { t, STRUK_MONO, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { SUDUT, t, STRUK_MONO, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { rupiah, itemsText, serviceDateLabel, nextSchoolDayISO, hhmm, autoClosedNow, wibTimeHHMM, wibTodayISO, reopenActiveNow, wibClock, toTitleCase } from "../../lib/format";
 import { tingkatColor } from "../../lib/constants";
 import type { Transaction, PickupSchedule } from "../../types";
@@ -469,7 +469,7 @@ export default function PreOrderAdmin({
               ))}
             </div>
           </div>
-          <RailKategori<KelasGroup> kecil pilihan={KELAS_TABS} nilai={tingkatFilter} onPilih={setTingkatFilter} />
+          <div style={{ padding: "0 10px" }}><RailKategori<KelasGroup> pilihan={KELAS_TABS} nilai={tingkatFilter} onPilih={setTingkatFilter} /></div>
         </div>
 
         {/* Daftar utama — preset pertama, TANPA label */}
@@ -761,7 +761,7 @@ function Sheet({ title, children, onClose }: { title: React.ReactNode; children:
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end", pointerEvents: ready ? "auto" : "none" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-      <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+      <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
         {title && <div style={{ position: "sticky", top: 0, background: t.surface, zIndex: 1, padding: "16px 20px 6px" }} className="flex items-center justify-between">
           <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>{title}</div>
           <TombolTutup onClick={onClose} />
@@ -801,7 +801,7 @@ function KalenderPO({ viewDate, offset, onOffset, jumlah, onPilih }: {
           const libur = (awal + i) % 7 > 4;
           return (
             <button key={d} onClick={() => onPilih(d)} aria-pressed={on} aria-label={`${i + 1} ${BULAN_PANJANG_PO[m]}${n ? `, ${n} pesanan` : ""}`}
-              style={{ height: 42, margin: "0 3px", borderRadius: 14, border: "none", boxShadow: d === hariIni && !on ? `inset 0 0 0 1.5px ${t.borderStrong}` : "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 17, fontWeight: on ? 800 : 600, color: libur && !on && !n ? t.textDis : t.text, background: on ? t.primary : n ? t.primaryLight : "transparent" }}>
+              style={{ height: 42, margin: "0 3px", borderRadius: SUDUT.tombol, border: "none", boxShadow: d === hariIni && !on ? `inset 0 0 0 1.5px ${t.borderStrong}` : "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 17, fontWeight: on ? 800 : 600, color: libur && !on && !n ? t.textDis : t.text, background: on ? t.primary : n ? t.primaryLight : "transparent" }}>
               {i + 1}
             </button>
           );

@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
-import { ClipboardList, ShoppingBag, BookOpen, AlertTriangle, Store, WifiOff, Clock, Check } from "lucide-react";
-import { t, NAV_HEIGHT } from "../lib/theme";
+import { ClipboardList, ShoppingBag, BookOpen, AlertTriangle, Store, WifiOff, Clock, Check, RefreshCw } from "lucide-react";
+import { t, NAV_HEIGHT, BAR_BAWAH } from "../lib/theme";
 import { nowLabel, orderNo, serviceDateLabel, autoClosedNow, reopenActiveNow, todayISO } from "../lib/format";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { ubahTransaksi, kirimAntrean, terapkanAntrean, jumlahAntrean, pantauAntrean, type PatchAntre } from "../lib/antrean";
@@ -319,6 +319,7 @@ function useCanteenStore() {
       adaData.current = true;
       lastSync.current = new Date().toISOString();
       setOfflineSejak(null);
+      return true;
     } catch (e) {
       const pesan = e instanceof Error ? e.message : "Gagal memuat data dari Supabase.";
       if (adaData.current && perluTransaksi()) {
@@ -329,6 +330,7 @@ function useCanteenStore() {
           pakaiSalinan(sn); setOfflineSejak(sn.at);
         } else setError(pesan);
       }
+      return false;
     } finally {
       if (cadangan) window.clearTimeout(cadangan);
       setLoading(false);
@@ -863,18 +865,22 @@ function MainShell({ store }: { store: CanteenStore }) {
   const contentRef = useRef<HTMLDivElement>(null);
 
   /* Double-tap ikon tab yang sedang aktif = scroll ke atas + refresh data
-     (ambil ulang semua dari server) + toast kecil di atas. */
+     (ambil ulang semua dari server) + kapsul kecil di atas (berputar, lalu "Sudah terbaru"). */
   const lastNavTap = useRef<{ id: Tab; at: number }>({ id: "preorder", at: 0 });
-  const [refreshedToast, setRefreshedToast] = useState(false);
+  const [segar, setSegar] = useState<"muat" | "ok" | "gagal" | null>(null), urutSegar = useRef(0);
   const tapNav = (id: Tab) => {
     const now = Date.now();
     if (tab === id && lastNavTap.current.id === id && now - lastNavTap.current.at < 500) {
       contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
       // Penjualan pakai kolom scroll sendiri (rail kategori + grid menu)
       contentRef.current?.querySelectorAll(".pos-scroll").forEach((el) => el.scrollTo({ top: 0, behavior: "smooth" }));
-      store.reload();
-      setRefreshedToast(true);
-      setTimeout(() => setRefreshedToast(false), 1600);
+      const ini = ++urutSegar.current;
+      setSegar("muat");
+      void Promise.all([store.reload(), new Promise((r) => setTimeout(r, 600))]).then(([ok]) => {
+        if (ini !== urutSegar.current) return;
+        setSegar(ok ? "ok" : "gagal");
+        setTimeout(() => { if (ini === urutSegar.current) setSegar(null); }, ok ? 1400 : 3000);
+      });
     }
     lastNavTap.current = { id, at: now };
     setTab(id);
@@ -1068,10 +1074,11 @@ function MainShell({ store }: { store: CanteenStore }) {
 
       {/* Toast refresh dari double-tap nav — di ATAS, searah dengan
           scroll-ke-atas yang menyertai refresh */}
-      {refreshedToast && (
+      {segar && (
         <div style={{ position: "fixed", left: 20, right: 20, top: 18, zIndex: 75, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
-          <div style={{ background: t.primary, color: t.onPrimary, borderRadius: 12, padding: "10px 16px", fontSize: 13.5, fontWeight: 700, boxShadow: "0 8px 24px rgba(47,42,36,.25)" }}>
-            Data diperbarui
+          <div role="status" className="flex items-center" style={{ ...BAR_BAWAH, gap: 8, padding: "9px 18px 9px 14px", fontSize: 14.5, fontWeight: 600 }}>
+            {segar === "muat" ? <RefreshCw size={17} color={t.text2} className="animate-spin" /> : segar === "ok" ? <Check size={18} strokeWidth={3} color={t.success} /> : <WifiOff size={17} color={t.error} />}
+            {segar === "muat" ? "Memuat…" : segar === "ok" ? "Sudah terbaru" : "Gagal. Cek internet."}
           </div>
         </div>
       )}

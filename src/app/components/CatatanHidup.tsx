@@ -62,10 +62,10 @@ export default function CatatanHidup({ onBuka, onBayar }: { onBuka: () => void; 
   return (
     <button className="kantin-hari" style={{ color: t.text2 }} onClick={onBuka} aria-label="Buka semua catatan">
       <span className="kantin-judul" style={{ color: t.text }}><i />Catatan<ChevronRight size={17} strokeWidth={2} /></span>
-      <span className="kantin-struk"><span className="kantin-kertas">
-        {tampil.map((c, i) => { const [a, b, uang] = baca(c); return <span key={c.id} className={i ? undefined : "kantin-cetak"}><span><b>{a}</b><em>{b}</em></span><span>{uang || jamMenit(c.waktu)}</span></span>; })}
+      <span className="kantin-struk"><span className="kantin-kertas"><span key={tampil[0]?.id ?? 0} className={tampil.length ? "kantin-cetak" : undefined}>
+        {tampil.map((c) => { const [a, b, uang] = baca(c); return <span key={c.id}><span><b>{a}</b><em>{b}</em></span><span>{uang || jamMenit(c.waktu)}</span></span>; })}
         {!tampil.length && <span>{baris ? "Hari ini belum ada" : "…"}</span>}
-      </span></span>
+      </span></span></span>
     </button>
   );
 }
@@ -118,7 +118,7 @@ export function SemuaCatatan({ onClose, awal = "semua" }: { onClose: () => void;
           </div>
           <span className="kantin-pilih" style={{ width: 104, justifyContent: "space-between" }}>{orang || "Siapa"}<ChevronDown size={15} strokeWidth={2.2} /><Daftar label="Pilih orang" nilai={orang} onPilih={setOrang} isi={[["", "Semua"], ...ORANG.map((o): [string, string] => [o, o])]} /></span>
         </div>
-        <div style={{ margin: "8px -10px 0" }}><RailKategori<FilterCatatan> kecil pilihan={SARING} nilai={jenis} onPilih={setJenis} /></div>
+        <div style={{ marginTop: 8 }}><RailKategori<FilterCatatan> pilihan={SARING} nilai={jenis} onPilih={setJenis} /></div>
         {hari.map((h) => <section key={h}><h3>{namaHari(h)}</h3>{baris.filter((c) => hariWib(c.waktu) === h).map((c) => { const [kata, isi, titik, tulis] = baris1(c), oleh = bacaNamaCatatan(c.siapa), siapa = c.tabel === "login" || oleh === "Pemesan" ? "" : oleh; const on = buka === c.id; return <div key={c.id} role="button" tabIndex={0} aria-expanded={on} style={{ cursor: "pointer" }} onClick={() => setBuka(on ? null : c.id)}><i style={{ background: titik }} /><span><b>{baca(c)[0]}</b><time>{jamMenit(c.waktu)}</time></span><p>{kata && <strong style={{ color: tulis }}>{kata}</strong>} {[isi, siapa].filter(Boolean).join(" · ")}</p>{on && <div className="kantin-isi">{isiCatatan(c).map(([apa, dulu, kini]) => <p key={apa}>{apa}<br /><b>{dulu && dulu !== "kosong" ? `${dulu} → ` : ""}{kini}</b></p>)}<p>{jamDetik(c.waktu)}{c.hp ? ` · HP ${c.hp}` : ""}</p></div>}</div>; })}</section>)}
         {jenis === "pembaruan" && PEMBARUAN.map((g) => <section key={g.tgl}><h3>{namaHari(g.tgl)}</h3>{g.butir.map((b, i) => { const [layar, ...isi] = b.split(": "), kepala = isi.length ? layar : "", sama = i > 0 && g.butir[i - 1].startsWith(`${kepala}: `); return <p key={b} style={{ padding: "4px 0", lineHeight: 1.5 }}>{kepala && !sama && <strong style={{ display: "block", marginTop: 8, color: t.text }}>{kepala}</strong>}{kepala ? isi.join(": ").replace(/^./, (h) => h.toUpperCase()) : b}</p>; })}</section>)}
         {status === "memuat" && <p style={{ padding: "16px 0" }}>Memuat…</p>}

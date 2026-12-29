@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { t } from "../../lib/theme";
+import { SUDUT, t } from "../../lib/theme";
 import { rupiah } from "../../lib/format";
 import type { Transaction } from "../../types";
 import { Lembar } from "./LembarKantin";
@@ -17,19 +17,18 @@ export default function LunaskanTanggal({ nama, txs, onLunas, onClose }: { nama:
   const pilih = urut.filter((x) => !lepas.has(x.id)), total = pilih.reduce((n, x) => n + x.total, 0);
   const ganti = (id: string) => setLepas((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
-    <Lembar judul={nama} z={85} onClose={onClose} kaki={
+    <Lembar judul={nama} sub={<>
+      <span>{pilih.length} dari {urut.length} tanggal</span>
+      <button onClick={() => setLepas(pilih.length ? new Set(urut.map((x) => x.id)) : new Set())}
+        style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", color: t.text, fontSize: 14, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}>{pilih.length ? "Lepas semua" : "Centang semua"}</button>
+    </>} z={85} onClose={onClose} kaki={
       <button onClick={() => { if (pilih.length) { onLunas(pilih); onClose(); } }} aria-disabled={!pilih.length}
-        style={{ width: "100%", height: 54, marginTop: 14, borderRadius: 18, border: "none", background: pilih.length ? t.primary : t.divider, color: pilih.length ? t.onPrimary : t.text2, fontSize: 17, fontWeight: 800, fontFamily: "inherit", cursor: "pointer" }}>
+        style={{ width: "100%", height: 54, marginTop: 14, borderRadius: SUDUT.tombol, border: "none", background: pilih.length ? t.primary : t.divider, color: pilih.length ? t.onPrimary : t.text2, fontSize: 17, fontWeight: 800, fontFamily: "inherit", cursor: "pointer" }}>
         {pilih.length ? `Lunas ${rupiah(total)}` : "Pilih tanggal"}
       </button>
     }>
       <div style={{ padding: "0 20px" }}>
-        <div className="flex items-center justify-between" style={{ minHeight: 44, fontSize: 14.5, color: t.text2 }}>
-          <span>{pilih.length} dari {urut.length} tanggal</span>
-          <button onClick={() => setLepas(pilih.length ? new Set(urut.map((x) => x.id)) : new Set())}
-            style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", color: t.text, fontSize: 14.5, fontWeight: 700, fontFamily: "inherit", cursor: "pointer" }}>{pilih.length ? "Lepas semua" : "Centang semua"}</button>
-        </div>
-        <div style={{ background: t.surface, borderRadius: 20, padding: "4px 16px" }}>
+        <div style={{ background: t.surface, borderRadius: SUDUT.kartu, padding: "4px 16px" }}>
           {urut.map((x, i) => {
             const on = !lepas.has(x.id);
             return (

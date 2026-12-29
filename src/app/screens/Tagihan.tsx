@@ -5,7 +5,7 @@ import {
 import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import KotakPesan from "../components/KotakPesan";
 import { KapsulAnak, KartuTagihan } from "../components/KartuTagihan";
-import { t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
 import RailGeser from "../components/RailGeser";
@@ -728,7 +728,7 @@ export default function Tagihan({
                 <style>{`@keyframes ganen-pop{from{opacity:0;transform:translateY(-8px) scale(.94)}to{opacity:1;transform:none}}`}</style>
                 <div onClick={() => setFilterSheet(false)} style={{ position: "fixed", inset: 0, zIndex: 44, background: "rgba(47,42,36,.18)" }} />
                 {/* Filter ringkas & mengalir: muncul tepat di bawah tombol, langsung berlaku (tanpa tombol Terapkan), ketuk di luar = tutup */}
-                <div role="dialog" aria-label="Filter dan urutan" style={{ position: "absolute", top: 52, right: 0, zIndex: 45, width: "min(340px, calc(100vw - 40px))", maxHeight: "70vh", overflowY: "auto", overscrollBehavior: "contain", background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: 16, boxShadow: "0 14px 34px rgba(60,48,20,.22)", padding: "6px 14px", transformOrigin: "top right", animation: "ganen-pop .16s ease-out" }}>
+                <div role="dialog" aria-label="Filter dan urutan" style={{ position: "absolute", top: 52, right: 0, zIndex: 45, width: "min(340px, calc(100vw - 40px))", maxHeight: "70vh", overflowY: "auto", overscrollBehavior: "contain", background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: SUDUT.kartu, boxShadow: "0 14px 34px rgba(60,48,20,.22)", padding: "6px 14px", transformOrigin: "top right", animation: "ganen-pop .16s ease-out" }}>
                   {/* Tiga baris CHIP (bukan daftar panjang): langsung berlaku, ketuk di luar = tutup */}
                   {([
                     ["Sumber", ([["semua", "Semua"], ["preorder", "Pre-order"], ["penjualan", "Penjualan"]] as const).map(([v, l]) => ({ key: v, label: l, on: sourceFilter === v, pilih: () => setSourceFilter(v) }))],
@@ -967,7 +967,7 @@ export default function Tagihan({
               {batal || x.paid ? null : (
                 <>
                   <button onClick={() => { setDetailTx(null); markPaid(x); }} className="flex items-center justify-center"
-                    style={{ height: 56, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontSize: 16, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", gap: 8 }}>
+                    style={{ height: 56, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontSize: 16, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", gap: 8 }}>
                     Tandai Lunas
                   </button>
                   <div className="flex" style={{ gap: 8 }}>
@@ -1005,19 +1005,19 @@ export default function Tagihan({
       {trashConfirmTx && (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setTrashConfirmTx(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em", marginBottom: 6 }}>Pindahkan ke Tong Sampah?</div>
             <div style={{ fontSize: 14.5, color: t.text2, lineHeight: 1.6 }}>
               Pesanan <b style={{ color: t.text }}>{trashConfirmTx.customer.nama}</b> akan disembunyikan dari semua halaman. Bisa dipulihkan di Kantin → Sampah dalam 30 hari.
             </div>
             <div className="flex gap-2" style={{ marginTop: 20 }}>
               <button onClick={() => setTrashConfirmTx(null)}
-                style={{ flex: 1, height: 52, borderRadius: 14, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
+                style={{ flex: 1, height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
                 Batal
               </button>
               <button onClick={() => { onMoveToTrash(trashConfirmTx.id); setTrashConfirmTx(null); }}
                 className="flex items-center justify-center gap-2"
-                style={{ flex: 1, height: 52, borderRadius: 12, border: "none", background: t.errorBg, color: t.error, fontWeight: 800, fontSize: 15, cursor: "pointer" }}>
+                style={{ flex: 1, height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.errorBg, color: t.error, fontWeight: 800, fontSize: 15, cursor: "pointer" }}>
                 <Trash2 size={17} /> Hapus
               </button>
             </div>
@@ -1034,7 +1034,7 @@ export default function Tagihan({
           <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
             <style>{`@keyframes ganen-wa-naik{from{transform:translateY(100%)}to{transform:none}}`}</style>
             <div onClick={() => setWaDraft(null)} style={{ position: "absolute", inset: 0, background: "rgba(42,40,32,.45)" }} />
-            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxWidth: 460, width: "100%", margin: "0 auto", height: "94%", maxHeight: 780, boxSizing: "border-box", padding: "10px 14px calc(14px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 12, animation: "ganen-wa-naik .3s cubic-bezier(.22,.8,.3,1)" }}>
+            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", height: "94%", maxHeight: 780, boxSizing: "border-box", padding: "10px 14px calc(14px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 12, animation: "ganen-wa-naik .3s cubic-bezier(.22,.8,.3,1)" }}>
               <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 999, background: t.border, margin: "0 auto" }} />
               <button onClick={() => setWaDraft(null)} aria-label="Tutup" style={{ position: "absolute", top: 10, right: 16, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={22} /></button>
 
@@ -1054,11 +1054,11 @@ export default function Tagihan({
 
               <div className="flex items-stretch" style={{ gap: 12 }}>
                 <button onClick={async () => { if (await salinTeks(waDraft.text)) setTersalin(true); else setToast("Gagal menyalin. Tekan lama pada teks lalu pilih Salin."); }} aria-label={tersalin ? "Tersalin" : "Salin pesan"}
-                  className="flex items-center justify-center gap-2" style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 14, border: "none", background: t.divider, color: tersalin ? t.successText : t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                  className="flex items-center justify-center gap-2" style={{ flex: 1, minWidth: 0, height: 48, borderRadius: SUDUT.tombol, border: "none", background: t.divider, color: tersalin ? t.successText : t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
                   {tersalin ? "Tersalin" : "Salin"}
                 </button>
                 <button onClick={sendWA} className="flex flex-col items-center justify-center"
-                  style={{ flex: 1.4, minWidth: 0, height: 48, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                  style={{ flex: 1.4, minWidth: 0, height: 48, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
                   Buka WA
                 </button>
               </div>

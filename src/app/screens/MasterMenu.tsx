@@ -4,7 +4,7 @@ import {
   Plus, Search, X, Utensils, ShoppingCart, Trash2,
   Check, Tag, Layers, Pencil, Users, Banknote, LayoutGrid, Settings, Calendar, Lock, RefreshCw, Pin, Package, ChevronDown, ListChecks } from "lucide-react";
 import RailKategori from "../components/RailKategori";
-import { t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { SUDUT, t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { priceLabel, uid, serviceDateLabel, todayISO, toTitleCase } from "../../lib/format";
 import { KATEGORI_ORTU_LIST, KATEGORI_ORTU_ORDER, KATEGORI_ORTU_FALLBACK, AWAL_OPERASIONAL } from "../../lib/constants";
 import PaperTabs from "../components/PaperTabs";
@@ -442,7 +442,7 @@ export default function MasterMenu({
                   <>
                     <style>{`@keyframes ganen-pop{from{opacity:0;transform:translateY(-8px) scale(.94)}to{opacity:1;transform:none}}`}</style>
                     <div onClick={() => setAksiMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 44, background: "rgba(47,42,36,.18)" }} />
-                    <div role="menu" style={{ position: "absolute", top: 52, right: 0, zIndex: 45, width: "min(310px, 100%)", background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: 16, boxShadow: "0 14px 34px rgba(60,48,20,.22)", padding: 6, transformOrigin: "top right", animation: "ganen-pop .16s ease-out" }}>
+                    <div role="menu" style={{ position: "absolute", top: 52, right: 0, zIndex: 45, width: "min(310px, 100%)", background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: SUDUT.kartu, boxShadow: "0 14px 34px rgba(60,48,20,.22)", padding: 6, transformOrigin: "top right", animation: "ganen-pop .16s ease-out" }}>
                       {([
                         { show: true, Ic: Plus, label: "Tambah menu baru", sub: "", on: () => { setAksiMenu(false); addMenu(); } },
                         { show: menuTetapReady && !isPast && tetapMenus.length > 0, Ic: Pin, label: "Pakai Menu Tetap", sub: tglSingkat(tanggal) + " · " + tetapMenus.length + " menu", on: () => { setAksiMenu(false); pakaiMenuTetap(); } },
@@ -465,7 +465,7 @@ export default function MasterMenu({
               {/* Kategori: gaya sama di semua layar dapur (RailKategori) */}
               <div style={{ marginTop: 10 }}>
                 {/* "Perlu diatur N" = menu yang belum punya kelompok di halaman orang tua; hilang sendiri saat 0 (dulu banner kuning, ditolak) */}
-                <RailKategori kecil pilihan={[categories[0], ...(uncategorized.length ? [PERLU] : []), ...categories.slice(1)].map((c) => ({ id: c, label: c === PERLU ? `Perlu diatur ${uncategorized.length}` : c }))}
+                <RailKategori pilihan={[categories[0], ...(uncategorized.length ? [PERLU] : []), ...categories.slice(1)].map((c) => ({ id: c, label: c === PERLU ? `Perlu diatur ${uncategorized.length}` : c }))}
                   nilai={showUncategorized && uncategorized.length ? PERLU : cat} onPilih={(c) => { setShowUncategorized(c === PERLU); if (c !== PERLU) setCat(c); }} />
               </div>
             </>
@@ -629,7 +629,7 @@ export default function MasterMenu({
       {stokFor && (
         <div style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => !stokSaving && setStokFor(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ padding: "16px 20px 12px", borderBottom: `1px solid ${t.divider}` }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 17, fontWeight: 700 }}>Stok {toTitleCase(stokFor.name)}</div>
@@ -647,18 +647,18 @@ export default function MasterMenu({
               <input type="number" inputMode="numeric" min={0} value={stokVal} autoFocus
                 onChange={(e) => setStokVal(e.target.value.replace(/[^0-9]/g, ""))}
                 placeholder="Contoh: 20"
-                style={{ width: "100%", height: 60, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, fontSize: 28, fontWeight: 800, textAlign: "center", color: t.text, fontFamily: "inherit", outline: "none" }} />
+                style={{ width: "100%", height: 60, borderRadius: SUDUT.tombol, border: `1.5px solid ${t.border}`, background: t.surface, fontSize: 28, fontWeight: 800, textAlign: "center", color: t.text, fontFamily: "inherit", outline: "none" }} />
               {stokMap?.[stokFor.id] && stokVal !== "" && parseInt(stokVal, 10) < stokMap[stokFor.id].terpakai && (
                 <div style={{ fontSize: 13.5, color: t.error, marginTop: 10, lineHeight: 1.5 }}>
                   Sudah dipesan {stokMap[stokFor.id].terpakai}, lebih banyak dari angka ini. Menu langsung tampil Habis untuk ortu.
                 </div>
               )}
               <button onClick={() => stokVal !== "" && simpanStok(parseInt(stokVal, 10))} disabled={stokSaving || stokVal === ""}
-                style={{ marginTop: 14, width: "100%", height: 54, borderRadius: 14, border: "none", background: stokVal === "" ? t.divider : t.primary, color: stokVal === "" ? t.textDis : t.onPrimary, fontWeight: 800, fontSize: 16, cursor: stokVal === "" ? "default" : "pointer", fontFamily: "inherit" }}>
+                style={{ marginTop: 14, width: "100%", height: 54, borderRadius: SUDUT.tombol, border: "none", background: stokVal === "" ? t.divider : t.primary, color: stokVal === "" ? t.textDis : t.onPrimary, fontWeight: 800, fontSize: 16, cursor: stokVal === "" ? "default" : "pointer", fontFamily: "inherit" }}>
                 {stokSaving ? "Menyimpan…" : "Simpan stok"}
               </button>
               <button onClick={() => simpanStok(null)} disabled={stokSaving}
-                style={{ marginTop: 8, width: "100%", height: 48, borderRadius: 12, border: "none", background: "transparent", color: t.amberText, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ marginTop: 8, width: "100%", height: 48, borderRadius: SUDUT.tombol, border: "none", background: "transparent", color: t.amberText, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
                 Tanpa batas
               </button>
             </div>
@@ -670,18 +670,18 @@ export default function MasterMenu({
       {tujuanTgl && (
         <div style={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setTujuanTgl(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", padding: "22px 20px 28px", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: "22px 20px 28px", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Menu belum disimpan</div>
             <div style={{ fontSize: 15.5, lineHeight: 1.55, color: t.text2, margin: "6px 0 18px" }}>
               Pilihan menu untuk {serviceDateLabel(tanggal)} belum disimpan. Mau diteruskan atau dibuang?
             </div>
             <div className="flex flex-col gap-2">
               <button onClick={() => setTujuanTgl(null)}
-                style={{ width: "100%", height: 54, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ width: "100%", height: 54, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
                 Lanjutkan edit
               </button>
               <button onClick={() => { const d = tujuanTgl; setTujuanTgl(null); setDraft({ ...seedRef.current }); aturTanggal(d); }}
-                style={{ width: "100%", height: 50, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 15.5, cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ width: "100%", height: 50, borderRadius: SUDUT.tombol, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 15.5, cursor: "pointer", fontFamily: "inherit" }}>
                 Buang perubahan, pindah ke {serviceDateLabel(tujuanTgl)}
               </button>
             </div>
@@ -693,7 +693,7 @@ export default function MasterMenu({
       {tetapSheet && (
         <div style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setTetapSheet(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", height: "86vh", display: "flex", flexDirection: "column", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", height: "86vh", display: "flex", flexDirection: "column", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ padding: "16px 20px 12px", borderBottom: `1px solid ${t.divider}` }}>
               <div>
                 <div style={{ fontSize: 17, fontWeight: 700 }}>Menu Tetap</div>
@@ -704,24 +704,24 @@ export default function MasterMenu({
             <div style={{ overflowY: "auto", flex: 1, padding: "12px 20px 24px" }}>
               {!isPast && tetapMenus.length > 0 && (
                 <button onClick={() => { pakaiMenuTetap(); setTetapSheet(false); }}
-                  style={{ width: "100%", height: 54, marginBottom: 14, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                  style={{ width: "100%", height: 54, marginBottom: 14, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
                   Pakai {tetapMenus.length} menu tetap untuk {tglPendek(tanggal)}
                 </button>
               )}
               {tetapMenus.length === 0 && awalMatch.found.length > 0 && (
-                <div style={{ border: `1.5px solid ${t.border}`, borderRadius: 14, padding: 14, marginBottom: 14, background: t.surfaceSoft }}>
+                <div style={{ border: `1.5px solid ${t.border}`, borderRadius: SUDUT.tombol, padding: 14, marginBottom: 14, background: t.surfaceSoft }}>
                   <div style={{ fontSize: 15, fontWeight: 800 }}>Isi daftar awal</div>
                   <div style={{ fontSize: 14, color: t.text2, marginTop: 4, lineHeight: 1.5 }}>
                     {awalMatch.found.length} dari {DAFTAR_AWAL.length} menu ditemukan di Buku Menu: {awalMatch.found.map((m) => toTitleCase(m.name)).join(", ")}.
                     {awalMatch.missing.length > 0 && <> Tidak ketemu: {awalMatch.missing.join(", ")}. Bisa ditandai sendiri di daftar bawah.</>}
                   </div>
                   <button onClick={() => onMenuTetap(awalMatch.found.map((m) => m.id), true)}
-                    style={{ marginTop: 10, width: "100%", height: 48, borderRadius: 12, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
+                    style={{ marginTop: 10, width: "100%", height: 48, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
                     Tandai {awalMatch.found.length} menu ini
                   </button>
                 </div>
               )}
-              <div className="flex items-center gap-2" style={{ background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: 12, padding: "0 12px", height: 48, marginBottom: 6 }}>
+              <div className="flex items-center gap-2" style={{ background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: SUDUT.tombol, padding: "0 12px", height: 48, marginBottom: 6 }}>
                 <Search size={20} color={t.text2} />
                 <input value={tetapQ} onChange={(e) => setTetapQ(e.target.value)} placeholder="Cari menu…"
                   style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", color: t.text, fontFamily: "inherit" }} />
@@ -924,7 +924,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-      <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+      <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
         <div style={{ position: "sticky", top: 0, background: t.surface, padding: "16px 20px 12px", borderBottom: `1px solid ${t.divider}` }} className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             {/* X keluar — menutup editor tanpa menyentuh apa pun */}
@@ -939,7 +939,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
             <button
               onClick={canSaveNew ? onSaveNew : undefined}
               className="flex items-center gap-2"
-              style={{ background: t.primary, color: t.onPrimary, border: "none", borderRadius: 10, height: 40, padding: "0 16px", fontWeight: 700, fontSize: 15, cursor: "pointer", opacity: canSaveNew ? 1 : 0.45 }}>
+              style={{ background: t.primary, color: t.onPrimary, border: "none", borderRadius: SUDUT.tombol, height: 40, padding: "0 16px", fontWeight: 700, fontSize: 15, cursor: "pointer", opacity: canSaveNew ? 1 : 0.45 }}>
               <Check size={18} /> Simpan
             </button>
           </div>
@@ -958,7 +958,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
                   onKeyDown={(e) => e.key === "Enter" && applyNewCat()}
                   placeholder="Kategori baru" style={isian} />
                 <button onClick={applyNewCat} aria-label="Simpan kategori baru"
-                  style={{ flex: "none", width: 44, height: 44, borderRadius: 12, border: "none", background: t.primary, color: t.onPrimary, cursor: "pointer", display: "grid", placeItems: "center" }}>
+                  style={{ flex: "none", width: 44, height: 44, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, cursor: "pointer", display: "grid", placeItems: "center" }}>
                   <Check size={18} />
                 </button>
               </div>
@@ -966,7 +966,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
               <div className="flex items-center" style={{ gap: 8, flex: 1, minWidth: 0 }}>
                 {/* "+" tetap di kiri, selalu kelihatan */}
                 <button onClick={() => { setNewCatMode(true); setNewCat(""); }} aria-label="Kategori baru"
-                  style={{ flex: "none", width: 44, height: 44, borderRadius: 12, border: `1.5px dashed ${t.border}`, background: "transparent", color: t.amberText, cursor: "pointer", display: "grid", placeItems: "center" }}>
+                  style={{ flex: "none", width: 44, height: 44, borderRadius: SUDUT.tombol, border: `1.5px dashed ${t.border}`, background: "transparent", color: t.amberText, cursor: "pointer", display: "grid", placeItems: "center" }}>
                   <Plus size={20} />
                 </button>
                 <div ref={chipsRef} className="flex hscroll" style={{ gap: 8, overflowX: "auto", flex: 1, minWidth: 0, padding: "2px 0", position: "relative" }}>
@@ -974,7 +974,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
                     const on = c === m.category;
                     return (
                       <button key={c} onClick={() => pickCategory(c)} aria-pressed={on}
-                        style={{ flex: "none", height: 40, padding: "0 14px", borderRadius: 12, fontSize: 14.5, fontWeight: on ? 800 : 600, cursor: "pointer", fontFamily: "inherit",
+                        style={{ flex: "none", height: 40, padding: "0 14px", borderRadius: SUDUT.tombol, fontSize: 14.5, fontWeight: on ? 800 : 600, cursor: "pointer", fontFamily: "inherit",
                           border: `1.5px solid ${on ? t.primaryLine : t.border}`, background: on ? t.primary : t.surface, color: on ? t.onPrimary : t.text2 }}>
                         {c}
                       </button>
@@ -1012,7 +1012,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
               {m.variants.map((v, i) => (
                 <Baris key={v.id} ik={i === 0 ? <Layers size={21} /> : null} label="Ukuran dan harga">
                   <input value={v.name} onChange={(e) => patchVariant(v.id, { name: e.target.value })} placeholder="S"
-                    style={{ ...isian, width: 74, flex: "none", textAlign: "center", border: `1.5px solid ${t.border}`, borderRadius: 12, height: 44 }} />
+                    style={{ ...isian, width: 74, flex: "none", textAlign: "center", border: `1.5px solid ${t.border}`, borderRadius: SUDUT.tombol, height: 44 }} />
                   <span style={{ color: t.text2, fontWeight: 600, flex: "none" }}>Rp</span>
                   <input type="text" inputMode="numeric" pattern="[0-9]*" value={v.price ? String(v.price) : ""} onChange={(e) => patchVariant(v.id, { price: Number(e.target.value.replace(/\D/g, "")) })} placeholder="0" style={{ ...isian }} />
                   <button onClick={() => (m.variants.length > 1 ? removeVariant(v.id) : enableVariants(false))} aria-label="Hapus ukuran"
@@ -1041,7 +1041,7 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
                 const on = m.channels[k];
                 return (
                   <button key={k} onClick={() => onPatch({ channels: { ...m.channels, [k]: !on } })} aria-label={lbl} aria-pressed={on} title={lbl}
-                    style={{ width: 52, height: 48, borderRadius: 14, cursor: "pointer", display: "grid", placeItems: "center",
+                    style={{ width: 52, height: 48, borderRadius: SUDUT.tombol, cursor: "pointer", display: "grid", placeItems: "center",
                       border: `1.5px solid ${on ? t.primaryLine : t.border}`, background: on ? t.primary : t.surface, color: on ? t.onPrimary : t.textDis }}>
                     <Ic size={22} />
                   </button>
@@ -1078,7 +1078,7 @@ const isian: React.CSSProperties = {
 
 const inputStyle: React.CSSProperties = {
   width: "100%", height: 50, fontSize: 16, color: t.text, background: t.surface,
-  border: `1.5px solid ${t.border}`, borderRadius: 12, padding: "0 14px", outline: "none",
+  border: `1.5px solid ${t.border}`, borderRadius: SUDUT.tombol, padding: "0 14px", outline: "none",
   fontFamily: "inherit",
 };
 

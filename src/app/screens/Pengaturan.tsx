@@ -10,7 +10,7 @@ import { ulangSorot } from "../components/PetunjukSorot";
 import KepalaSub, { TombolTutup } from "../components/KepalaSub";
 import RailKategori from "../components/RailKategori";
 import AkunSheet from "../components/AkunSheet";
-import { t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
+import { SUDUT, t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { fetchRingkasBulan, type RingkasBulan } from "../../lib/canteenApi";
 import KantinAtas, { type Ym } from "../components/KantinAtas";
 import CatatanHidup, { SemuaCatatan } from "../components/CatatanHidup";
@@ -377,7 +377,7 @@ export default function Pengaturan({
         {showKelasSheet && (
           <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
             <div onClick={() => setShowKelasSheet(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "70vh", overflowY: "auto", padding: 20 }}>
+            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "70vh", overflowY: "auto", padding: 20 }}>
               <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
                 <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Pilih Kelas · {eTingkat}</div>
                 <TombolTutup onClick={() => setShowKelasSheet(false)} />
@@ -389,7 +389,7 @@ export default function Pengaturan({
                 return (
                   <button key={k.id} onClick={() => { setEKelas(k.nama); setShowKelasSheet(false); }}
                     className="flex items-center justify-between"
-                    style={{ width: "100%", height: 52, marginBottom: 4, borderRadius: 14, border: "none", background: on ? t.primaryLight : "transparent", padding: "0 16px", cursor: "pointer" }}>
+                    style={{ width: "100%", height: 52, marginBottom: 4, borderRadius: SUDUT.tombol, border: "none", background: on ? t.primaryLight : "transparent", padding: "0 16px", cursor: "pointer" }}>
                     <span style={{ fontSize: 15.5, fontWeight: 700, color: on ? t.amberText : t.text }}>{k.nama}</span>
                     {on && <Check size={18} color={t.amberText} />}
                   </button>
@@ -575,8 +575,8 @@ export default function Pengaturan({
           <KepalaSub judul="Daftar Kelas" onBack={() => { setDaftarKelasOpen(false); setEditingKelasId(null); setNewNama(""); }} />
 
           <div style={{ padding: "0 20px" }}>
-            <div style={{ margin: "-4px -10px 10px" }}>
-              <RailKategori kecil pilihan={KELAS_TINGKAT.map((x) => ({ id: x, label: x }))} nilai={tingkatFilter} onPilih={setTingkatFilter} />
+            <div style={{ margin: "-4px 0 10px" }}>
+              <RailKategori pilihan={KELAS_TINGKAT.map((x) => ({ id: x, label: x }))} nilai={tingkatFilter} onPilih={setTingkatFilter} />
             </div>
 
             {kelasForTingkat.length === 0 && (
@@ -684,16 +684,16 @@ export default function Pengaturan({
         {hardDeleteConfirmId && (
           <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
             <div onClick={() => setHardDeleteConfirmId(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24 }}>
+            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24 }}>
               <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em", marginBottom: 6 }}>Hapus permanen?</div>
               <div style={{ fontSize: 15, color: t.text2 }}>Data ini tidak bisa dikembalikan.</div>
               <div className="flex gap-2" style={{ marginTop: 20 }}>
                 <button onClick={() => setHardDeleteConfirmId(null)}
-                  style={{ flex: 1, height: 52, borderRadius: 14, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
+                  style={{ flex: 1, height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
                   Batal
                 </button>
                 <button onClick={() => { onHardDeleteFromTrash(hardDeleteConfirmId); setHardDeleteConfirmId(null); }}
-                  style={{ flex: 1, height: 52, borderRadius: 14, border: "none", background: t.error, color: "#fff", fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
+                  style={{ flex: 1, height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.error, color: "#fff", fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
                   Hapus
                 </button>
               </div>
@@ -845,7 +845,7 @@ export default function Pengaturan({
       {profilOpen && (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setProfilOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
               <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Profil Kantin</div>
               <TombolTutup onClick={() => setProfilOpen(false)} />
@@ -855,7 +855,7 @@ export default function Pengaturan({
             <div style={{ fontSize: 13, fontWeight: 700, color: t.text2, marginBottom: 6 }}>Nomor WhatsApp</div>
             <input value={settings.whatsapp} onChange={(e) => onChange({ whatsapp: e.target.value.replace(/\D/g, "") })} placeholder="08…" inputMode="numeric" style={{ ...inp, marginBottom: 18 }} />
             <button onClick={() => setProfilOpen(false)}
-              style={{ width: "100%", height: 52, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15.5, cursor: "pointer" }}>
+              style={{ width: "100%", height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15.5, cursor: "pointer" }}>
               Selesai
             </button>
           </div>
@@ -866,7 +866,7 @@ export default function Pengaturan({
       {printerOpen && (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setPrinterOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
               <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Printer</div>
               <TombolTutup onClick={() => setPrinterOpen(false)} />
@@ -875,7 +875,7 @@ export default function Pengaturan({
               Cek printer sebelum dipakai. Contoh pesanan dicetak lewat menu Cetak HP, jadi tidak ada data asli yang ikut.
             </div>
             <button onClick={() => { setPrinterOpen(false); setTesCetak(true); }}
-              style={{ width: "100%", height: 52, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15.5, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ width: "100%", height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15.5, cursor: "pointer", fontFamily: "inherit" }}>
               Tes Cetak
             </button>
           </div>

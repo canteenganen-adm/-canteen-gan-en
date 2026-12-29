@@ -39,7 +39,7 @@ export default function RekapMasak({ tanggal, orders, onClose }: { tanggal: stri
                 <ChevronDown size={20} strokeWidth={2} style={{ flex: "none", color: t.text2, transform: on ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
               </button>
               {on && (
-                <div style={{ background: t.surface, borderRadius: 18, padding: "8px 16px", margin: "0 0 14px" }}>
+                <div style={{ background: t.surface, borderRadius: 20, padding: "8px 16px", margin: "0 0 14px" }}>
                   {[...m.siapa.values()].sort((a, b) => a.nama.localeCompare(b.nama, "id")).map((s, i) => (
                     <div key={i} className="flex items-baseline" style={{ gap: 10, padding: "7px 0", fontSize: 15, lineHeight: 1.35 }}>
                       <span style={{ flex: 1, minWidth: 0 }}>{s.nama} <span style={{ color: t.text2, whiteSpace: "nowrap" }}>{s.kelas}</span></span>
