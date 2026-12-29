@@ -1,5 +1,5 @@
 /* Tab Kantin (pemilik 28 Des): kartu uang, struk Catatan, kapsul, daftar Akun, gelembung Kesehatan. Semua tepi kiri/kanan 20px. */
-.kantin-uang{font-size:min(36px,9vw);font-weight:800;letter-spacing:-.04em;line-height:1.25;margin-top:12px;white-space:nowrap;transform-origin:left}
+.kantin-uang{font-size:min(40px,10.4vw);font-weight:800;letter-spacing:-.04em;line-height:1.1;margin-top:12px;white-space:nowrap;transform-origin:left}
 .kantin-uang-baru{animation:kantin-uang .8s ease-out}
 @keyframes kantin-uang{35%{transform:scale(1.045)}}
 

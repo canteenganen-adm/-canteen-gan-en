@@ -9,11 +9,19 @@ import "./kantin.css";
    Tiap bulan punya warna sendiri (krem/beige/abu). Isi: Sudah dibayar dan Belum dibayar; Pre-order/Penjualan ada di Rincian. */
 
 
-/** Gambar mangkuk hangat di pojok kartu uang (pilihan pemilik 29 Des dari A taplak, B mangkuk, C garis harian). Hiasan saja, tidak boleh menyentuh angka. */
+/** Mangkuk mi hangat di pojok kartu uang (pemilik 29 Des: gambar garis "kurang"). Hiasan saja, tidak boleh menutup angka. */
 const Mangkuk = () => (
-  <svg aria-hidden width="88" height="82" viewBox="0 0 138 128" fill="none" stroke="#C98A1B" strokeOpacity=".42" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", right: 20, bottom: 0, pointerEvents: "none" }}>
-    <path d="M8 62h112c0 32-22 52-56 52S8 94 8 62z" fill="#fff" fillOpacity=".45" />
-    <path d="M44 122h40M22 62c4-12 16-12 22-4 4-14 24-14 28 0 6-10 20-8 24 4M46 38c-8-9 8-14 0-24M66 34c-8-9 8-14 0-24M86 38c-8-9 8-14 0-24M100 60l26-34M108 62l28-30" />
+  <svg aria-hidden data-mangkuk viewBox="0 0 150 128" width="132" height="113" fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", right: -12, bottom: -20, pointerEvents: "none" }}>
+    <path stroke="#fff" strokeOpacity=".9" strokeWidth="5" d="M50 30c-9-9 8-13 0-24M72 26c-9-9 8-13 0-24" />
+    <path stroke="#B9782A" strokeWidth="5" d="M98 58l34-44M108 60l36-40" />
+    <path d="M22 66c0-16 14-24 28-20 8-10 30-11 38 0 16-5 34 4 34 20z" fill="#F6C445" />
+    <path stroke="#DD9F22" strokeWidth="3.2" d="M34 64c0-9 13-13 20-4M50 62c2-12 20-13 25-1M71 62c3-10 19-12 25 0M92 63c4-8 16-9 20 0" />
+    <path d="M30 52c-2-12 8-19 20-17 1 12-8 20-20 17z" fill="#5BAF4E" /><path d="M34 49c4-5 8-8 13-11" stroke="#fff" strokeOpacity=".7" strokeWidth="2" />
+    <path d="M52 45c4-10 14-12 23-6-3 10-14 13-23 6z" fill="#7CC46F" />
+    <path d="M10 64h126c0 36-24 58-63 58S10 100 10 64z" fill="#FFFDF6" />
+    <path d="M12 76h122c-1 5-2 9-4 13H16c-2-4-3-8-4-13z" fill="#FFE66D" />
+    <path d="M104 116c17-8 28-25 30-46l2-6h-12c0 24-8 42-20 52z" fill="#E6DCC8" fillOpacity=".6" />
+    <path d="M8 64h130" stroke="#E9DDBD" strokeWidth="5" />
   </svg>
 );
 
@@ -21,7 +29,10 @@ export const OAT = "#F1EBE0", BEIGE = "#E6DCC8", KREM = "#FBEFC0", ABU = "#E3DFD
 export const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const WARNA_BULAN = [KREM, BEIGE, ABU];
 
-export interface AngkaBulan { sudah: number; belum: number; po: number }
+/** persen = uang masuk dibanding bulan sebelumnya sampai tanggal yang sama; null = tidak ada pembanding, undefined = masih dimuat */
+export interface AngkaBulan { sudah: number; belum: number; po: number; persen?: number | null }
+/** "Naik 5% dari November"; kosong kalau tidak ada pembanding. Dipakai kartu uang dan Rincian. */
+export const arahDari = (p: number | null | undefined, a: Ym) => { const b = BULAN[(a.m + 11) % 12]; return p == null ? "" : p === 0 ? `Sama dengan ${b}` : `${p > 0 ? "Naik" : "Turun"} ${Math.abs(p)}% dari ${b}`; };
 export interface Ym { y: number; m: number }
 const geserYm = (a: Ym, d: number): Ym => { const v = a.y * 12 + a.m + d; return { y: Math.floor(v / 12), m: v % 12 }; };
 const urut = (a: Ym) => a.y * 12 + a.m;
@@ -77,7 +88,7 @@ export default function KantinAtas({ koin, ym, kini, awal, angkaDari, onYm, onPi
   const tekan: React.CSSProperties = { border: "none", background: "transparent", fontFamily: "inherit", color: t.text, cursor: "pointer", padding: 0 };
   const kartu = (a: Ym) => {
     const d = angkaDari(a);
-    /* Susunan pilihan pemilik: bulan, angka besar, tiga baris pendek. Gambarnya hanya `Mangkuk` (toples, koin, teratai ditolak), tanpa kolom ("kepenuhan"). */
+    /* Urutan baca pilihan pemilik (29 Des): bulan, angka besar, naik/turun, baru tiga baris kecil. Gambarnya hanya `Mangkuk` (toples, koin, teratai ditolak), tanpa kolom ("kepenuhan"). */
     const bulan = <button onClick={onPilihBulan} aria-label={`Pilih bulan, sekarang ${BULAN[a.m]} ${a.y}`} className="flex items-center"
       style={{ ...tekan, gap: 4, height: 44, margin: "-12px 0", fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>{BULAN[a.m]} {a.y}<ChevronDown size={16} strokeWidth={2.2} color={t.text2} /></button>;
     const angka = (n: number) => rupiah(n).replace(/^Rp\s?/, "");
@@ -86,7 +97,7 @@ export default function KantinAtas({ koin, ym, kini, awal, angkaDari, onYm, onPi
         {nama} <b style={{ fontWeight: 700, color: nama === "Belum" && n ? t.error : t.text }}>{n == null ? "…" : angka(n)}</b>
       </div>
     ));
-    const kotak: React.CSSProperties = { position: "relative", margin: "0 20px", background: warnaBulan(a, kini), borderRadius: 26, padding: 20 };
+    const kotak: React.CSSProperties = { position: "relative", margin: "0 20px", background: warnaBulan(a, kini), borderRadius: 26, padding: 20, overflow: "hidden" };
     return (
       <div style={kotak}>
         {/* seluruh kartu = tombol Rincian (tombol tersendiri terasa nyempil); nama bulan di atasnya tetap memilih bulan */}
@@ -94,9 +105,10 @@ export default function KantinAtas({ koin, ym, kini, awal, angkaDari, onYm, onPi
         <div style={{ position: "relative", width: "max-content" }}>{bulan}</div>
         <div style={{ position: "relative", pointerEvents: "none" }}>
           <div key={koin} aria-label="Uang masuk" className={koin ? "kantin-uang kantin-uang-baru" : "kantin-uang"}>{d ? rupiah(d.sudah) : "…"}</div>
-          <div style={{ fontSize: 15.5, fontWeight: 500, lineHeight: "26px", color: t.text2, marginTop: 8 }}>{baris}</div>
+          {d?.persen !== null && <div style={{ minHeight: 24, fontSize: 18, fontWeight: 700, lineHeight: "24px", marginTop: 4, whiteSpace: "nowrap" }}>{arahDari(d?.persen, a)}</div>}
+          <div style={{ fontSize: 15, fontWeight: 500, lineHeight: "25px", color: t.text2, marginTop: 18 }}>{baris}</div>
           <Mangkuk />
-          <ChevronRight size={20} strokeWidth={2} color={t.text2} aria-hidden style={{ position: "absolute", right: -4, bottom: 3 }} />
+          <ChevronRight size={20} strokeWidth={2} color={t.text2} aria-hidden style={{ position: "absolute", right: 0, top: -28 }} />
         </div>
       </div>
     );

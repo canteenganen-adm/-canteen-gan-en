@@ -69,7 +69,7 @@ export const BUKU_PANDUAN: BabPanduan[] = [
   "isi": "Di tab Kantin, usap kartunya untuk bulan lain. Ketuk untuk rincian dan unduh laporan.",
   "foto": "7.webp",
   "lebar": 374,
-  "tinggi": 210,
+  "tinggi": 253,
   "tunjuk": null
  },
  {
@@ -77,7 +77,7 @@ export const BUKU_PANDUAN: BabPanduan[] = [
   "isi": "Edit untuk memperbaiki nama pesanan. Waktu untuk jam ambil. Draf WA untuk isi pesan tagihan. Sampah untuk mengembalikan yang terhapus.",
   "foto": "8.webp",
   "lebar": 374,
-  "tinggi": 130,
+  "tinggi": 124,
   "tunjuk": null
  }
 ];

@@ -118,6 +118,14 @@ export default function Pengaturan({
     return () => { batal = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ym.y, ym.m, cobaLagi]);
+  /* Paling laku (catatan kaki kartu uang); ditunda sebentar supaya usapan cepat tidak mengambil semua bulan */
+  const [laku, setLaku] = useState<Record<string, string | null>>({});
+  useEffect(() => {
+    if (kunciBln(ym) in laku) return;
+    const id = setTimeout(() => import("../../lib/unduhLaporan").then((m) => m.menuTeratas(ym.y, ym.m)).then((n) => setLaku((x) => ({ ...x, [kunciBln(ym)]: n }))).catch(() => { /* catatan kaki boleh kosong */ }), 500);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ym.y, ym.m, cobaLagi]);
   /* Ada yang bayar (dari Catatan hidup): angka uang masuk berdenyut dan uang bulan ini dimuat ulang tanpa mengosongkan yang tampil */
   const [koin, setKoin] = useState(0);
   const adaBayar = () => {
@@ -788,8 +796,15 @@ export default function Pengaturan({
   }
 
   /* ===== VIEW: Kantin (halaman utama: sapaan, uang per bulan, fitur) ===== */
-  const dataIni = bulanData[kunciBln(ym)] ?? null;
-  const angkaDari = (a: Ym) => { const d = bulanData[kunciBln(a)]; return d ? { sudah: d.po + d.pj, belum: d.belum, po: d.po } : null; };
+  /* Naik/turun = uang masuk dibanding bulan sebelumnya sampai tanggal yang SAMA (cara yang sama dengan PDF/Excel); datanya memang sudah dimuat */
+  const persenDari = (a: Ym) => {
+    const d = bulanData[kunciBln(a)], p = bulanData[kunciBln(a.m ? { y: a.y, m: a.m - 1 } : { y: a.y - 1, m: 11 })];
+    if (!d || !p) return undefined;
+    const sampai = a.y === kini.y && a.m === kini.m ? nowWib.getUTCDate() : 31, dulu = p.hari.reduce((n, h) => n + (Number(h.tgl.slice(8)) <= sampai ? h.po + h.pj : 0), 0);
+    return dulu > 0 ? Math.round(((d.po + d.pj - dulu) / dulu) * 100) : null;
+  };
+  const angkaDari = (a: Ym) => { const d = bulanData[kunciBln(a)]; return d ? { sudah: d.po + d.pj, belum: d.belum, po: d.po, persen: persenDari(a) } : null; };
+  const ramai = bulanData[kunciBln(ym)]?.ramai, palingLaku = laku[kunciBln(ym)];
   const nama = namaUntukHeader();
   const barisAkun = (Ic: typeof Pencil, label: string, isi: string, onClick: () => void) => (
     <button onClick={() => { setLembar(null); onClick(); }}><Ic size={22} strokeWidth={1.7} />{label}<em style={{ color: t.text2 }}>{isi}</em></button>
@@ -808,6 +823,10 @@ export default function Pengaturan({
         </div>
 
         <KantinAtas koin={koin} ym={ym} kini={kini} awal={AWAL_DATA} angkaDari={angkaDari} onYm={setYm} onPilihBulan={() => setLembar("bulan")} onRincian={() => setLembar("rincian")} />
+        <div data-kaki-kartu style={{ minHeight: 44, padding: "8px 40px 0", fontSize: 15, lineHeight: "22px", color: t.text2 }}>
+          {ramai != null && <div>Paling ramai hari {["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][ramai]}</div>}
+          {palingLaku && <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Paling laku {palingLaku}</div>}
+        </div>
         {bulanGagal && (
           <div className="flex items-center justify-between" style={{ padding: "2px 20px 6px", fontSize: 15, color: t.error }}>Gagal memuat. Periksa koneksi.
             <button onClick={() => setCobaLagi((n) => n + 1)} style={{ height: 44, padding: "0 14px", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 15, fontWeight: 700, color: t.text, cursor: "pointer" }}>Coba lagi</button>
@@ -826,7 +845,7 @@ export default function Pengaturan({
       </div>
 
       {lembar === "bulan" && <PilihBulan ym={ym} kini={kini} awal={AWAL_DATA} onPilih={setYm} onClose={() => setLembar(null)} />}
-      {lembar === "rincian" && <RincianBulan ym={ym} kini={kini} awal={AWAL_DATA} data={dataIni} onYm={setYm} onClose={() => setLembar(null)} />}
+      {lembar === "rincian" && <RincianBulan ym={ym} kini={kini} awal={AWAL_DATA} onYm={setYm} onClose={() => setLembar(null)} />}
       {(lembar === "catatan" || lembar === "baru") && <SemuaCatatan awal={lembar === "baru" ? "pembaruan" : "semua"} onClose={() => setLembar(null)} />}
       {lembar === "akun" && (
         <Lembar judul="Akun" onClose={() => setLembar(null)}>

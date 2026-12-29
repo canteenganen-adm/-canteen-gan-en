@@ -28,6 +28,8 @@ await js("(()=>{const w=document.createTreeWalker(document.body,4);let n;while(n
 let kotak=null;if(tunjuk){const p=await js("(()=>{const e="+EL(tunjuk)+";if(!e)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()");if(!p||p[1]+p[3]<y0||p[1]>y1)throw new Error("tidak terlihat: "+tunjuk+" "+p);
 const q=5;p[2]+=Math.min(0,p[0]-q-X0-2);p[0]=Math.max(p[0],X0+q+2);kotak=[(p[0]-q-X0)/LEBAR,(p[1]-q-y0)/(y1-y0),(p[2]+2*q)/LEBAR,(p[3]+2*q)/(y1-y0)].map(v=>+(v*100).toFixed(1))}
 const foto=(hasil.length+1)+".webp";fs.writeFileSync(path.join(OUT,foto),Buffer.from((await cdp("Page.captureScreenshot",{format:"webp",quality:82,clip:{x:X0,y:y0,width:LEBAR,height:y1-y0,scale:1.4}})).result.data,"base64"));hasil.push({judul,isi,foto,lebar:LEBAR,tinggi:y1-y0,tunjuk:kotak})};
+/** potongan mengikuti letak barangnya, jadi tidak meleset kalau tinggi kartunya berubah */
+const ukur=async(sel)=>(await js("(()=>{const r=document.querySelector("+JSON.stringify(sel)+").getBoundingClientRect();return [Math.round(r.top)-8,Math.round(r.bottom)+8]})()"));
 await fetch("http://127.0.0.1:4557/atur?buka=1&jam=23:59");
 await muat();await tab("penjualan");await klik("[data-sorot=jajan]:not([data-ukuran])");await klik("=Lihat Pesanan");
 await Bab("Mencatat penjualan","Ketuk makanannya, lalu Lihat Pesanan. Pilih Tunai kalau langsung dibayar, atau Tagihan kalau belum.",[480,690]);
@@ -43,8 +45,9 @@ await muat();await tab("menu");await klik('[aria-label="Tambah menu atau Menu Te
 await js("(()=>{const i=document.querySelector('[aria-label=\"Cari menu untuk ditambahkan\"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'goreng');i.dispatchEvent(new Event('input',{bubbles:true}))})()");await tidur(400);await js("document.querySelector('[aria-label=\"Menu Tetap\"] [role=checkbox]').click()");await tidur(300);
 await Bab("Menu yang ada setiap hari","Di tab Menu, ketuk tanda tambah, pilih Menu Tetap, lalu centang makanannya. Cukup sekali.",[318,438]);
 await muat();await tab("kantin");await js("[...document.querySelectorAll('button')].filter(b=>/perlu dicek/.test(b.parentElement.innerText)&&b.querySelector('svg')&&!b.innerText.trim()).at(-1)?.click()");await tidur(400);
-await Bab("Melihat uang masuk","Di tab Kantin, usap kartunya untuk bulan lain. Ketuk untuk rincian dan unduh laporan.",[62,272]);
-await Bab("Pengaturan lain","Edit untuk memperbaiki nama pesanan. Waktu untuk jam ambil. Draf WA untuk isi pesan tagihan. Sampah untuk mengembalikan yang terhapus.",[484,614]);
+await Bab("Melihat uang masuk","Di tab Kantin, usap kartunya untuk bulan lain. Ketuk untuk rincian dan unduh laporan.",await ukur("[data-depan]"));
+await js("document.querySelector('.kantin-kapsul').scrollIntoView({block:'center'})");await tidur(400);
+await Bab("Pengaturan lain","Edit untuk memperbaiki nama pesanan. Waktu untuk jam ambil. Draf WA untuk isi pesan tagihan. Sampah untuk mengembalikan yang terhapus.",await ukur(".kantin-kapsul"));
 fs.writeFileSync(path.resolve(__dirname,"../src/lib/bukuPanduan.ts"),"/* DIBUAT OTOMATIS oleh alat/foto-panduan.cjs. Ubah kalimatnya di sana. tunjuk = [kiri, atas, lebar, tinggi] dalam persen. */\nexport type BabPanduan = { judul: string; isi: string; foto: string; lebar: number; tinggi: number; tunjuk: number[] | null };\nexport const BUKU_PANDUAN: BabPanduan[] = "+JSON.stringify(hasil,null,1)+";\n");
 console.log(hasil.length+" topik");
 console.log("galat:",galat.length?galat:"tidak ada");ws.close()}finally{chrome.kill()}process.exit(0)})();
