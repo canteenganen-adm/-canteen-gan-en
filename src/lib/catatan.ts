@@ -73,6 +73,17 @@ export async function fetchPesananLama(opts: { q: string; sebelumWaktu?: string 
   return { status: "ok", baris, habis: rows.length < UKURAN_HALAMAN, kursor: rows.length ? rows[rows.length - 1].created_at : batas };
 }
 
+/** SEMUA catatan satu bulan (WIB), termasuk masuk/keluar aplikasi, terlama dulu: untuk cadangan Excel. Hanya membaca. month = 0–11. */
+export async function fetchCatatanBulan(year: number, month: number): Promise<Catatan[]> {
+  const WIB = 7 * 3_600_000, dari = new Date(Date.UTC(year, month, 1) - WIB).toISOString(), sampai = new Date(Date.UTC(year, month + 1, 1) - WIB).toISOString(), hasil: Catatan[] = [];
+  for (let n = 0; ; n += 1000) {
+    const { data, error } = await supabase.from("catatan").select("*").gte("waktu", dari).lt("waktu", sampai).order("id", { ascending: true }).range(n, n + 999);
+    if (error) throw error;
+    hasil.push(...((data ?? []) as Catatan[]));
+    if (!data || data.length < 1000) return hasil;
+  }
+}
+
 /** Kejadian terbaru untuk struk Catatan di tab Kantin, tanpa masuk/keluar aplikasi. Dua puluh, supaya pembayaran tidak terlewat saat banyak ditandai sekaligus. Hanya membaca. */
 export async function fetchCatatanTerbaru(): Promise<Catatan[]> {
   const { data, error } = await supabase.from("catatan").select("*").neq("tabel", "login").order("id", { ascending: false }).limit(20);

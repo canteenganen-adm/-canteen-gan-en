@@ -1,3 +1,4 @@
+import { Lightbulb } from "lucide-react";
 import { BUKU_PANDUAN } from "../../lib/bukuPanduan";
 import { SUDUT, t } from "../../lib/theme";
 
@@ -5,10 +6,11 @@ const Nomor = ({ n }: { n: number }) => <span style={{ display: "inline-grid", p
 
 /** Buku Panduan seperti BUKU SEKOLAH (pemilik 29 Des): judul bab, penjelasan, POTONGAN gambar layar bernomor, lalu catatan kaki. Satu halaman digulir ke bawah.
  *  Ditolak: daftar buka-tutup, rel, slide bergerak, foto satu layar penuh. */
-export default function BukuPanduan() {
+export default function BukuPanduan({ onTunjukkan }: { onTunjukkan: () => void }) {
   let no = 0;
   return (
     <div style={{ padding: "0 20px" }}>
+      <button onClick={onTunjukkan} className="flex items-center justify-center" style={{ width: "100%", height: 50, gap: 9, margin: "0 0 24px", border: "none", borderRadius: SUDUT.tombol, background: t.primary, color: t.onPrimary, fontFamily: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer" }}><Lightbulb size={19} />Tunjukkan di layar</button>
       {BUKU_PANDUAN.map((bab, i) => (
         <section key={bab.judul} style={{ marginBottom: 34 }}>
           <h2 style={{ margin: "0 0 6px", fontSize: 19, fontWeight: 700, letterSpacing: "-.01em", lineHeight: 1.35 }}>{i + 1}. {bab.judul}</h2>

@@ -1,5 +1,8 @@
 import { rupiah, toTitleCase } from "./format";
 import { fetchTransactionsMonth, fetchMasukBulan } from "./canteenApi";
+import { fetchCatatanBulan, type Catatan } from "./catatan";
+import { JENIS_PANJANG, isiCatatan, ringkas } from "./bacaCatatan";
+import { bacaNamaCatatan } from "./siapa";
 import type { Transaction } from "../types";
 
 /* Isi berkas laporan bulanan (Excel dan PDF). Hanya MEMBACA. Layar Laporan sudah tidak ada (28 Des): angkanya di tab Kantin, rinciannya di berkas ini. */
@@ -11,7 +14,9 @@ const BLN_PENDEK = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt",
 /** Waktu WIB (UTC+7) dari ISO — tanggal "YYYY-MM-DD" dan jam "HH:MM". */
 const wib = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString();
 const wibTanggal = (iso: string) => wib(iso).slice(0, 10);
-const wibJam = (iso: string) => wib(iso).slice(11, 16);
+const wibDetik = (iso: string) => wib(iso).slice(11, 19);
+/** "2026-12-29 07:16:05", kosong kalau belum terjadi */
+const wibLengkap = (iso?: string | null) => (iso ? `${wibTanggal(iso)} ${wibDetik(iso)}` : "");
 const labelHari = (ymd: string) => {
   const [y, m, d] = ymd.split("-").map(Number);
   return `${HARI[new Date(y, m - 1, d).getDay()]}, ${d} ${BLN_PENDEK[m - 1]}`;
@@ -105,7 +110,7 @@ function unduhBlob(blob: Blob, nama: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-async function unduhExcel(txs: Transaction[], year: number, month: number, banding: Banding | null) {
+async function unduhExcel(txs: Transaction[], year: number, month: number, banding: Banding | null, log: Catatan[] | null) {
   const { default: writeExcelFile } = await import("write-excel-file/universal");
   const r = buildReport(txs);
   const judul = `${BULAN[month]} ${year}`;
@@ -206,7 +211,7 @@ async function unduhExcel(txs: Transaction[], year: number, month: number, bandi
       : st === "Belum Dibayar" ? { textColor: MERAH, backgroundColor: MERAH_BG, fontWeight: "bold" as const }
         : { textColor: REDUP, backgroundColor: "#E6E1D6" };
   const rincian = [
-    [kepala("Tanggal"), kepala("Jam", "center"), kepala("No. Pesanan"), kepala("Sumber"), kepala("Nama"), kepala("Tingkat"), kepala("Kelas"), kepala("Waktu Ambil"), kepala("Tanggal Layanan"), kepala("Status", "center"), kepala("Total", "right"), kepala("Isi Pesanan")],
+    [kepala("Tanggal"), kepala("Jam", "center"), kepala("No. Pesanan"), kepala("Sumber"), kepala("Nama"), kepala("Tingkat"), kepala("Kelas"), kepala("Waktu Ambil"), kepala("Tanggal Layanan"), kepala("Status", "center"), kepala("Dikemas"), kepala("Ditagih"), kepala("Lunas"), kepala("Dibatalkan"), kepala("No. WhatsApp"), kepala("Total", "right"), kepala("Isi Pesanan")],
     ...txs.map((tx, i) => {
       const st = statusOf(tx);
       const redup = st === "Dibatalkan" ? { textColor: REDUP, textDecoration: { strikethrough: true } } : {};
@@ -215,7 +220,7 @@ async function unduhExcel(txs: Transaction[], year: number, month: number, bandi
       const tinggi = Math.max(26, baris2 * 19 + 7);
       return [
         teks(wibTanggal(tx.createdAt), i, { ...atas, height: tinggi }),
-        teks(wibJam(tx.createdAt), i, { align: "center" as const, ...atas }),
+        teks(wibDetik(tx.createdAt), i, { align: "center" as const, ...atas }),
         teks(tx.orderNo ?? "", i, { ...atas }),
         teks(tx.source === "preorder" ? "Pre-order" : "Penjualan", i, { ...atas }),
         teks(tx.customer.nama ?? "", i, { fontWeight: "bold" as const, ...atas }),
@@ -224,10 +229,23 @@ async function unduhExcel(txs: Transaction[], year: number, month: number, bandi
         teks(tx.waktuAmbil ?? "", i, { ...atas }),
         teks(tx.serviceDate ?? "", i, { ...atas }),
         teks(st, i, { align: "center" as const, ...atas, ...warnaStatus(st) }),
+        ...[tx.packed ? tx.packedAt : null, tx.billedAt, tx.paid ? tx.paidAt : null, tx.cancelledAt].map((w) => teks(wibLengkap(w), i, { ...atas })),
+        teks(tx.customer.wa ?? "", i, { ...atas }),
         rp(tx.total, i, { ...atas, ...redup }),
         teks(tx.items.map((it) => `${itemLabel(it)} x${it.qty}`).join("\n"), i, { wrap: true, ...atas, ...redup }),
       ];
     }),
+  ];
+
+  /* ---------- Catatan: SEMUA kejadian sebulan sampai detiknya (pemilik 29 Des: cadangan untuk Mama; jangan dihapus) ---------- */
+  const catatan = [
+    [kepala("Tanggal"), kepala("Jam", "center"), kepala("Kejadian"), kepala("Nama / Barang"), kepala("Perubahan"), kepala("Oleh"), kepala("Kode HP")],
+    ...(log ? log.map((c, i) => {
+      const [jenis, tambahan] = ringkas(c), masuk = c.tabel === "login";
+      const ubah = isiCatatan(c).filter(([a]) => !/^(Ditagih|Dibatalkan|Tong Sampah|Jam lunas)$/.test(a)).map(([a, dulu, kini]) => `${a}: ${dulu ? `${dulu} → ` : ""}${kini}`).join("\n") || tambahan;
+      return [teks(wibTanggal(c.waktu), i), teks(wibDetik(c.waktu), i, { align: "center" as const }), teks(JENIS_PANJANG[jenis] ?? jenis, i, { fontWeight: "bold" as const }),
+        teks(masuk ? "" : (c.ket ?? "").replace(/Rp(\d+)/g, (_, n) => rupiah(Number(n))).replace(/ · preorder$/, " · Pre-order").replace(/ · penjualan$/, " · Penjualan"), i, { wrap: true }), teks(ubah, i, { wrap: true, height: Math.max(26, ubah.split("\n").length * 19 + 7) }), teks(bacaNamaCatatan(c.siapa) || (c.tabel === "transaksi" && c.aksi === "tambah" ? "Pemesan" : ""), i), teks(c.hp ?? "", i)];
+    }) : [[teks("Catatan gagal dimuat. Unduh ulang saat internet lancar.", 0, { columnSpan: 7, textColor: MERAH, fontWeight: "bold" as const }), null, null, null, null, null, null]]),
   ];
 
   const blob = await writeExcelFile([
@@ -235,15 +253,16 @@ async function unduhExcel(txs: Transaction[], year: number, month: number, bandi
     { data: belumDibayar, sheet: "Belum Dibayar", columns: [{ width: 28 }, { width: 10 }, { width: 18 }, { width: 11 }, { width: 24 }, { width: 34 }], stickyRowsCount: 1, showGridLines: false },
     { data: perHari, sheet: "Per Hari", columns: [{ width: 20 }, { width: 14 }, { width: 22 }, { width: 22 }], stickyRowsCount: 1, showGridLines: false },
     { data: perMenu, sheet: "Per Menu", columns: [{ width: 7 }, { width: 44 }, { width: 12 }, { width: 22 }], stickyRowsCount: 1, showGridLines: false },
-    { data: rincian, sheet: "Rincian Transaksi", columns: [{ width: 13 }, { width: 8 }, { width: 13 }, { width: 13 }, { width: 28 }, { width: 11 }, { width: 9 }, { width: 18 }, { width: 16 }, { width: 17 }, { width: 18 }, { width: 56 }], stickyRowsCount: 1, showGridLines: false },
+    { data: catatan, sheet: "Catatan", columns: [{ width: 13 }, { width: 11 }, { width: 24 }, { width: 44 }, { width: 60 }, { width: 14 }, { width: 14 }], stickyRowsCount: 1, showGridLines: false },
+    { data: rincian, sheet: "Rincian Transaksi", columns: [{ width: 13 }, { width: 11 }, { width: 13 }, { width: 13 }, { width: 28 }, { width: 11 }, { width: 9 }, { width: 18 }, { width: 16 }, { width: 17 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 18 }, { width: 18 }, { width: 56 }], stickyRowsCount: 1, showGridLines: false },
   ], { fontFamily: "Arial", fontSize: 13 }).toBlob();
   unduhBlob(blob, `Laporan Gan En ${BULAN[month]} ${year}.xlsx`);
 }
 
 /** Unduh Excel lengkap satu bulan langsung. month = 0–11. */
 export async function unduhExcelBulan(year: number, month: number) {
-  const { txs, banding } = await bahan(year, month);
-  await unduhExcel(txs, year, month, banding);
+  const [{ txs, banding }, log] = await Promise.all([bahan(year, month), fetchCatatanBulan(year, month).catch(() => null)]);
+  await unduhExcel(txs, year, month, banding, log);
 }
 
 /** Data terbaru satu bulan + pembandingnya. Bulan berjalan (belum selesai) = data sampai saat ini. */
