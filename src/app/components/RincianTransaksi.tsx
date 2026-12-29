@@ -2,11 +2,9 @@ import { ShoppingCart, Utensils } from "lucide-react";
 import { t } from "../../lib/theme";
 import { rupiah, tglBulan, toTitleCase } from "../../lib/format";
 import type { Transaction } from "../../types";
-import { Lembar } from "./LembarKantin";
+import { GERIGI, Lembar, PUTUS as putus } from "./LembarKantin";
 
 const jam = (iso?: string | null) => { if (!iso) return ""; const d = new Date(iso); return `${tglBulan(iso)} ${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}`; };
-const GERIGI = "conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%";
-const putus: React.CSSProperties = { borderTop: `1.5px dashed ${t.borderStrong}`, margin: "14px 0" };
 
 /** Popup satu transaksi = STRUK (pilihan pemilik 28 Des, gabungan empat contoh): nama, keterangan, kode di atas; isi; total + cap; lalu Masuk, Ditagih, Lunas.
  * Tanpa garis kemajuan (ditolak). Tombol aksinya dikirim lewat children, di LUAR kertas. */

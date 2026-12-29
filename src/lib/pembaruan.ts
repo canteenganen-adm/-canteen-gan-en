@@ -5,6 +5,12 @@
 export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
+  { tgl: "2026-12-29", butir: [
+    "Penjualan: harga tidak lagi ditulis di petak makanan. Harganya muncul di lembar Pesanan.",
+    "Transaksi: kalau teks tagihan terlalu panjang, salin dulu, lalu tempel di WA.",
+    "Menu: di Preview PO, panci dan tanggal sekarang di tengah.",
+    "Kantin: Rincian sekarang satu kertas laporan. Tinggal digulir.",
+  ] },
   { tgl: "2026-12-28", butir: [
     "Semua layar: Kamis 31 Desember sore, semua HP kasir diminta masuk lagi. Cukup sekali.",
     "Semua layar: mulai 1 Januari, tiap tombol dijelaskan satu per satu saat tab dibuka pertama kali. Bisa diulang di Kantin, ikon orang, Petunjuk.",
@@ -19,7 +25,6 @@ export const PEMBARUAN: Pembaruan[] = [
     "Menu: yang belum punya kelompok ada di Perlu diatur, di samping Semua.",
     "Menu: tombol Simpan hanya muncul kalau ada yang perlu disimpan.",
     "Kantin: uang masuk sebulan ada di kartu atas. Usap untuk bulan lain, ketuk untuk Rincian.",
-    "Kantin: di Rincian terlihat siapa yang belum bayar, siapa yang sudah, dan menu terlaris, tanpa unduh.",
     "Kantin: Catatan menulis siapa yang pesan, bayar, atau batal. Ketuk satu baris untuk jam dan HP-nya.",
     "Kantin: tameng merah artinya ada yang perlu dicek. Hijau artinya aman.",
     "Kantin: Panduan, Printer, dan nomor WA ada di ikon orang di kanan atas.",

@@ -824,7 +824,7 @@ export default function Pengaturan({
       </div>
 
       {lembar === "bulan" && <PilihBulan ym={ym} kini={kini} awal={AWAL_DATA} onPilih={setYm} onClose={() => setLembar(null)} />}
-      {lembar === "rincian" && <RincianBulan ym={ym} kini={kini} awal={AWAL_DATA} data={dataIni} lalu={bulanData[kunciBln(lalu)] ?? null} onYm={setYm} onClose={() => setLembar(null)} />}
+      {lembar === "rincian" && <RincianBulan ym={ym} kini={kini} awal={AWAL_DATA} data={dataIni} onYm={setYm} onClose={() => setLembar(null)} />}
       {(lembar === "catatan" || lembar === "baru") && <SemuaCatatan awal={lembar === "baru" ? "pembaruan" : "semua"} onClose={() => setLembar(null)} />}
       {lembar === "akun" && (
         <Lembar judul="Akun" onClose={() => setLembar(null)}>

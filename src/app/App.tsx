@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
-import { ClipboardList, ShoppingBag, CreditCard, BookOpen, AlertTriangle, Store, WifiOff, Clock, Check } from "lucide-react";
+import { ClipboardList, ShoppingBag, BookOpen, AlertTriangle, Store, WifiOff, Clock, Check } from "lucide-react";
 import { t, NAV_HEIGHT } from "../lib/theme";
 import { nowLabel, orderNo, serviceDateLabel, autoClosedNow, reopenActiveNow, todayISO } from "../lib/format";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -23,6 +23,7 @@ import MasterMenu, { type MenuView } from "./screens/MasterMenu";
 import Penjualan from "./screens/Penjualan";
 import Tagihan from "./screens/Tagihan";
 import PreOrderAdmin from "./screens/PreOrderAdmin";
+import { IkonStruk } from "./components/IkonStruk";
 import PreOrderParentLama, { type PreOrderReceipt } from "./screens/PreOrderParent";
 import PreOrderParentBaru from "./screens/PreOrderParentBaru";
 /** Halaman pesan orang tua: bawaan = desain LAMA (permintaan Mama 9 Nov) + laman masuk panda; desain baru dikembangkan lewat VITE_PO_BARU=1 (tidak dibuka untuk umum). */
@@ -919,7 +920,7 @@ function MainShell({ store }: { store: CanteenStore }) {
   const tabs: { id: Tab; label: string; Icon: typeof ClipboardList; badge?: number }[] = [
     { id: "preorder", label: "Pre-order", Icon: ClipboardList },
     { id: "penjualan", label: "Penjualan", Icon: ShoppingBag },
-    { id: "tagihan", label: "Transaksi", Icon: CreditCard, badge: unpaidCount },
+    { id: "tagihan", label: "Transaksi", Icon: IkonStruk, badge: unpaidCount },
     { id: "menu", label: "Menu", Icon: BookOpen },
     { id: "kantin", label: "Kantin", Icon: Store },
   ];

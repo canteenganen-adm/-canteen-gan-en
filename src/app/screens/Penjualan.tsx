@@ -1,10 +1,11 @@
 import { TombolTutup } from "../components/KepalaSub";
 import { useMemo, useState, useEffect, useRef } from "react";
 import {
-  Search, X, Plus, Minus, Check, Receipt,
-  Layers, Wallet, Trash2, Undo2, Calendar, ChevronDown,
+  Search, X, Plus, Minus, Check,
+  Wallet, Trash2, Undo2, Calendar, ChevronDown,
 } from "lucide-react";
 import { Lembar } from "../components/LembarKantin";
+import { IkonStruk } from "../components/IkonStruk";
 import RailKategori from "../components/RailKategori";
 import { t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { rupiah, uid, nowLabel, todayISO, serviceDateLabel, toTitleCase } from "../../lib/format";
@@ -268,28 +269,17 @@ export default function Penjualan({
     commit(false, { ...form, kelas: kelasNeeded ? form.kelas : "" });
   };
 
-  // Petak 3 kolom, tinggi tetap, TANPA border; harga singkat "12K" / "5K–15K".
-  const hargaK = (n: number) => (n % 1000 === 0 ? `${n / 1000}K` : rupiah(n));
-  const hargaSingkat = (m: MenuItem) => {
-    const ps = (m.variants.length > 0 ? m.variants.map((v) => v.price) : [m.price]).filter((x): x is number => typeof x === "number");
-    if (ps.length === 0) return m.variants.length > 0 ? `${m.variants.length} varian` : "—";
-    const lo = Math.min(...ps), hi = Math.max(...ps);
-    return lo === hi ? hargaK(lo) : `${hargaK(lo)}–${hargaK(hi)}`;
-  };
+  // Petak 3 kolom TANPA harga (pemilik 29 Des: harga baru muncul saat pilih ukuran dan di lembar Pesanan).
   const menuCard = (m: MenuItem) => {
     const inCart = qtyOf(m.id);
     return (
       <button key={m.id} data-sorot="jajan" onClick={() => tapMenu(m)}
-        className="flex flex-col justify-between"
-        style={{ position: "relative", minWidth: 0, width: "100%", minHeight: 62, gap: 4, boxSizing: "border-box", textAlign: "left", cursor: "pointer", background: inCart ? t.primaryLight : t.surface, border: "none", borderRadius: 14, padding: "10px 12px", fontFamily: "inherit", color: t.text }}>
+        className="flex flex-col justify-center"
+        style={{ position: "relative", minWidth: 0, width: "100%", minHeight: 62, boxSizing: "border-box", textAlign: "left", cursor: "pointer", background: inCart ? t.primaryLight : t.surface, border: "none", borderRadius: 14, padding: "10px 12px", fontFamily: "inherit", color: t.text }}>
         {inCart > 0 && (
           <span style={{ position: "absolute", top: -6, right: -4, minWidth: 22, height: 22, padding: "0 6px", borderRadius: 999, background: t.text, color: t.surface, fontSize: 13, fontWeight: 700, display: "grid", placeItems: "center" }}>{inCart}</span>
         )}
-        <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "break-word" }}>{toTitleCase(m.name)}</div>
-        <div className="flex items-center gap-1">
-          {m.variants.length > 0 && <Layers size={12} color={t.text2} style={{ flex: "none" }} />}
-          <span style={{ fontSize: 13, fontWeight: 500, color: t.text2, whiteSpace: "nowrap" }}>{hargaSingkat(m)}</span>
-        </div>
+        <div style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "break-word" }}>{toTitleCase(m.name)}</div>
       </button>
     );
   };
@@ -425,7 +415,7 @@ export default function Penjualan({
             <div className="flex" style={{ gap: 10 }}>
               <button onClick={() => { setForm({ nama: "", tingkat: "", kelas: "", wa: "" }); setTried(false); setSaranTertutup(false); setBilling("baru"); }} className="flex items-center justify-center"
                 style={{ flex: 1, height: 50, gap: 8, borderRadius: 16, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                <Receipt size={20} strokeWidth={1.8} /> Tagihan
+                <IkonStruk size={20} strokeWidth={2} /> Tagihan
               </button>
               <button onClick={() => commit(true)} className="flex items-center justify-center"
                 style={{ flex: 1.35, height: 50, gap: 8, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
@@ -539,7 +529,7 @@ export default function Penjualan({
           <div className="flex items-center gap-3" style={{ maxWidth: 420, width: "100%", ...BAR_BAWAH, padding: "8px 8px 8px 20px" }}>
             {!cartUndo && snack && (
               <span style={{ width: 24, height: 24, borderRadius: "50%", background: snack.ok ? t.success : t.text2, display: "grid", placeItems: "center", flex: "none", color: "#fff" }}>
-                {snack.ok ? <Check size={15} /> : <Receipt size={14} />}
+                {snack.ok ? <Check size={15} /> : <IkonStruk size={14} />}
               </span>
             )}
             <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 600, overflowWrap: "anywhere" }}>

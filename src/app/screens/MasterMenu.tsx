@@ -541,11 +541,11 @@ export default function MasterMenu({
                       <div style={{ background: t.bg, margin: "0 6px", padding: "20px 18px 22px",
                         fontFamily: STRUK_MONO, fontSize: 13, fontWeight: 500, lineHeight: 1.7, color: t.text,
                         boxShadow: "0 3px 14px rgba(47,42,36,.12)", clipPath: zigzag }}>
-                        {/* Kop: ikon garpu-sendok dalam bulatan krem (KETUK = segarkan pratinjau; pilihan pemilik 2 Nov, opsi D) + tanggal.
+                        {/* Kop: ikon garpu-sendok dalam bulatan krem (KETUK = segarkan pratinjau; pilihan pemilik 2 Nov, opsi D) + tanggal di bawahnya, keduanya di TENGAH (pemilik 29 Des: kanan kiri harus seimbang).
                             Tanpa tulisan "Menu PO" / "Muat ulang" / "Segarkan" (terlalu banyak huruf M). */}
-                        <div className="flex items-center" style={{ gap: 2, padding: "0 10px" }}>
+                        <div className="flex flex-col items-center" style={{ gap: 4 }}>
                           <button onClick={doRefresh} aria-label={segarOk ? "Sudah diperbarui" : "Segarkan pratinjau menu"}
-                            style={{ width: 44, height: 44, flex: "none", border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center start", padding: 0 }}>
+                            style={{ width: 44, height: 44, flex: "none", border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 }}>
                             <Panci keadaan={refreshing ? "masak" : segarOk ? "matang" : "diam"} />
                           </button>
                           <div style={{ fontSize: 14.5, fontWeight: 800 }}>{serviceDateLabel(tanggal)}</div>
@@ -779,19 +779,20 @@ export default function MasterMenu({
   );
 }
 
-/** Panci pratinjau (ketuk = segarkan). diam = tertutup; masak = tutup makin terbuka, uap naik; matang = terbuka, uap dan isi hijau (sudah diperbarui). */
+/** Panci pratinjau (ketuk = segarkan). diam = tertutup; masak = tutup MELETUP naik-turun, uap naik; matang = letupan terakhir lalu tertutup lagi, uap dan isi hijau (sudah diperbarui). */
 function Panci({ keadaan }: { keadaan: "diam" | "masak" | "matang" }) {
   const gerak = keadaan !== "diam";
   return (
     <svg width={30} height={35} viewBox="0 0 24 28" fill="none" stroke={t.text2} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ overflow: "visible" }}>
-      <style>{`@keyframes ganen-tutup-panci{0%{transform:rotate(0)}18%{transform:rotate(-8deg)}32%{transform:rotate(-3deg)}50%{transform:rotate(-16deg)}66%{transform:rotate(-9deg)}100%{transform:rotate(-24deg)}}
+      <style>{`@keyframes ganen-tutup-panci{0%,45%,100%{transform:none}20%{transform:translateY(-4.5px) rotate(-9deg)}70%{transform:translateY(-3.5px) rotate(9deg)}}
+@keyframes ganen-tutup-letup{0%,60%,100%{transform:none}28%{transform:translateY(-7px) rotate(6deg)}78%{transform:translateY(-1.5px)}}
 @keyframes ganen-uap-naik{0%{transform:translateY(3px);opacity:0}40%{opacity:1}100%{transform:translateY(-3px);opacity:0}}`}</style>
       <path d="M4 18v6a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6Z" fill={keadaan === "matang" ? t.successBg : t.primaryLight} style={{ transition: "fill .3s" }} />
       <path d="M2 18h20" />
-      <g style={{ transformOrigin: "4px 18px", transform: `rotate(${keadaan === "matang" ? -24 : 0}deg)`, transition: keadaan === "masak" ? undefined : "transform .35s ease", animation: keadaan === "masak" ? "ganen-tutup-panci 1.4s ease-in-out forwards" : undefined }}>
+      <g style={{ transformOrigin: "12px 18px", animation: keadaan === "masak" ? "ganen-tutup-panci .55s ease-in-out infinite" : keadaan === "matang" ? "ganen-tutup-letup .6s ease-out" : undefined }}>
         <path d="M5 17.5c0-3.4 3-5.5 7-5.5s7 2.1 7 5.5Z" fill={keadaan === "matang" ? t.successBg : t.primaryLight} style={{ transition: "fill .3s" }} /><path d="M12 12v-1.4" />
       </g>
-      <g style={{ transform: `translateX(${gerak ? 4 : 0}px)`, transition: "transform .3s ease" }}>
+      <g style={{ transform: `translateY(${gerak ? -4 : 0}px)`, transition: "transform .3s ease" }}>
         {[8, 12, 16].map((x, i) => (
           <path key={x} d={`M${x} 6.5c-1-1 1-2 0-3.5`} stroke={keadaan === "matang" ? t.success : t.chart[2]}
             style={{ animation: gerak ? `ganen-uap-naik .8s ease-out ${i * 0.16}s infinite` : undefined }} />
