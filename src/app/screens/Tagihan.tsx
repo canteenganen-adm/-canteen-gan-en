@@ -6,7 +6,7 @@ import { salinTeks, BATAS_LINK_WA } from "../../lib/salin";
 import KotakPesan from "../components/KotakPesan";
 import { KapsulAnak, KartuTagihan } from "../components/KartuTagihan";
 import { IkonKeranjang } from "../components/IkonKeranjang";
-import { SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { TINGGI_CARI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
 import RailGeser from "../components/RailGeser";
@@ -729,19 +729,19 @@ export default function Tagihan({
                 <style>{`@keyframes ganen-pop{from{opacity:0;transform:translateY(-8px) scale(.94)}to{opacity:1;transform:none}}`}</style>
                 <div onClick={() => setFilterSheet(false)} style={{ position: "fixed", inset: 0, zIndex: 44, background: "rgba(47,42,36,.18)" }} />
                 {/* Filter ringkas & mengalir: muncul tepat di bawah tombol, langsung berlaku (tanpa tombol Terapkan), ketuk di luar = tutup */}
-                <div role="dialog" aria-label="Filter dan urutan" style={{ position: "absolute", top: 52, right: 0, zIndex: 45, width: "min(340px, calc(100vw - 40px))", maxHeight: "70vh", overflowY: "auto", overscrollBehavior: "contain", background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: SUDUT.kartu, boxShadow: "0 14px 34px rgba(60,48,20,.22)", padding: "6px 14px", transformOrigin: "top right", animation: "ganen-pop .16s ease-out" }}>
+                <div role="dialog" aria-label="Filter dan urutan" style={{ position: "absolute", top: 52, right: 0, zIndex: 45, width: "min(340px, calc(100vw - 40px))", maxHeight: "70vh", overflowY: "auto", overscrollBehavior: "contain", background: t.surface, border: "none", borderRadius: SUDUT.lembar, boxShadow: "0 14px 34px rgba(60,48,20,.18)", padding: "8px 18px", transformOrigin: "top right", animation: "ganen-pop .16s ease-out" }}>
                   {/* Tiga baris CHIP (bukan daftar panjang): langsung berlaku, ketuk di luar = tutup */}
                   {([
                     ["Sumber", ([["semua", "Semua"], ["preorder", "Pre-order"], ["penjualan", "Penjualan"]] as const).map(([v, l]) => ({ key: v, label: l, on: sourceFilter === v, pilih: () => setSourceFilter(v) }))],
                     ["Urutan", ([["az", "A–Z"], ["newest", "Terbaru"]] as const).map(([v, l]) => ({ key: v, label: l, on: sortMode === v, pilih: () => setSortMode(v) }))],
                     ["Tanggal", ([["semua", "Semua"], ["hari", "Hari ini"], ["tanggal", "Rentang…"]] as const).map(([v, l]) => ({ key: v, label: l, on: dateFilter === v, pilih: () => setDateFilter(v) }))],
                   ] as const).map(([judul, baris], gi) => (
-                    <div key={judul} style={{ borderTop: gi ? `1px solid ${t.divider}` : "none", padding: "10px 0" }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: t.text2, marginBottom: 8 }}>{judul}</div>
+                    <div key={judul} style={{ padding: "8px 0" }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 600, color: t.text2, marginBottom: 6 }}>{judul}</div>
                       <div className="flex" style={{ gap: 6, flexWrap: "wrap" }}>
                         {baris.map((o) => (
                           <button key={o.key} onClick={o.pilih} role="menuitemradio" aria-checked={o.on}
-                            style={{ minHeight: 44, padding: "0 13px", borderRadius: 999, border: `1.5px solid ${o.on ? t.primaryLine : t.border}`, background: o.on ? t.primaryLight : "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text, fontSize: 14.5, fontWeight: o.on ? 800 : 600 }}>
+                            style={{ minHeight: 44, padding: "0 14px", borderRadius: SUDUT.tombol, border: "none", background: o.on ? t.primary : t.divider, cursor: "pointer", fontFamily: "inherit", color: t.text, fontSize: 14.5, fontWeight: o.on ? 700 : 500 }}>
                             {o.label}
                           </button>
                         ))}
@@ -762,9 +762,9 @@ export default function Tagihan({
                     </div>
                   ))}
                   {tab === "unpaid" && (
-                    <div style={{ borderTop: `1px solid ${t.divider}`, padding: "10px 0" }}>
+                    <div style={{ padding: "8px 0" }}>
                       <button onClick={() => setOnlyUnbilled((v) => !v)} role="menuitemcheckbox" aria-checked={onlyUnbilled}
-                        style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, border: `1.5px solid ${onlyUnbilled ? t.primaryLine : t.border}`, background: onlyUnbilled ? t.primaryLight : "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text, fontSize: 15, fontWeight: onlyUnbilled ? 800 : 600 }}>
+                        style={{ minHeight: 44, padding: "0 16px", borderRadius: SUDUT.tombol, border: "none", background: onlyUnbilled ? t.primary : t.divider, cursor: "pointer", fontFamily: "inherit", color: t.text, fontSize: 14.5, fontWeight: onlyUnbilled ? 700 : 500 }}>
                         Belum ditagih saja
                       </button>
                     </div>
@@ -793,7 +793,7 @@ export default function Tagihan({
         <div style={{ margin: "0 10px", background: t.surface, borderRadius: `${ixTab === 0 ? 0 : 22}px ${ixTab === 2 ? 0 : 22}px 22px 22px`, minHeight: "62vh", paddingBottom: 24 }}>
         <div style={{ padding: "16px 20px 0" }}>
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2" style={{ flex: 1, minWidth: 0, background: t.bg, borderRadius: 12, padding: "0 12px", height: 44 }}>
+            <div className="flex items-center gap-2" style={{ flex: 1, minWidth: 0, background: t.bg, borderRadius: 12, padding: "0 12px", height: TINGGI_CARI }}>
               <Search size={18} color={t.text2} style={{ flex: "none" }} />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama…"
                 style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
@@ -962,7 +962,7 @@ export default function Tagihan({
         const dd = new Date(opDate(x) + "T00:00:00");
         const tglPendek = isNaN(dd.getTime()) ? "" : `${HARI3[dd.getDay()]}, ${dd.getDate()} ${BLN3[dd.getMonth()]}`;
         const tutup = () => setDetailTx(null);
-        const tab44: React.CSSProperties = { flex: 1, minHeight: 44, border: "none", padding: 0, background: "transparent", color: t.text, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", position: "relative" };
+        const tab44: React.CSSProperties = { flex: 1, minHeight: 46, border: "none", borderRadius: SUDUT.tombol, padding: 0, background: t.divider, color: t.text, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", position: "relative" };
         return (
           <RincianTransaksi x={x} tanggal={tglPendek} onClose={tutup}>
               {batal || x.paid ? null : (
@@ -1006,7 +1006,7 @@ export default function Tagihan({
       {trashConfirmTx && (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setTrashConfirmTx(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em", marginBottom: 6 }}>Pindahkan ke Tong Sampah?</div>
             <div style={{ fontSize: 14.5, color: t.text2, lineHeight: 1.6 }}>
               Pesanan <b style={{ color: t.text }}>{trashConfirmTx.customer.nama}</b> akan disembunyikan dari semua halaman. Bisa dipulihkan di Kantin → Sampah dalam 30 hari.
@@ -1035,7 +1035,7 @@ export default function Tagihan({
           <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
             <style>{`@keyframes ganen-wa-naik{from{transform:translateY(100%)}to{transform:none}}`}</style>
             <div onClick={() => setWaDraft(null)} style={{ position: "absolute", inset: 0, background: "rgba(42,40,32,.45)" }} />
-            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", height: "94%", maxHeight: 780, boxSizing: "border-box", padding: "10px 14px calc(14px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 12, animation: "ganen-wa-naik .3s cubic-bezier(.22,.8,.3,1)" }}>
+            <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", height: "94%", maxHeight: 780, boxSizing: "border-box", padding: "10px 14px calc(14px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 12, animation: "ganen-wa-naik .3s cubic-bezier(.22,.8,.3,1)" }}>
               <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 999, background: t.border, margin: "0 auto" }} />
               <button onClick={() => setWaDraft(null)} aria-label="Tutup" style={{ position: "absolute", top: 10, right: 16, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={22} /></button>
 

@@ -48,13 +48,15 @@ const ukur = (l: Langkah) => cariBarang(l)?.k ?? null;
 const sama = (a: Kotak, b: Kotak) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h) < 1;
 type Tampil = { tempat: Tempat; i: number; k: Kotak };
 
-export default function PetunjukSorot({ tab }: { tab: string }) {
+export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id: string) => void }) {
   const [v, setV] = useState<Tampil | null>(null);
   const [putar, setPutar] = useState(0);
   const mulai = useRef<{ id: string; i: number }>({ id: "", i: 0 });
   const cek = useRef<(langsung?: boolean) => void>(() => {});
-  useEffect(() => { const f = () => { mulai.current = { id: "", i: 0 }; setPutar((n) => n + 1); }; window.addEventListener(ULANG, f); return () => window.removeEventListener(ULANG, f); }, []);
-  const selesai = (id: string) => { simulasi(null); const a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); };
+  useEffect(() => { const f = () => { mulai.current = { id: "", i: 0 }; setPutar((n) => n + 1); onTab(TEMPAT[0].id); }; window.addEventListener(ULANG, f); return () => window.removeEventListener(ULANG, f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Tab berikutnya yang belum dijelaskan: petunjuk berjalan SENDIRI dari tab ke tab (pemilik 29 Des: "jangan harus kubuka dulu baru tahu ada panduan"). */
+  const berikut = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada ? undefined : TEMPAT.slice(n + 1).find((x) => !x.ada && sorotMenunggu(x.id)); };
+  const selesai = (id: string, terus = true) => { simulasi(null); const lagi = terus ? berikut(id) : undefined, a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); if (lagi) onTab(lagi.id); };
 
   /* Tampil sesudah barangnya diam di dua pengukuran berturut-turut; ikut bergerak bila isi layar berubah. */
   useEffect(() => {
@@ -86,7 +88,7 @@ export default function PetunjukSorot({ tab }: { tab: string }) {
   }, [usap]);
 
   if (!v) return null;
-  const { tempat, i, k } = v, l = tempat.langkah[i], akhir = i === tempat.langkah.length - 1;
+  const { tempat, i, k } = v, l = tempat.langkah[i], akhir = i === tempat.langkah.length - 1, lagi = akhir ? berikut(tempat.id) : undefined;
   const lanjut = () => {
     if (l.ketuk) {
       if (!simJalan) simulasi(tempat);
@@ -115,13 +117,13 @@ export default function PetunjukSorot({ tab }: { tab: string }) {
       <div style={{ position: "absolute", left: kiri, width: lebar, boxSizing: "border-box", ...(bawah ? { top: k.y + k.h + 17 } : { bottom: window.innerHeight - k.y + 17 }), background: t.surface, borderRadius: 14, padding: "12px 8px 6px 16px", pointerEvents: "auto" }}>
         <div aria-live="polite" style={{ fontSize: 15.5, fontWeight: 500, lineHeight: 1.42, color: t.text, paddingRight: 8 }}><b style={{ fontWeight: 700 }}>{l.nama}:</b> {l.teks}{l.sim && <span style={{ display: "block", fontSize: 13.5, color: t.text2 }}>Hanya contoh, tidak dicatat.</span>}</div>
         <div className="flex items-center justify-between">
-          {akhir ? <span /> : <button onClick={(e) => { e.stopPropagation(); selesai(tempat.id); }} style={{ height: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2, cursor: "pointer" }}>Lewati</button>}
+          {akhir ? <span /> : <button onClick={(e) => { e.stopPropagation(); selesai(tempat.id, false); }} style={{ height: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2, cursor: "pointer" }}>Lewati</button>}
           <span className="flex">
           {i > 0 && <button aria-label="Kembali" onClick={(e) => { e.stopPropagation(); kembali(); }} style={{ width: 44, height: 44, border: "none", background: "transparent", padding: 0, cursor: "pointer", display: "grid", placeItems: "center" }}>
             <span style={{ width: 34, height: 34, borderRadius: 10, background: t.divider, color: t.text, display: "grid", placeItems: "center" }}><ChevronLeft size={20} strokeWidth={2.4} /></span>
           </button>}
-          <button aria-label={akhir ? "Selesai" : "Lanjut"} onClick={(e) => { e.stopPropagation(); lanjut(); }} style={{ width: 44, height: 44, border: "none", background: "transparent", padding: 0, cursor: "pointer", display: "grid", placeItems: "center" }}>
-            <span style={{ width: 34, height: 34, borderRadius: 10, background: t.primary, color: t.onPrimary, display: "grid", placeItems: "center" }}>{akhir ? <Check size={18} strokeWidth={2.6} /> : <ChevronRight size={20} strokeWidth={2.4} />}</span>
+          <button aria-label={akhir ? "Selesai" : "Lanjut"} onClick={(e) => { e.stopPropagation(); lanjut(); }} style={{ minWidth: 44, height: 44, border: "none", background: "transparent", padding: lagi ? "0 5px" : 0, cursor: "pointer", display: "grid", placeItems: "center", fontFamily: "inherit", fontSize: 14, fontWeight: 700 }}>
+            <span className="flex items-center justify-center" style={{ minWidth: 34, height: 34, boxSizing: "border-box", padding: lagi ? "0 6px 0 12px" : 0, borderRadius: 10, background: t.primary, color: t.onPrimary }}>{lagi?.judul}{akhir && !lagi ? <Check size={18} strokeWidth={2.6} /> : <ChevronRight size={20} strokeWidth={2.4} />}</span>
           </button>
           </span>
         </div>

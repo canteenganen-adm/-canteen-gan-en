@@ -761,7 +761,7 @@ function Sheet({ title, children, onClose }: { title: React.ReactNode; children:
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end", pointerEvents: ready ? "auto" : "none" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-      <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+      <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
         {title && <div style={{ position: "sticky", top: 0, background: t.surface, zIndex: 1, padding: "16px 20px 6px" }} className="flex items-center justify-between">
           <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>{title}</div>
           <TombolTutup onClick={onClose} />

@@ -46,13 +46,16 @@ export const t = {
   labelAmber: "#8a5c00", // judul kecil bagian di kertas Tagihan (Pengaturan)
 } as const;
 
-/** SATU sudut untuk semua popup layar kasir (pemilik 29 Des: "ada yang terlalu kotak, ada yang terlalu bulat", lalu "jangan terlalu rounded, seperti petunjuk geser kiri/kanan"): lembar/kotak popup, kartu dan menu kecil di dalamnya, lalu tombol dan kolom isian. Popup baru WAJIB memakai ini. */
-export const SUDUT = { lembar: 18, kartu: 14, tombol: 12 } as const;
+/** SATU sudut untuk semua popup layar kasir (pemilik 29 Des: "ada yang terlalu kotak, ada yang terlalu bulat", 18/14/12 ditolak "kurang round"; bar bawah tetap 14): lembar/kotak popup, kartu dan menu kecil di dalamnya, lalu tombol dan kolom isian. Popup baru WAJIB memakai ini. */
+export const SUDUT = { lembar: 24, kartu: 18, tombol: 14 } as const;
 
-/** Pil "Hari ini" / "Kembali" di samping tanggal (Pre-order, Penjualan, Menu): tipis, pas di tulisannya (pemilik 29 Des); tombol pembungkusnya tetap 44px. */
-export const PIL_KEMBALI = { display: "block", padding: "3px 10px", borderRadius: 10, background: t.primaryLight, color: t.text, fontSize: 14, fontWeight: 700, lineHeight: 1.35, whiteSpace: "nowrap" } as const;
+/** Pil "Hari ini" / "Kembali" di samping tanggal (Pre-order, Penjualan, Menu): tinggi 32, setara tanggal di sebelahnya (pemilik 29 Des: tidak tipis, tidak tebal); tombol pembungkusnya tetap 44px. */
+export const PIL_KEMBALI = { display: "block", padding: "0 12px", borderRadius: 10, background: t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: "32px", whiteSpace: "nowrap" } as const;
 
 /** SATU bentuk untuk semua bar dan toast yang melayang di bawah layar kasir (pemilik 29 Des: SAMA dengan petunjuk "Geser kiri: Tagih atau Lunas": kuning lembut, sudut 14, tombol di dalamnya 10; kapsul bulat dan toast gelap ditolak). */
+/** Kolom cari di semua layar kasir: tinggi 40 (pemilik 29 Des: 44 kegedean). Huruf tetap 16 supaya iPhone tidak memperbesar layar sendiri. */
+export const TINGGI_CARI = 40;
+
 export const BAR_BAWAH = { background: t.primaryLight, color: t.text, borderRadius: 14, boxShadow: "0 4px 14px rgba(60,48,20,.12)" } as const;
 
 /** Tinggi bottom nav (4 tab) — dipakai layar untuk menyisakan ruang bagi

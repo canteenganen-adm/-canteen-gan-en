@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
-import { CalendarCheck, BookOpen, AlertTriangle, ChefHat, WifiOff, Clock, Check, RefreshCw } from "lucide-react";
+import { ClipboardList, AlertTriangle, ChefHat, WifiOff, Clock, Check, RefreshCw } from "lucide-react";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../lib/theme";
 import { nowLabel, orderNo, serviceDateLabel, autoClosedNow, reopenActiveNow, todayISO } from "../lib/format";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -24,6 +24,7 @@ import Penjualan from "./screens/Penjualan";
 import Tagihan from "./screens/Tagihan";
 import PreOrderAdmin from "./screens/PreOrderAdmin";
 import { IkonKeranjang } from "./components/IkonKeranjang";
+import { IkonTudungSaji } from "./components/IkonTudungSaji";
 import { IkonRp } from "./components/IkonRp";
 import PreOrderParentLama, { type PreOrderReceipt } from "./screens/PreOrderParent";
 import PreOrderParentBaru from "./screens/PreOrderParentBaru";
@@ -788,6 +789,9 @@ function useCanteenStore() {
   };
 }
 
+/** Tanggal yang menunya belum pernah disimpan: menu tetap saja yang bisa dipesan (pemilik 29 Des: "sudah ditandai, harusnya sudah masuk setiap hari"). */
+const menuTetapHarian = (menus: MenuItem[], tetap: string[]) => { const s = new Set(tetap); return menus.filter((m) => s.has(m.id)).map((m) => ({ ...m, channels: { ...m.channels, preorder: true } })); };
+
 /* ---------------- Rute "/pesan" — link orang tua, berdiri sendiri ---------------- */
 
 function ParentRoute({ store }: { store: CanteenStore }) {
@@ -808,10 +812,10 @@ function ParentRoute({ store }: { store: CanteenStore }) {
 
   /* Menu yang dilihat ortu = SNAPSHOT menu_harian untuk Tanggal Layanan
    * (yang disimpan lewat tombol Simpan) — bukan lagi toggle live. Belum
-   * disimpan = kosong (PO Admin menampilkan banner peringatan). Fallback
+   * pernah disimpan = MENU TETAP berlaku otomatis (pemilik 29 Des). Fallback
    * ke master hanya jika migration_9 belum dijalankan. */
   const parentMenus = store.menuHarianReady
-    ? (store.menuHarian[store.serviceDate] ?? [])
+    ? (store.menuHarian[store.serviceDate] ?? menuTetapHarian(store.menus, store.menuTetap))
     : store.menus;
 
   return (
@@ -914,7 +918,7 @@ function MainShell({ store }: { store: CanteenStore }) {
 
   /* Guard: sesi PO dibuka tapi menu untuk tanggalnya belum disimpan →
    * halaman ortu kosong. Banner di PO Admin mengarahkan ke tab Menu. */
-  const menuBelumDisimpan = store.menuHarianReady && !(store.menuHarian[store.serviceDate]?.length);
+  const menuBelumDisimpan = store.menuHarianReady && !(store.menuHarian[store.serviceDate]?.length) && !store.menuTetap.length;
 
   useEffect(() => { if (tab === "kantin") store.loadTrash(); }, [tab]);
 
@@ -924,11 +928,11 @@ function MainShell({ store }: { store: CanteenStore }) {
     return () => clearTimeout(id);
   }, [store.saveError, store.clearSaveError]);
 
-  const tabs: { id: Tab; label: string; Icon: typeof CalendarCheck; badge?: number }[] = [
-    { id: "preorder", label: "Pre-order", Icon: CalendarCheck },
+  const tabs: { id: Tab; label: string; Icon: typeof ClipboardList; badge?: number }[] = [
+    { id: "preorder", label: "Pre-order", Icon: ClipboardList },
     { id: "penjualan", label: "Penjualan", Icon: IkonKeranjang },
     { id: "tagihan", label: "Transaksi", Icon: IkonRp, badge: unpaidCount },
-    { id: "menu", label: "Menu", Icon: BookOpen },
+    { id: "menu", label: "Menu", Icon: IkonTudungSaji },
     { id: "kantin", label: "Kantin", Icon: ChefHat },
   ];
 
@@ -1041,7 +1045,7 @@ function MainShell({ store }: { store: CanteenStore }) {
         )}
       </div>
 
-      <PetunjukSorot tab={tab} />
+      <PetunjukSorot tab={tab} onTab={(id) => setTab(id as Tab)} />
 
       {/* Bottom nav — 5 tab (Pre-order · Penjualan · Transaksi · Menu · Kantin). Teks/ikon gelap di atas amber. */}
       {tab !== "penjualan" && <BackToTop key={tab} root={contentRef} bottom={`calc(${NAV_HEIGHT}px + 20px + env(safe-area-inset-bottom, 0px))`} />}
@@ -1057,17 +1061,17 @@ function MainShell({ store }: { store: CanteenStore }) {
               style={{ flex: 1, background: "transparent", border: "none", cursor: "pointer", position: "relative" }}
             >
               <span style={{
-                width: 46, height: 34, borderRadius: 12, display: "grid", placeItems: "center",
+                width: 40, height: 32, borderRadius: 12, display: "grid", placeItems: "center",
                 background: active ? t.primary : "transparent",
               }}>
-                <Icon size={24} color={active ? t.onPrimary : t.text2} strokeWidth={active ? 2.1 : 1.9} />
+                <Icon size={20} color={active ? t.onPrimary : t.text2} strokeWidth={active ? 2.1 : 1.8} />
               </span>
               {!!badge && (
                 <span style={{ position: "absolute", top: 3, left: "calc(50% + 8px)", minWidth: 16, height: 16, padding: "0 4px", borderRadius: 999, background: t.error, color: "#fff", fontSize: 10, fontWeight: 800, display: "grid", placeItems: "center" }}>
                   {badge}
                 </span>
               )}
-              <span style={{ fontSize: 11.5, fontWeight: 700, color: active ? t.amberText : t.text2 }}>{label}</span>
+              <span style={{ fontSize: 10.5, fontWeight: 700, color: active ? t.amberText : t.text2 }}>{label}</span>
             </button>
           );
         })}

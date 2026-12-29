@@ -8,12 +8,14 @@ export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-29", butir: [
     "Semua layar: ketuk tab dua kali untuk memuat ulang. Tulisannya sekarang Sudah terbaru.",
     "Semua layar: sudut popup dan ukuran baris kategori sekarang sama.",
-    "Semua layar: gambar tab di bawah lebih besar dan jelas. Pre-order jadi kalender, Penjualan jadi keranjang, Transaksi jadi Rp, Kantin jadi topi koki.",
+    "Semua layar: gambar tab di bawah lebih jelas. Penjualan jadi keranjang, Transaksi jadi Rp, Menu jadi tudung saji, Kantin jadi topi koki.",
     "Penjualan: harga tidak lagi ditulis di petak makanan. Harganya muncul di lembar Pesanan.",
-    "Transaksi: di Tagih, kakak adik dan utang lama sekarang ada di satu tombol Tambah.",
+    "Transaksi: di Tagih, kakak adik dan tagihan lama digabung lewat satu tombol Gabungkan.",
     "Transaksi: kalau teks tagihan terlalu panjang, salin dulu, lalu tempel di WA.",
     "Menu: di Preview PO, panci dan tanggal sekarang di tengah.",
-    "Kantin: Rincian sekarang ringkas. Usap kalender sobek untuk lihat uang tiap hari.",
+    "Menu: Menu Tetap otomatis ada setiap hari, tidak perlu Simpan lagi.",
+    "Kantin: tombol Tagihan sekarang bernama Draf WA.",
+    "Kantin: Rincian berisi uang per hari, yang paling laku, dan yang belum bayar. Usap kalendernya untuk ganti hari.",
   ] },
   { tgl: "2026-12-28", butir: [
     "Semua layar: Kamis 31 Desember sore, semua HP kasir diminta masuk lagi. Cukup sekali.",

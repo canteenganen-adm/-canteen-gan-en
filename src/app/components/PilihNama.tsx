@@ -15,7 +15,7 @@ export default function PilihNama({ onDone, bisaTutup }: { onDone: () => void; b
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 120, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <div onClick={bisaTutup ? onDone : undefined} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.45)" }} />
-      <div role="dialog" aria-label="Siapa yang memakai HP ini" style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: "20px 20px 28px", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+      <div role="dialog" aria-label="Siapa yang memakai HP ini" style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: "20px 20px 28px", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
         <div className="flex items-center justify-between" style={{ marginBottom: 6 }}>
           <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.01em" }}>Siapa yang memakai HP ini?</div>
           {bisaTutup && (

@@ -20,7 +20,7 @@ export default function RincianTransaksi({ x, tanggal, onClose, children }: { x:
     <Lembar judul={x.customer.nama || "Penjualan"} tanpaJudul onClose={onClose} z={85} kaki={batal || !x.paid ? <div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>{children}</div> : undefined}>
       <div data-sorot={batal ? "struk-batal" : "struk"} style={{ padding: "0 20px 6px" }}>
         <div style={{ filter: "drop-shadow(0 1px 3px rgba(60,48,20,.14))" }}>
-          <div style={{ background: t.surface, borderRadius: "12px 12px 0 0", padding: "22px 20px 30px", WebkitMask: GERIGI, mask: GERIGI }}>
+          <div style={{ background: t.surface, borderRadius: "20px 20px 0 0", padding: "22px 20px 30px", WebkitMask: GERIGI, mask: GERIGI }}>
             <div style={{ textAlign: "center", color: t.text2, fontSize: 15, lineHeight: 1.5 }}>
               <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.35, color: t.text, marginBottom: 3 }}>{x.customer.nama || "Tanpa nama"}</div>
               {[x.customer.kelas || x.customer.tingkat, x.waktuAmbil].filter(Boolean).join(" · ")}
@@ -34,7 +34,7 @@ export default function RincianTransaksi({ x, tanggal, onClose, children }: { x:
             {x.items.map((it, i) => (
               <div key={i} style={{ padding: "6px 0", fontSize: 15.5, lineHeight: 1.4 }}>
                 <div className="flex justify-between" style={{ gap: 12 }}>
-                  <span style={{ minWidth: 0 }}>{toTitleCase(it.name)}{it.variant ? ` ${it.variant}` : ""}{it.qty > 1 && <b style={{ fontWeight: 700 }}> ×{it.qty}</b>}</span>
+                  <span style={{ minWidth: 0 }}>{toTitleCase(it.name)}{it.variant ? ` ${it.variant}` : ""}{it.qty > 1 && ` ×${it.qty}`}</span>
                   <span style={{ flex: "none" }}>{(it.price * it.qty).toLocaleString("id-ID")}</span>
                 </div>
                 {it.note && <div style={{ fontSize: 14, color: t.text2 }}>{it.note}</div>}

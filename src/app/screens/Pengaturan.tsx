@@ -10,7 +10,7 @@ import { ulangSorot } from "../components/PetunjukSorot";
 import KepalaSub, { TombolTutup } from "../components/KepalaSub";
 import RailKategori from "../components/RailKategori";
 import AkunSheet from "../components/AkunSheet";
-import { SUDUT, t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
+import { TINGGI_CARI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
 import { fetchRingkasBulan, type RingkasBulan } from "../../lib/canteenApi";
 import KantinAtas, { type Ym } from "../components/KantinAtas";
 import CatatanHidup, { SemuaCatatan } from "../components/CatatanHidup";
@@ -377,7 +377,7 @@ export default function Pengaturan({
         {showKelasSheet && (
           <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
             <div onClick={() => setShowKelasSheet(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "70vh", overflowY: "auto", padding: 20 }}>
+            <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "70vh", overflowY: "auto", padding: 20 }}>
               <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
                 <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Pilih Kelas · {eTingkat}</div>
                 <TombolTutup onClick={() => setShowKelasSheet(false)} />
@@ -511,11 +511,11 @@ export default function Pengaturan({
           <div style={{ paddingBottom: 12, position: "sticky", top: 0, background: t.bg, zIndex: 5 }}>
             <KepalaSub judul="Edit Pesanan" onBack={() => setEditPesananOpen(false)} />
             <div className="flex items-center gap-2"
-              style={{ background: t.surface, borderRadius: 14, padding: "0 14px", height: 48, margin: "0 20px" }}>
+              style={{ background: t.surface, borderRadius: 12, padding: "0 12px", height: TINGGI_CARI, margin: "0 20px" }}>
               <Search size={18} color={t.text2} />
               <input ref={searchRef} value={searchQ} onChange={(e) => setSearchQ(e.target.value)}
-                placeholder="Cari nama atau nomor WA…"
-                style={{ border: "none", outline: "none", background: "transparent", fontSize: 15.5, width: "100%", color: t.text, fontFamily: "inherit" }} />
+                placeholder="Nama atau nomor WhatsApp"
+                style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", color: t.text, fontFamily: "inherit" }} />
               {searchQ && (
                 <X size={17} color={t.text2} style={{ cursor: "pointer" }} onClick={() => setSearchQ("")} />
               )}
@@ -525,7 +525,7 @@ export default function Pengaturan({
           <div style={{ padding: "0 20px" }}>
             {!searchQ.trim() && (
               <div style={{ textAlign: "center", color: t.text2, fontSize: 14.5, padding: "48px 10px" }}>
-                Cari dulu nama atau nomor WA-nya.
+                Masukkan nama siswa atau nomor WhatsApp untuk mencari pesanan.
               </div>
             )}
             {searchQ.trim() && searchResults.length === 0 && (
@@ -684,7 +684,7 @@ export default function Pengaturan({
         {hardDeleteConfirmId && (
           <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
             <div onClick={() => setHardDeleteConfirmId(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-            <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24 }}>
+            <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24 }}>
               <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em", marginBottom: 6 }}>Hapus permanen?</div>
               <div style={{ fontSize: 15, color: t.text2 }}>Data ini tidak bisa dikembalikan.</div>
               <div className="flex gap-2" style={{ marginTop: 20 }}>
@@ -711,7 +711,7 @@ export default function Pengaturan({
     return (
       <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
         <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 60px" }}>
-          <KepalaSub judul="Tagihan" onBack={() => setTagihanOpen(false)} />
+          <KepalaSub judul="Draf Tagihan WhatsApp" onBack={() => setTagihanOpen(false)} />
           <div style={{ padding: "0 20px" }}>
             {/* Satu kertas pesan (pemilik 1 Nov, pilihan P2): semua bagian diketik langsung di tempat; rincian & total diisi otomatis. */}
             <div>
@@ -733,7 +733,7 @@ export default function Pengaturan({
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={fLabel}>Nomor Rekening</div>
-                      <input value={settings.noRekening} onChange={(e) => onChange({ noRekening: e.target.value })} placeholder="7347028990" inputMode="numeric" style={{ ...inp, height: 48 }} />
+                      <input value={settings.noRekening} onChange={(e) => onChange({ noRekening: e.target.value })} placeholder="Nomor rekening" inputMode="numeric" style={{ ...inp, height: 48 }} />
                     </div>
                   </div>
                   <div style={{ ...fLabel, marginTop: 12 }}>Atas Nama</div>
@@ -817,7 +817,7 @@ export default function Pengaturan({
           <div className="kantin-kapsul">
             <button onClick={() => { setEditPesananOpen(true); setSearchQ(""); setEditingTx(null); }}><Pencil size={22} strokeWidth={1.7} />Edit</button>
             <button onClick={() => { setWaktuAmbilOpen(true); setEditingPresetIdx(null); setNewPreset(""); }}><Clock size={22} strokeWidth={1.7} />Waktu</button>
-            <button onClick={() => setTagihanOpen(true)}><MessageCircle size={22} strokeWidth={1.7} />Tagihan</button>
+            <button onClick={() => setTagihanOpen(true)}><MessageCircle size={22} strokeWidth={1.7} />Draf WA</button>
             <button onClick={() => { setTrashOpen(true); onLoadTrash(); }} aria-label={trashTransactions.length ? `Sampah, ${trashTransactions.length} isi` : "Sampah"}><Trash2 size={22} strokeWidth={1.7} />Sampah{trashTransactions.length > 0 && <small>{trashTransactions.length}</small>}</button>
           </div>
         </div>
@@ -845,7 +845,7 @@ export default function Pengaturan({
       {profilOpen && (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setProfilOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
               <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Profil Kantin</div>
               <TombolTutup onClick={() => setProfilOpen(false)} />
@@ -866,7 +866,7 @@ export default function Pengaturan({
       {printerOpen && (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setPrinterOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
               <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Printer</div>
               <TombolTutup onClick={() => setPrinterOpen(false)} />

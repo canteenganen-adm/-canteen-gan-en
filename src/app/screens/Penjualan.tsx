@@ -1,4 +1,3 @@
-import { TombolTutup } from "../components/KepalaSub";
 import { useMemo, useState, useEffect, useRef } from "react";
 import {
   Search, X, Plus, Minus, Check,
@@ -8,7 +7,7 @@ import { Lembar } from "../components/LembarKantin";
 import { SIMULASI } from "../components/PetunjukSorot";
 import { IkonStruk } from "../components/IkonStruk";
 import RailKategori from "../components/RailKategori";
-import { PIL_KEMBALI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { TINGGI_CARI, PIL_KEMBALI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { rupiah, uid, nowLabel, todayISO, serviceDateLabel, toTitleCase } from "../../lib/format";
 import { TINGKAT_LIST, NO_KELAS_TINGKAT } from "../../lib/constants";
 import { isAkhirPekan, namaHari, labelHariTgl, hariKerjaSebelum } from "../../lib/pekan";
@@ -362,7 +361,7 @@ export default function Penjualan({
             )}
           </div>
 
-          <div className="flex items-center gap-2" style={{ marginTop: 10, height: 44, background: t.surface, borderRadius: 12, padding: "0 12px", boxSizing: "border-box" }}>
+          <div className="flex items-center gap-2" style={{ marginTop: 10, height: TINGGI_CARI, background: t.surface, borderRadius: 12, padding: "0 12px", boxSizing: "border-box" }}>
             <Search size={18} color={t.text2} style={{ flex: "none" }} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari menu…" aria-label="Cari menu"
               style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
@@ -509,7 +508,7 @@ export default function Penjualan({
           {kelasNeeded && (
             <Field label="Kelas" req tried={tried} val={form.kelas}>
               {kelasOptions.length === 0 ? (
-                <div style={{ fontSize: 13, color: t.text2 }}>Belum ada kelas untuk {form.tingkat} — tambah dulu di Pengaturan → Daftar Kelas.</div>
+                <div style={{ fontSize: 13, color: t.text2 }}>Belum ada kelas untuk {form.tingkat} . Tambahkan di Kantin → Waktu → Daftar Kelas.</div>
               ) : (
                 <div className="flex gap-2" style={{ flexWrap: "wrap" }}>
                   {kelasOptions.map((k) => {
@@ -559,18 +558,7 @@ export default function Penjualan({
 
 /* ---- shared bits ---- */
 function Sheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
-  return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-      <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
-        <div style={{ position: "sticky", top: 0, background: t.surface, padding: "16px 20px 12px", zIndex: 1 }} className="flex items-center gap-2">
-          <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>{title}</div>
-          <TombolTutup onClick={onClose} />
-        </div>
-        <div style={{ padding: "4px 20px 20px" }}>{children}</div>
-      </div>
-    </div>
-  );
+  return <Lembar judul={title} z={50} onClose={onClose}><div style={{ padding: "2px 20px 0" }}>{children}</div></Lembar>;
 }
 /** Jam WIB berjalan "11:30:00" (komponen sendiri supaya layar kasir tidak dirender ulang tiap detik). */
 const jamWIB = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(11, 19);

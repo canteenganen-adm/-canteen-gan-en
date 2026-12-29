@@ -4,8 +4,9 @@ import {
   Plus, Search, X, Utensils, Trash2,
   Check, Tag, Layers, Pencil, Users, Banknote, LayoutGrid, Settings, Calendar, Lock, RefreshCw, Pin, Package, ChevronDown, ListChecks } from "lucide-react";
 import RailKategori from "../components/RailKategori";
+import { Lembar } from "../components/LembarKantin";
 import { IkonKeranjang } from "../components/IkonKeranjang";
-import { PIL_KEMBALI, SUDUT, t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { TINGGI_CARI, PIL_KEMBALI, SUDUT, t, NAV_HEIGHT, STRUK_MONO, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { priceLabel, uid, serviceDateLabel, todayISO, toTitleCase } from "../../lib/format";
 import { KATEGORI_ORTU_LIST, KATEGORI_ORTU_ORDER, KATEGORI_ORTU_FALLBACK, AWAL_OPERASIONAL } from "../../lib/constants";
 import PaperTabs from "../components/PaperTabs";
@@ -184,7 +185,7 @@ export default function MasterMenu({
       menusRef.current.forEach((m) => { base[m.id] = on.has(m.id); });
     } else {
       // Tanggal belum pernah disimpan → terisi otomatis dengan MENU TETAP saja (pemilik 4 Nov), bukan meniru toggle hari lain.
-      // Ini hanya DRAFT: belum berlaku sebelum Simpan (bar Simpan selalu tampil untuk tanggal yang belum tersimpan).
+      // Sudah berlaku untuk orang tua TANPA Simpan (pemilik 29 Des; `menuTetapHarian` di App.tsx).
       const tetap = new Set(menuTetapRef.current);
       menusRef.current.forEach((m) => { base[m.id] = tetap.has(m.id); });
     }
@@ -267,8 +268,7 @@ export default function MasterMenu({
   /* ============ Menu Tetap ============
      "Pakai Menu Tetap" hanya mengisi DRAFT (menambah centang Pre-order untuk
      semua menu tetap) — tidak mengurangi pilihan lain, dan baru berlaku
-     setelah Simpan. Menu tetap TIDAK otomatis dijual: tanggal yang belum pernah disimpan terisi menu tetap sebagai DRAFT
-     (efek seed di atas), tetap perlu Simpan. */
+     setelah Simpan. Hanya untuk tanggal yang SUDAH pernah disimpan; tanggal lain memakai menu tetap otomatis. */
   const [tetapSheet, setTetapSheet] = useState(false);
   /** Menu melayang di bawah tombol plus (bukan lembar dari bawah layar). */
   const [aksiMenu, setAksiMenu] = useState(false);
@@ -277,6 +277,13 @@ export default function MasterMenu({
   const [tetapQ, setTetapQ] = useState("");
   const tetapSet = useMemo(() => new Set(menuTetap), [menuTetap]);
   const tetapMenus = useMemo(() => menus.filter((m) => tetapSet.has(m.id)), [menus, tetapSet]);
+  /** Tandai/lepas menu tetap. Tanggal yang belum pernah disimpan langsung ikut (sudah berlaku); tanggal yang sudah disimpan = ditambahkan ke pilihan, menunggu Simpan. */
+  const tandaiTetap = (ids: string[], on: boolean) => {
+    onMenuTetap(ids, on);
+    if (isPast || !snapLoaded || (snapshot && !on)) return;
+    const ubah = (p: Record<string, boolean>) => ({ ...p, ...Object.fromEntries(ids.map((id) => [id, on])) });
+    setDraft(ubah); if (!snapshot) setSeed(ubah);
+  };
   const pakaiMenuTetap = () => {
     // Hanya yang BELUM aktif yang berubah; yang sudah aktif dibiarkan.
     const baru = tetapMenus.filter((m) => !draft[m.id]);
@@ -428,38 +435,33 @@ export default function MasterMenu({
               {/* Cari + tombol plus (membuka menu melayang: Tambah menu / Menu Tetap) */}
               <div ref={aksiRef} style={{ position: "relative", marginTop: 14 }}>
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-2" style={{ flex: 1, minWidth: 0, background: t.bg, borderRadius: 12, padding: "0 12px", height: 44 }}>
+                  <div className="flex items-center gap-2" style={{ flex: 1, minWidth: 0, background: t.bg, borderRadius: 12, padding: "0 12px", height: TINGGI_CARI }}>
                     <Search size={18} color={t.text2} style={{ flex: "none" }} />
                     <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari menu…"
                       style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
                     {q && <X size={18} color={t.text2} style={{ cursor: "pointer", flex: "none" }} onClick={() => setQ("")} />}
                   </div>
                   <button onClick={() => setAksiMenu((v) => !v)} aria-label="Tambah menu atau Menu Tetap" aria-expanded={aksiMenu}
-                    style={{ flex: "none", width: 44, height: 44, display: "grid", placeItems: "center", background: t.primary, color: t.onPrimary, borderRadius: 12, border: `1.5px solid ${t.primaryLine}`, cursor: "pointer" }}>
+                    style={{ flex: "none", width: 44, height: TINGGI_CARI, display: "grid", placeItems: "center", background: t.primary, color: t.onPrimary, borderRadius: 12, border: "none", cursor: "pointer" }}>
                     <Plus size={22} />
                   </button>
                 </div>
                 {aksiMenu && (
-                  <>
-                    <style>{`@keyframes ganen-pop{from{opacity:0;transform:translateY(-8px) scale(.94)}to{opacity:1;transform:none}}`}</style>
-                    <div onClick={() => setAksiMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 44, background: "rgba(47,42,36,.18)" }} />
-                    <div role="menu" style={{ position: "absolute", top: 52, right: 0, zIndex: 45, width: "min(310px, 100%)", background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: SUDUT.kartu, boxShadow: "0 14px 34px rgba(60,48,20,.22)", padding: 6, transformOrigin: "top right", animation: "ganen-pop .16s ease-out" }}>
+                  <Lembar judul="Tambah" z={55} onClose={() => setAksiMenu(false)}>
+                    <div style={{ margin: "0 20px", background: t.surface, borderRadius: SUDUT.kartu, padding: "2px 18px" }}>
                       {([
-                        { show: true, Ic: Plus, label: "Tambah menu baru", sub: "", on: () => { setAksiMenu(false); addMenu(); } },
-                        { show: menuTetapReady && !isPast && tetapMenus.length > 0, Ic: Pin, label: "Pakai Menu Tetap", sub: tglSingkat(tanggal) + " · " + tetapMenus.length + " menu", on: () => { setAksiMenu(false); pakaiMenuTetap(); } },
-                        { show: menuTetapReady, Ic: ListChecks, label: "Atur Menu Tetap", sub: "", on: () => { setAksiMenu(false); setTetapSheet(true); } },
+                        { show: true, Ic: Plus, label: "Menu baru", sub: "Tambahkan makanan ke Buku Menu", on: () => { setAksiMenu(false); addMenu(); } },
+                        { show: menuTetapReady, Ic: ListChecks, label: "Menu Tetap", sub: tetapMenus.length ? `${tetapMenus.length} menu, otomatis ada setiap hari` : "Menu yang otomatis ada setiap hari", on: () => { setAksiMenu(false); setTetapSheet(true); } },
+                        { show: menuTetapReady && !isPast && !!snapshot && tetapMenus.some((m) => !draft[m.id]), Ic: Pin, label: `Pakai Menu Tetap untuk ${tglSingkat(tanggal)}`, sub: "Tanggal ini sudah punya menu sendiri", on: () => { setAksiMenu(false); pakaiMenuTetap(); } },
                       ]).filter((o) => o.show).map((o, i) => (
-                        <button key={o.label} role="menuitem" onClick={o.on} className="flex items-center"
-                          style={{ gap: 12, width: "100%", minHeight: 56, padding: "0 12px", border: "none", borderTop: i ? `1px solid ${t.divider}` : "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
-                          <o.Ic size={21} />
-                          <span style={{ flex: 1, minWidth: 0 }}>
-                            <span style={{ display: "block", fontSize: 15.5, fontWeight: 700 }}>{o.label}</span>
-                            {o.sub && <span style={{ display: "block", fontSize: 12.5, color: t.text2, marginTop: 1 }}>{o.sub}</span>}
-                          </span>
+                        <button key={o.label} onClick={o.on} className="flex items-center"
+                          style={{ gap: 14, width: "100%", minHeight: 66, padding: 0, border: "none", borderTop: i ? `1px solid ${t.divider}` : "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: t.text }}>
+                          <o.Ic size={22} strokeWidth={1.8} style={{ flex: "none" }} />
+                          <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", ...NAMA_DAFTAR }}>{o.label}</span><span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{o.sub}</span></span>
                         </button>
                       ))}
                     </div>
-                  </>
+                  </Lembar>
                 )}
               </div>
 
@@ -601,8 +603,8 @@ export default function MasterMenu({
 
           {/* Bar Simpan — SATU-SATUNYA tempat mengesahkan menu harian
               (kertas PO murni pratinjau). Muncul saat ada perubahan belum
-              disimpan, atau tanggal belum pernah disimpan DAN sudah ada menu yang dipilih (tidak pernah "0 item"). */}
-          {view === "menu" && menuHarianReady && !isPast && snapLoaded && (dailyDirty || (snapshot === null && aktifCount > 0)) && (
+              disimpan. Tanggal yang belum pernah disimpan memakai Menu Tetap otomatis, jadi tidak perlu Simpan (pemilik 29 Des). */}
+          {view === "menu" && menuHarianReady && !isPast && snapLoaded && dailyDirty && (
             /* Bar Simpan = pil putih krem (abu-krem ditolak pemilik 27 Des: "masih gelap"), melayang di atas nav; daftar tetap bisa digulir. */
             <div style={{ position: "fixed", left: 0, right: 0, bottom: NAV_HEIGHT + 10, zIndex: 40, padding: "0 12px", pointerEvents: "none" }}>
               <div className="flex items-center justify-between" style={{ maxWidth: 436, margin: "0 auto", ...BAR_BAWAH, padding: "5px 5px 5px 20px", gap: 10, pointerEvents: "auto" }}>
@@ -630,7 +632,7 @@ export default function MasterMenu({
       {stokFor && (
         <div style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => !stokSaving && setStokFor(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ padding: "16px 20px 12px", borderBottom: `1px solid ${t.divider}` }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 17, fontWeight: 700 }}>Stok {toTitleCase(stokFor.name)}</div>
@@ -671,7 +673,7 @@ export default function MasterMenu({
       {tujuanTgl && (
         <div style={{ position: "fixed", inset: 0, zIndex: 70, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setTujuanTgl(null)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: "22px 20px 28px", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: "22px 20px 28px", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Menu belum disimpan</div>
             <div style={{ fontSize: 15.5, lineHeight: 1.55, color: t.text2, margin: "6px 0 18px" }}>
               Pilihan menu untuk {serviceDateLabel(tanggal)} belum disimpan. Mau diteruskan atau dibuang?
@@ -692,58 +694,36 @@ export default function MasterMenu({
 
       {/* Atur Menu Tetap */}
       {tetapSheet && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-          <div onClick={() => setTetapSheet(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", height: "86vh", display: "flex", flexDirection: "column", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
-            <div className="flex items-center justify-between" style={{ padding: "16px 20px 12px", borderBottom: `1px solid ${t.divider}` }}>
-              <div>
-                <div style={{ fontSize: 17, fontWeight: 700 }}>Menu Tetap</div>
-                <div style={{ fontSize: 13.5, color: t.text2, marginTop: 2 }}>{tetapMenus.length} menu ditandai. Cari nama untuk menambah menu lain.</div>
-              </div>
-              <TombolTutup onClick={() => setTetapSheet(false)} />
+        <Lembar judul="Menu Tetap" sub={<span>{tetapMenus.length ? `${tetapMenus.length} menu, otomatis ada setiap hari` : "Otomatis ada setiap hari"}</span>} z={60} onClose={() => { setTetapSheet(false); setTetapQ(""); }}>
+          <div style={{ padding: "4px 20px 0", minHeight: "58dvh" }}>
+            <div className="flex items-center gap-2" style={{ background: t.surface, borderRadius: 12, padding: "0 12px", height: TINGGI_CARI, marginBottom: 12 }}>
+              <Search size={18} color={t.text2} style={{ flex: "none" }} />
+              <input value={tetapQ} onChange={(e) => setTetapQ(e.target.value)} placeholder="Cari menu untuk ditambahkan" aria-label="Cari menu untuk ditambahkan"
+                style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
+              {tetapQ && <X size={18} color={t.text2} style={{ cursor: "pointer", flex: "none" }} onClick={() => setTetapQ("")} />}
             </div>
-            <div style={{ overflowY: "auto", flex: 1, padding: "12px 20px 24px" }}>
-              {!isPast && tetapMenus.length > 0 && (
-                <button onClick={() => { pakaiMenuTetap(); setTetapSheet(false); }}
-                  style={{ width: "100%", height: 54, marginBottom: 14, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                  Pakai {tetapMenus.length} menu tetap untuk {tglPendek(tanggal)}
-                </button>
-              )}
-              {tetapMenus.length === 0 && awalMatch.found.length > 0 && (
-                <div style={{ border: `1.5px solid ${t.border}`, borderRadius: SUDUT.tombol, padding: 14, marginBottom: 14, background: t.surfaceSoft }}>
-                  <div style={{ fontSize: 15, fontWeight: 800 }}>Isi daftar awal</div>
-                  <div style={{ fontSize: 14, color: t.text2, marginTop: 4, lineHeight: 1.5 }}>
-                    {awalMatch.found.length} dari {DAFTAR_AWAL.length} menu ditemukan di Buku Menu: {awalMatch.found.map((m) => toTitleCase(m.name)).join(", ")}.
-                    {awalMatch.missing.length > 0 && <> Tidak ketemu: {awalMatch.missing.join(", ")}. Bisa ditandai sendiri di daftar bawah.</>}
-                  </div>
-                  <button onClick={() => onMenuTetap(awalMatch.found.map((m) => m.id), true)}
-                    style={{ marginTop: 10, width: "100%", height: 48, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
-                    Tandai {awalMatch.found.length} menu ini
-                  </button>
-                </div>
-              )}
-              <div className="flex items-center gap-2" style={{ background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: SUDUT.tombol, padding: "0 12px", height: 48, marginBottom: 6 }}>
-                <Search size={20} color={t.text2} />
-                <input value={tetapQ} onChange={(e) => setTetapQ(e.target.value)} placeholder="Cari menu…"
-                  style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", color: t.text, fontFamily: "inherit" }} />
-                {tetapQ && <X size={18} color={t.text2} style={{ cursor: "pointer" }} onClick={() => setTetapQ("")} />}
+            {tetapMenus.length === 0 && !tetapQ.trim() && awalMatch.found.length > 0 && (
+              <button onClick={() => tandaiTetap(awalMatch.found.map((m) => m.id), true)}
+                style={{ width: "100%", minHeight: 50, marginBottom: 12, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                Isi dengan {awalMatch.found.length} menu harian
+              </button>
+            )}
+            {tetapList.length === 0 ? <div style={{ textAlign: "center", color: t.text2, padding: "28px 0", fontSize: 15, lineHeight: 1.5 }}>{tetapQ.trim() ? "Menu tidak ditemukan." : "Belum ada menu tetap."}</div> : (
+              <div style={{ background: t.surface, borderRadius: SUDUT.kartu, padding: "2px 16px" }}>
+                {tetapList.map((m, i) => {
+                  const on = tetapSet.has(m.id);
+                  return (
+                    <button key={m.id} onClick={() => tandaiTetap([m.id], !on)} role="checkbox" aria-checked={on} className="flex items-center"
+                      style={{ gap: 14, width: "100%", minHeight: 54, padding: "6px 0", border: "none", borderTop: i ? `1px solid ${t.divider}` : "none", background: "none", textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: t.text }}>
+                      <span aria-hidden style={{ flex: "none", width: 26, height: 26, boxSizing: "border-box", borderRadius: 13, display: "grid", placeItems: "center", border: `2px solid ${on ? t.success : t.borderStrong}`, background: on ? t.success : "transparent", color: t.surface }}>{on && <Check size={15} strokeWidth={3.5} />}</span>
+                      <span style={{ flex: 1, minWidth: 0, ...NAMA_DAFTAR }}>{toTitleCase(m.name)}</span>
+                    </button>
+                  );
+                })}
               </div>
-              {tetapList.map((m) => {
-                const on = tetapSet.has(m.id);
-                return (
-                  <button key={m.id} onClick={() => onMenuTetap([m.id], !on)} aria-pressed={on}
-                    className="flex items-center" style={{ gap: 14, width: "100%", minHeight: 52, padding: "6px 2px", border: "none", borderBottom: `1px solid ${t.divider}`, background: "none", textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: t.text }}>
-                    <span style={{ width: 26, height: 26, borderRadius: 8, flex: "none", display: "grid", placeItems: "center", border: `2px solid ${on ? t.success : t.text2}`, background: on ? t.success : "transparent", color: "#fff" }}>
-                      {on && <Check size={16} strokeWidth={3} />}
-                    </span>
-                    <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>{toTitleCase(m.name)}</span>
-                  </button>
-                );
-              })}
-              {tetapList.length === 0 && <div style={{ textAlign: "center", color: t.text2, padding: "28px 0", fontSize: 15 }}>{tetapQ.trim() ? "Tidak ada menu yang cocok." : "Belum ada menu tetap. Ketik nama menu di kolom cari lalu ketuk untuk menandai."}</div>}
-            </div>
+            )}
           </div>
-        </div>
+        </Lembar>
       )}
 
       {/* Toast hasil simpan */}
@@ -922,159 +902,94 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
   const addVariant = () => onPatch({ variants: [...m.variants, { id: uid(), name: "", price: 0 }] });
   const removeVariant = (id: string) => onPatch({ variants: m.variants.filter((v) => v.id !== id) });
 
+  const [dicoba, setDicoba] = useState(false);
+  const pil = (on: boolean): React.CSSProperties => ({ flex: "none", height: 44, padding: "0 16px", borderRadius: SUDUT.tombol, border: "none", background: on ? t.primary : t.surface, color: t.text, fontFamily: "inherit", fontSize: 15, fontWeight: on ? 700 : 500, cursor: "pointer", whiteSpace: "nowrap" });
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-      <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
-        <div style={{ position: "sticky", top: 0, background: t.surface, padding: "16px 20px 12px", borderBottom: `1px solid ${t.divider}` }} className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            {/* X keluar — menutup editor tanpa menyentuh apa pun */}
-            <button onClick={onClose} aria-label="Keluar"
-              style={{ width: 44, height: 44, marginLeft: -11, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center", flex: "none" }}>
-              <X size={22} />
-            </button>
-            <div style={{ fontSize: 17, fontWeight: 700 }}>{isNew ? "Menu Baru" : "Edit Menu"}</div>
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Tombol "Batal" dihapus: X di kiri sudah melakukan hal yang sama */}
-            <button
-              onClick={canSaveNew ? onSaveNew : undefined}
-              className="flex items-center gap-2"
-              style={{ background: t.primary, color: t.onPrimary, border: "none", borderRadius: SUDUT.tombol, height: 40, padding: "0 16px", fontWeight: 700, fontSize: 15, cursor: "pointer", opacity: canSaveNew ? 1 : 0.45 }}>
-              <Check size={18} /> Simpan
-            </button>
-          </div>
-        </div>
+    <Lembar judul={isNew ? "Menu Baru" : "Edit Menu"} z={50} onClose={onClose} kaki={
+      <button onClick={() => { if (canSaveNew) onSaveNew?.(); else setDicoba(true); }} aria-disabled={!canSaveNew}
+        style={{ width: "100%", height: 52, marginTop: 12, borderRadius: SUDUT.tombol, border: "none", background: canSaveNew ? t.primary : t.divider, color: canSaveNew ? t.onPrimary : t.text2, fontWeight: 800, fontSize: 16.5, cursor: "pointer", fontFamily: "inherit" }}>Simpan</button>
+    }>
+      <div style={{ padding: "2px 20px 0" }}>
+        <Baris label="Nama menu" salah={dicoba && !m.name.trim() ? "Nama belum diisi." : ""}>
+          <input value={m.name} onChange={(e) => setName(e.target.value)} placeholder="Contoh: Nasi Goreng" aria-label="Nama menu" style={isian} />
+        </Baris>
 
-        <div style={{ padding: "2px 20px 22px" }}>
-          {/* Edit DI TEMPAT, seperti edit profil IG/X: ikon sebagai label, isian langsung di barisnya, tanpa layar lanjutan. */}
-          <Baris ik={<Pencil size={21} />} label="Nama menu">
-            <input value={m.name} onChange={(e) => setName(e.target.value)} placeholder="Nama menu" style={isian} />
-          </Baris>
+        <Baris label="Kategori">
+          {newCatMode ? (
+            <div className="flex items-center" style={{ gap: 8 }}>
+              <input value={newCat} onChange={(e) => setNewCat(e.target.value)} autoFocus onKeyDown={(e) => e.key === "Enter" && applyNewCat()} placeholder="Nama kategori" aria-label="Nama kategori baru" style={isian} />
+              <button onClick={applyNewCat} aria-label="Simpan kategori baru" style={{ ...pil(true), width: 48, height: 48, padding: 0, display: "grid", placeItems: "center" }}><Check size={18} /></button>
+            </div>
+          ) : (
+            <div ref={chipsRef} className="flex hscroll" style={{ gap: 8, overflowX: "auto", margin: "0 -20px", padding: "0 20px", position: "relative" }}>
+              {catChips.map((c) => <button key={c} onClick={() => pickCategory(c)} aria-pressed={c === m.category} style={pil(c === m.category)}>{c}</button>)}
+              <button onClick={() => { setNewCatMode(true); setNewCat(""); }} aria-label="Kategori baru" className="flex items-center" style={{ ...pil(false), gap: 6, color: t.text2 }}><Plus size={17} /> Baru</button>
+            </div>
+          )}
+        </Baris>
 
-          <Baris ik={<Tag size={21} />} label="Kategori">
-            {newCatMode ? (
-              <div className="flex items-center gap-2" style={{ flex: 1, minWidth: 0 }}>
-                <input value={newCat} onChange={(e) => setNewCat(e.target.value)} autoFocus
-                  onKeyDown={(e) => e.key === "Enter" && applyNewCat()}
-                  placeholder="Kategori baru" style={isian} />
-                <button onClick={applyNewCat} aria-label="Simpan kategori baru"
-                  style={{ flex: "none", width: 44, height: 44, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, cursor: "pointer", display: "grid", placeItems: "center" }}>
-                  <Check size={18} />
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center" style={{ gap: 8, flex: 1, minWidth: 0 }}>
-                {/* "+" tetap di kiri, selalu kelihatan */}
-                <button onClick={() => { setNewCatMode(true); setNewCat(""); }} aria-label="Kategori baru"
-                  style={{ flex: "none", width: 44, height: 44, borderRadius: SUDUT.tombol, border: `1.5px dashed ${t.border}`, background: "transparent", color: t.amberText, cursor: "pointer", display: "grid", placeItems: "center" }}>
-                  <Plus size={20} />
-                </button>
-                <div ref={chipsRef} className="flex hscroll" style={{ gap: 8, overflowX: "auto", flex: 1, minWidth: 0, padding: "2px 0", position: "relative" }}>
-                  {catChips.map((c) => {
-                    const on = c === m.category;
-                    return (
-                      <button key={c} onClick={() => pickCategory(c)} aria-pressed={on}
-                        style={{ flex: "none", height: 40, padding: "0 14px", borderRadius: SUDUT.tombol, fontSize: 14.5, fontWeight: on ? 800 : 600, cursor: "pointer", fontFamily: "inherit",
-                          border: `1.5px solid ${on ? t.primaryLine : t.border}`, background: on ? t.primary : t.surface, color: on ? t.onPrimary : t.text2 }}>
-                        {c}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </Baris>
-
-          {/* Kelompok di halaman orang tua — WAJIB; merah dan kosong sampai diisi */}
-          <Baris ik={<Users size={21} color={m.kategoriOrtu ? undefined : t.error} />} label="Kelompok di halaman orang tua">
-            <select value={m.kategoriOrtu || ""} onChange={(e) => onPatch({ kategoriOrtu: e.target.value })}
-              style={{ ...isian, cursor: "pointer", color: m.kategoriOrtu ? t.text : t.error }}>
-              <option value="" disabled>Pilih kelompok…</option>
+        {/* Kelompok di halaman orang tua — WAJIB */}
+        <Baris label="Kelompok di halaman orang tua" salah={dicoba && !m.kategoriOrtu ? "Kelompok belum dipilih." : ""}>
+          <div style={{ position: "relative" }}>
+            <select value={m.kategoriOrtu || ""} onChange={(e) => onPatch({ kategoriOrtu: e.target.value })} aria-label="Kelompok di halaman orang tua"
+              style={{ ...isian, appearance: "none", WebkitAppearance: "none", paddingRight: 40, cursor: "pointer", color: m.kategoriOrtu ? t.text : t.text2 }}>
+              <option value="" disabled>Pilih kelompok</option>
               {KATEGORI_ORTU_LIST.map((k) => <option key={k} value={k}>{k}</option>)}
             </select>
-          </Baris>
+            <ChevronDown size={18} color={t.text2} aria-hidden style={{ position: "absolute", right: 14, top: 15, pointerEvents: "none" }} />
+          </div>
+        </Baris>
 
-          {!hasVariants ? (
-            <>
-              <Baris ik={<Banknote size={21} />} label="Harga">
-                <span style={{ color: t.text2, fontWeight: 600, flex: "none" }}>Rp</span>
-                <input type="text" inputMode="numeric" pattern="[0-9]*" value={m.price ? String(m.price) : ""} onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))} placeholder="0" style={{ ...isian }} />
-              </Baris>
-              <Baris ik={<Layers size={21} />} label="Tambah ukuran">
-                <button onClick={() => enableVariants(true)}
-                  style={{ border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.amberText, fontWeight: 700, fontSize: 16, padding: 0, height: 52, textAlign: "left", flex: 1 }}>
-                  Tambah ukuran
-                </button>
-              </Baris>
-            </>
-          ) : (
-            <>
-              {m.variants.map((v, i) => (
-                <Baris key={v.id} ik={i === 0 ? <Layers size={21} /> : null} label="Ukuran dan harga">
-                  <input value={v.name} onChange={(e) => patchVariant(v.id, { name: e.target.value })} placeholder="S"
-                    style={{ ...isian, width: 74, flex: "none", textAlign: "center", border: `1.5px solid ${t.border}`, borderRadius: SUDUT.tombol, height: 44 }} />
-                  <span style={{ color: t.text2, fontWeight: 600, flex: "none" }}>Rp</span>
-                  <input type="text" inputMode="numeric" pattern="[0-9]*" value={v.price ? String(v.price) : ""} onChange={(e) => patchVariant(v.id, { price: Number(e.target.value.replace(/\D/g, "")) })} placeholder="0" style={{ ...isian }} />
-                  <button onClick={() => (m.variants.length > 1 ? removeVariant(v.id) : enableVariants(false))} aria-label="Hapus ukuran"
-                    style={{ flex: "none", width: 40, height: 44, border: "none", background: "transparent", color: t.error, cursor: "pointer", display: "grid", placeItems: "center" }}>
-                    <Trash2 size={19} />
-                  </button>
-                </Baris>
-              ))}
-              <Baris ik={null} label="Tambah ukuran">
-                <button onClick={addVariant} className="flex items-center gap-2"
-                  style={{ border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.amberText, fontWeight: 700, fontSize: 15.5, padding: 0, height: 48 }}>
-                  <Plus size={18} /> Tambah
-                </button>
-              </Baris>
-            </>
-          )}
-
-          {hargaBermasalah && (
-            <div style={{ padding: "0 20px 8px", color: t.error, fontWeight: 700, fontSize: 14 }}>Harga minimal Rp1.000</div>
-          )}
-
-          {/* Tampil di: dua ikon yang langsung diketuk (menyala = tampil) */}
-          <Baris ik={<LayoutGrid size={21} />} label="Tampil di">
-            <div className="flex gap-2">
-              {([["preorder", "Pre-order", Utensils], ["sales", "Penjualan", IkonKeranjang]] as const).map(([k, lbl, Ic]) => {
-                const on = m.channels[k];
-                return (
-                  <button key={k} onClick={() => onPatch({ channels: { ...m.channels, [k]: !on } })} aria-label={lbl} aria-pressed={on} title={lbl}
-                    style={{ width: 52, height: 48, borderRadius: SUDUT.tombol, cursor: "pointer", display: "grid", placeItems: "center",
-                      border: `1.5px solid ${on ? t.primaryLine : t.border}`, background: on ? t.primary : t.surface, color: on ? t.onPrimary : t.textDis }}>
-                    <Ic size={22} />
-                  </button>
-                );
-              })}
+        <Baris label={hasVariants ? "Ukuran dan harga" : "Harga"} salah={hargaBermasalah && (dicoba || (!hasVariants && !!m.price)) ? "Harga minimal Rp1.000." : ""}>
+          {!hasVariants ? <Rupiah nilai={m.price} onUbah={(v) => setPrice(v)} /> : m.variants.map((v, i) => (
+            <div key={v.id} className="flex items-center" style={{ gap: 8, marginTop: i ? 8 : 0 }}>
+              <input value={v.name} onChange={(e) => patchVariant(v.id, { name: e.target.value })} placeholder="S" aria-label="Nama ukuran" style={{ ...isian, width: 84, flex: "none", textAlign: "center" }} />
+              <Rupiah nilai={v.price} onUbah={(x) => patchVariant(v.id, { price: Number(x) })} />
+              <button onClick={() => (m.variants.length > 1 ? removeVariant(v.id) : enableVariants(false))} aria-label="Hapus ukuran"
+                style={{ flex: "none", width: 44, height: 48, marginRight: -10, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><Trash2 size={18} strokeWidth={1.8} /></button>
             </div>
-          </Baris>
+          ))}
+          <button onClick={() => (hasVariants ? addVariant() : enableVariants(true))} className="flex items-center"
+            style={{ gap: 6, minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text, fontWeight: 600, fontSize: 14.5 }}><Plus size={17} /> Tambah ukuran</button>
+        </Baris>
 
-          {!isNew && (
-            <button onClick={onRemove} className="flex items-center justify-center gap-2"
-              style={{ width: "100%", height: 52, marginTop: 6, border: "none", background: "transparent", color: t.error, fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
-              <Trash2 size={19} /> Hapus
-            </button>
-          )}
-        </div>
+        <Baris label="Tampil di">
+          <div className="flex" style={{ gap: 8 }}>
+            {([["preorder", "Pre-order", Utensils], ["sales", "Penjualan", IkonKeranjang]] as const).map(([k, lbl, Ic]) => {
+              const on = m.channels[k];
+              return <button key={k} onClick={() => onPatch({ channels: { ...m.channels, [k]: !on } })} aria-label={lbl} aria-pressed={on} className="flex items-center justify-center" style={{ ...pil(on), flex: 1, height: 48, gap: 8 }}><Ic size={19} /> {lbl}</button>;
+            })}
+          </div>
+        </Baris>
+
+        {!isNew && <button onClick={onRemove} style={{ display: "block", margin: "0 auto", minHeight: 44, padding: "0 16px", border: "none", background: "transparent", color: t.error, fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>Hapus menu</button>}
       </div>
-    </div>
+    </Lembar>
   );
 }
 
-/** Satu baris editor: ikon (label), lalu isian langsung. Garis tipis antar baris. */
-function Baris({ ik, label, children }: { ik: React.ReactNode; label: string; children: React.ReactNode }) {
+/** Satu isian editor: judul kecil di atas, kolomnya, lalu keterangan salah (hanya sesudah Simpan dicoba). */
+function Baris({ label, salah, children }: { label: string; salah?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center" role="group" aria-label={label} style={{ gap: 14, minHeight: 60, borderTop: `1px solid ${t.divider}` }}>
-      <span title={label} style={{ width: 24, flex: "none", display: "grid", placeItems: "center", color: t.text2 }}>{ik}</span>
-      <div className="flex items-center" style={{ gap: 8, flex: 1, minWidth: 0 }}>{children}</div>
+    <div role="group" aria-label={label} style={{ marginBottom: 16 }}>
+      <div style={{ fontSize: 14, fontWeight: 600, color: t.text2, marginBottom: 7 }}>{label}</div>
+      {children}
+      {salah && <div role="alert" style={{ marginTop: 6, fontSize: 14, fontWeight: 600, color: t.error }}>{salah}</div>}
+    </div>
+  );
+}
+function Rupiah({ nilai, onUbah }: { nilai: number | null | undefined; onUbah: (v: string) => void }) {
+  return (
+    <div className="flex items-center" style={{ ...isian, flex: 1, gap: 8 }}>
+      <span style={{ color: t.text2 }}>Rp</span>
+      <input type="text" inputMode="numeric" pattern="[0-9]*" value={nilai ? String(nilai) : ""} onChange={(e) => onUbah(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))} placeholder="0" aria-label="Harga"
+        style={{ flex: 1, minWidth: 0, width: "100%", height: "100%", border: "none", outline: "none", background: "transparent", fontFamily: "inherit", fontSize: 16, fontWeight: 500, color: t.text, padding: 0 }} />
     </div>
   );
 }
 const isian: React.CSSProperties = {
-  flex: 1, minWidth: 0, width: "100%", height: 52, fontSize: 16.5, fontWeight: 600, color: t.text, background: "transparent",
-  border: "none", outline: "none", fontFamily: "inherit", padding: 0,
+  width: "100%", minWidth: 0, height: 48, boxSizing: "border-box", padding: "0 14px", fontSize: 16, fontWeight: 500, color: t.text, background: t.surface,
+  border: "none", borderRadius: SUDUT.tombol, outline: "none", fontFamily: "inherit",
 };
 
 const inputStyle: React.CSSProperties = {

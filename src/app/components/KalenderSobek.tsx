@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { rupiah } from "../../lib/format";
-import { t } from "../../lib/theme";
+import { SUDUT, t } from "../../lib/theme";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-export type HariUang = { tgl: string; total: number };
+const angka = (n: number) => rupiah(n).replace(/^Rp\s?/, "");
+export type HariUang = { tgl: string; po: number; pj: number; total: number };
 
 /** Kalender sobek (pemilik 29 Des): satu lembar = satu hari yang ada uangnya. Usap kiri/kanan atau panah = pindah hari; lembarnya terlempar seperti disobek, hari tujuan sudah menunggu di bawahnya. */
 export default function KalenderSobek({ hari, ramai }: { hari: HariUang[]; /** tanggal paling ramai: lembar yang dibuka pertama */ ramai: string }) {
@@ -31,12 +32,13 @@ export default function KalenderSobek({ hari, ramai }: { hari: HariUang[]; /** t
   const lembar = (h: HariUang) => {
     const [y, m, d] = h.tgl.split("-").map(Number);
     return (
-      <div style={{ background: t.surface, borderRadius: 18, overflow: "hidden", textAlign: "center" }}>
-        <div aria-hidden className="flex items-center justify-between" style={{ height: 26, padding: "0 26px", background: t.primary }}>{[0, 1, 2, 3, 4].map((n) => <i key={n} style={{ width: 16, height: 6, borderRadius: 3, background: t.bg }} />)}</div>
-        <div style={{ padding: "10px 0 14px" }}>
+      <div style={{ background: t.surface, borderRadius: SUDUT.kartu, overflow: "hidden", textAlign: "center" }}>
+        <div aria-hidden className="flex items-center justify-between" style={{ height: 32, padding: "0 30px", background: t.primary }}>{[0, 1, 2, 3, 4].map((n) => <i key={n} style={{ width: 16, height: 6, borderRadius: 3, background: t.bg }} />)}</div>
+        <div style={{ padding: "8px 0 10px", minHeight: 214, boxSizing: "border-box" }}>
           <div style={{ fontSize: 15.5, fontWeight: 600, color: t.text2, lineHeight: 1.4 }}>{HARI[new Date(y, m - 1, d).getDay()]}</div>
-          <div style={{ fontSize: 92, fontWeight: 800, letterSpacing: "-.05em", lineHeight: 1.08 }}>{d}</div>
-          <div style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.4 }}>{rupiah(h.total)}</div>
+          <div style={{ fontSize: 88, fontWeight: 800, letterSpacing: "-.05em", lineHeight: 1.05 }}>{d}</div>
+          <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.4 }}>{rupiah(h.total)}</div>
+          <div style={{ fontSize: 14, lineHeight: 1.5, color: t.text2, whiteSpace: "nowrap" }}>{[h.po && `Pre-order ${angka(h.po)}`, h.pj && `Penjualan ${angka(h.pj)}`].filter(Boolean).map((x) => <div key={x as string}>{x}</div>)}</div>
           <div style={{ height: 21, fontSize: 14.5, fontWeight: 600, color: t.successText }}>{h.tgl === ramai && hari.length > 1 ? "Paling ramai" : ""}</div>
         </div>
       </div>

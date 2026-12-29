@@ -9,7 +9,7 @@ export default function AkunSheet({ onClose }: { onClose: () => void }) {
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 120, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.45)" }} />
-      <div role="dialog" aria-label="Akun" style={{ position: "relative", background: t.surface, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: "20px 20px 28px", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+      <div role="dialog" aria-label="Akun" style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: "20px 20px 28px", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
         <div className="flex items-center justify-between" style={{ marginBottom: 6 }}>
           <div style={{ fontSize: 20, fontWeight: 800 }}>Masuk sebagai {namaUntukHeader() || "—"}</div>
           <TombolTutup onClick={onClose} />

@@ -41,7 +41,7 @@ export const TEMPAT: Tempat[] = [
   ] },
   { id: "tagih", judul: "Transaksi, layar Tagih", ada: '[aria-label="Isi pesan"]', langkah: [
     { nama: "Isi pesan", cari: '[aria-label="Isi pesan"]', teks: "Edit pesan tagihan." },
-    { nama: "Tambah", cari: '[aria-label="Tambah ke tagihan"]', teks: "Gabungkan tagihan kakak dan adik, atau utang lama." },
+    { nama: "Gabungkan", cari: '[aria-label="Gabungkan tagihan"]', teks: "Gabungkan tagihan kakak dan adik, atau tagihan lama." },
     { nama: "Salin", cari: '[aria-label="Salin pesan"]', teks: "Salin pesan tanpa mengubah status tagihan." },
     { nama: "Buka WA", kata: "^Buka WA$", teks: "Buka WhatsApp untuk mengirim tagihan." },
     { nama: "Panah kanan", cari: '[aria-label="Lewati"]', teks: "Lewati anak tanpa mengirim tagihan." },
@@ -82,7 +82,7 @@ export const TEMPAT: Tempat[] = [
     { nama: "Catatan", cari: '[aria-label="Buka semua catatan"]', teks: "Lihat riwayat aktivitas." },
     { nama: "Edit", kata: "^Edit$", teks: "Perbaiki nama atau kelas anak." },
     { nama: "Waktu", kata: "^Waktu$", teks: "Atur jam pengambilan pesanan." },
-    { nama: "Tagihan", kata: "^Tagihan$", teks: "Atur pesan tagihan dan nomor rekening." },
+    { nama: "Draf WA", kata: "^Draf WA$", teks: "Atur pesan tagihan dan nomor rekening." },
     { nama: "Sampah", cari: '[aria-label^="Sampah"]', teks: "Lihat dan pulihkan pesanan yang dibuang dalam 30 hari." },
   ] },
 ];
