@@ -81,7 +81,7 @@ export default function PetunjukSorot({ tab }: { tab: string }) {
       {l.gerak && <span key={i} aria-hidden data-jari style={{ position: "absolute", left: k.x + k.w / 2 - 17, top: k.y + k.h / 2 - 17, width: 34, height: 34, borderRadius: 999, background: "rgba(42,40,32,.35)", border: "3px solid #fff", boxSizing: "border-box", animation: `jari-${l.gerak} 1.8s ease-in-out 3 both` }} />}
       <span aria-hidden style={{ position: "absolute", left: ujung, ...(bawah ? { top: k.y + k.h + 11 } : { top: k.y - 25 }), width: 14, height: 14, borderRadius: 3, background: t.surface, transform: "rotate(45deg)" }} />
       <div style={{ position: "absolute", left: kiri, width: lebar, boxSizing: "border-box", ...(bawah ? { top: k.y + k.h + 17 } : { bottom: window.innerHeight - k.y + 17 }), background: t.surface, borderRadius: 16, padding: "12px 8px 6px 16px" }}>
-        <div aria-live="polite" style={{ fontSize: 15.5, fontWeight: 500, lineHeight: 1.42, color: t.text, paddingRight: 8 }}>{l.teks}</div>
+        <div aria-live="polite" style={{ fontSize: 15.5, fontWeight: 500, lineHeight: 1.42, color: t.text, paddingRight: 8 }}><b style={{ fontWeight: 700 }}>{l.nama}:</b> {l.teks}</div>
         <div className="flex items-center justify-between">
           {akhir ? <span /> : <button onClick={(e) => { e.stopPropagation(); selesai(tempat.id); }} style={{ height: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2, cursor: "pointer" }}>Lewati</button>}
           <button aria-label={akhir ? "Selesai" : "Lanjut"} style={{ width: 44, height: 44, border: "none", background: "transparent", padding: 0, cursor: "pointer", display: "grid", placeItems: "center" }}>
