@@ -41,8 +41,13 @@ export const TEMPAT: Tempat[] = [
     { nama: "Isi pesan", cari: '[aria-label="Isi pesan"]', teks: "Pesan yang akan dikirim. Ketuk kalau mau mengubah kata-katanya." },
     { nama: "Gabung anak", cari: '[aria-label^="Gabung dengan "], [aria-label="Tambah anak"]', teks: "Gabungkan tagihan kakak dan adik jadi satu pesan." },
     { nama: "Salin", cari: '[aria-label="Salin pesan"]', teks: "Hanya menyalin pesannya. Belum dianggap ditagih." },
-    { nama: "Buka WA", kata: "^Buka WA$", teks: "WA terbuka, tinggal tekan kirim di sana. Di sini langsung tercatat Ditagih dan pindah ke anak berikutnya." },
+    { nama: "Buka WA", kata: "^Buka WA$", teks: "WA terbuka, tinggal tekan kirim di sana. Di sini langsung tercatat Ditagih, lalu pindah ke anak berikutnya." },
     { nama: "Panah kanan", cari: '[aria-label="Lewati"]', teks: "Lewati anak ini. Tidak ditagih, tetap ada di Utang." },
+  ] },
+  { id: "panjang", judul: "Transaksi, teks tagihan terlalu panjang", ada: "[data-panjang]", langkah: [
+    { nama: "Teks terlalu panjang", cari: "[data-panjang]", teks: "Pesan sepanjang ini tidak bisa terisi sendiri di WA. Harus disalin manual." },
+    { nama: "Salin manual", cari: '[aria-label="Salin pesan"], [aria-label=Tersalin]', teks: "Teks terlalu panjang? Ketuk Salin dulu." },
+    { nama: "Buka WA, lalu tempel", kata: "^Buka WA$", teks: "Sesudah disalin, Buka WA. Tahan kolom ketik di sana, pilih Tempel, baru kirim." },
   ] },
   { id: "lunaskan", judul: "Transaksi, pilih tanggal yang dibayar", ada: "[data-sorot=lunaskan]", langkah: [
     { nama: "Centang tanggal", cari: "[data-sorot=lunaskan]", teks: "Bayar sebagian? Lepas centang tanggal yang belum dibayar. Itu tetap jadi utang." },

@@ -65,7 +65,7 @@ export default function KotakPesan({ teks, onUbah, gagal = false }: { teks: stri
       </div>
       {/* Di LUAR hijau, satu baris, diam: saran (kiri) dan hitungan (kanan). */}
       <div className="flex items-center justify-between" style={{ flex: "none", gap: 5, padding: "8px 2px 0", fontSize: 12.5, fontWeight: 500, lineHeight: 1.35, color: t.text2 }}>
-        <span style={{ minWidth: 0, letterSpacing: "-.015em", color: gagal ? t.error : t.text }}>{gagal ? "Gagal menyalin. Tekan Salin lagi." : lebih ? "Teks terlalu panjang, salin ke WA" : ""}</span>
+        <span data-panjang={lebih ? "" : undefined} style={{ minWidth: 0, fontSize: 14, color: gagal ? t.error : t.text }}>{gagal ? "Gagal menyalin. Tekan Salin lagi." : lebih ? <><b style={{ fontWeight: 700 }}>Teks terlalu panjang.</b><br />Salin dulu, lalu tempel di WA.</> : ""}</span>
         <span className="flex items-center" style={{ flex: "none", gap: 5 }}>
           <span aria-label="Panjang pesan">{angka(n)}/{angka(BATAS_LINK_WA)}</span>
           <svg width={18} height={18} viewBox="0 0 18 18" fill="none" strokeWidth={2.4} aria-hidden="true" data-cincin={lebih ? "merah" : dekat ? "kuning" : "netral"} style={{ flex: "none", transform: "rotate(-90deg)" }}>

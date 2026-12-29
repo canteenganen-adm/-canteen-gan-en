@@ -22,8 +22,8 @@ type Kotak = { x: number; y: number; w: number; h: number };
 const terlihat = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 /** Popup yang dikenal menang atas tab; popup lain yang terbuka = diam. */
 const tempatKini = (tab: string): Tempat | undefined => {
-  const popup = TEMPAT.find((x) => x.ada && [...document.querySelectorAll(x.ada)].some(terlihat));
-  if (popup) return popup;
+  const popup = TEMPAT.filter((x) => x.ada && [...document.querySelectorAll(x.ada)].some(terlihat));
+  if (popup.length) return popup.find((x) => sorotMenunggu(x.id)) ?? popup[0];
   return document.querySelector("[role=dialog]:not([data-petunjuk])") ? undefined : TEMPAT.find((x) => x.id === tab);
 };
 /** Kotak barang yang benar-benar terlihat (tidak tertutup popup, tidak terpotong tepi layar). */

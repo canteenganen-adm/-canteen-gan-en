@@ -15,6 +15,7 @@ export const PEMBARUAN: Pembaruan[] = [
     "Transaksi: bayar sebagian? Geser anak ke kiri, tekan Lunas, lepas centang tanggal yang belum dibayar.",
     "Transaksi: ketuk satu tanggal untuk lihat struknya, dengan cap LUNAS atau BATAL.",
     "Transaksi: uang masuk di Lunas sekarang sama dengan angka di Kantin.",
+    "Transaksi: kalau teks tagihan terlalu panjang, tertulis caranya: salin dulu, lalu tempel di WA.",
     "Menu: yang belum punya kelompok ada di Perlu diatur, di samping Semua.",
     "Menu: tombol Simpan hanya muncul kalau ada yang perlu disimpan.",
     "Kantin: uang masuk sebulan ada di kartu atas. Usap untuk bulan lain, ketuk untuk Rincian.",
