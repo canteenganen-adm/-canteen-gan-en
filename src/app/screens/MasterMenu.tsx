@@ -611,7 +611,7 @@ export default function MasterMenu({
                 <div style={{ minWidth: 0, fontSize: 15, color: t.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><b style={{ fontWeight: 700, color: t.text }}>{tglSingkat(tanggal)}</b> · {aktifCount} menu</div>
                 <div className="flex items-center" style={{ gap: 4, flex: "none" }}>
                   {dailyDirty && (
-                    <button onClick={() => { setDraft({ ...seed }); setToast("Perubahan dibuang — menu kembali seperti tersimpan"); }} disabled={saving}
+                    <button onClick={() => { setDraft({ ...seed }); setToast("Perubahan dibatalkan"); }} disabled={saving}
                       style={{ height: 44, padding: "0 12px", border: "none", background: "transparent", color: t.text2, fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
                       Batal
                     </button>

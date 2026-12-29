@@ -11,7 +11,7 @@ import KepalaSub, { TombolTutup } from "../components/KepalaSub";
 import RailKategori from "../components/RailKategori";
 import AkunSheet from "../components/AkunSheet";
 import { KET_DAFTAR, NAMA_DAFTAR, TINGGI_CARI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH } from "../../lib/theme";
-import PanduanBacaan from "../components/PanduanBacaan";
+import BukuPanduan from "../components/BukuPanduan";
 import { fetchRingkasBulan, type RingkasBulan } from "../../lib/canteenApi";
 import KantinAtas, { type Ym } from "../components/KantinAtas";
 import CatatanHidup, { SemuaCatatan } from "../components/CatatanHidup";
@@ -776,13 +776,13 @@ export default function Pengaturan({
     );
   }
 
-  /* ===== VIEW: Panduan bacaan = isi yang SAMA dengan petunjuk di layar (lib/isiPetunjuk.ts), jadi tidak pernah ketinggalan zaman ===== */
+  /* ===== VIEW: Panduan bacaan = buku sekolah (BukuPanduan.tsx) ===== */
   if (panduanOpen) {
     return (
       <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
         <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 60px" }}>
           <KepalaSub judul="Buku Panduan" onBack={() => setPanduanOpen(false)} />
-          <PanduanBacaan />
+          <BukuPanduan />
         </div>
       </div>
     );
@@ -843,7 +843,7 @@ export default function Pengaturan({
       {pilihPanduan && (
         <Lembar judul="Panduan" onClose={() => setPilihPanduan(false)}>
           <div style={{ margin: "0 20px", background: t.surface, borderRadius: SUDUT.kartu, padding: "2px 18px" }}>
-            {([[Lightbulb, "Jelajahi Aplikasi", "Dipandu langsung di layar", () => ulangSorot()], [BookOpen, "Buku Panduan", "Penjelasan setiap tombol", () => setPanduanOpen(true)]] as [typeof Pencil, string, string, () => void][]).map(([Ic, a, b, jalan], n) => (
+            {([[Lightbulb, "Jelajahi Aplikasi", "Dipandu langsung di layar", () => ulangSorot()], [BookOpen, "Buku Panduan", "Penjelasan dan gambar", () => setPanduanOpen(true)]] as [typeof Pencil, string, string, () => void][]).map(([Ic, a, b, jalan], n) => (
               <button key={a} onClick={() => { setPilihPanduan(false); setLembar(null); jalan(); }} className="flex items-center"
                 style={{ width: "100%", minHeight: 68, gap: 16, padding: 0, border: "none", borderTop: n ? `1px solid ${t.divider}` : "none", background: "transparent", color: t.text, fontFamily: "inherit", textAlign: "left", cursor: "pointer" }}>
                 <Ic size={22} strokeWidth={1.8} style={{ flex: "none" }} /><span><span style={{ display: "block", ...NAMA_DAFTAR }}>{a}</span><span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{b}</span></span>
