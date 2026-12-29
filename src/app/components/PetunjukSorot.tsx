@@ -6,7 +6,7 @@ import { sudahBisa } from "./PetunjukGeser";
 
 /* Petunjuk tahun baru (pemilik 28-29 Des: bubble kecil, tanpa judul, tanpa "Oke", dan menjelaskan SEMUA fungsi): mulai 1 Jan 2027, saat sebuah tab atau popup
    PERTAMA kali dibuka, barangnya disorot satu per satu (isi: lib/isiPetunjuk.ts). Ketuk di mana saja = lanjut (kecuali langkah terakhir: harus tombol centang), panah kiri = kembali, "Lewati" = berhenti. Sekali per tempat per HP.
-   Barang yang sedang tidak terlihat dilompati. Diulang dari ikon orang → Panduan → Panduan langsung (`ulangSorot`, berlaku juga sebelum 1 Jan). */
+   Barang yang sedang tidak terlihat dilompati. Diulang dari ikon orang → Panduan → Jelajahi Aplikasi (`ulangSorot`, berlaku juga sebelum 1 Jan). */
 /** Simulasi di Penjualan (langkah `sim`): detail true = mulai/ulang dengan keranjang kosong, false = kembalikan keranjang asli. */
 export const SIMULASI = "ganen-simulasi";
 /** Jumlah isi keranjang ASLI di Penjualan. Selama ada isinya, petunjuk tidak pindah tab sendiri: pindah tab mengosongkan keranjang. */

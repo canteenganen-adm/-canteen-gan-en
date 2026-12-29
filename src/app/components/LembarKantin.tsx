@@ -86,7 +86,7 @@ function Bagian({ judul, nilai, ket, warna, isi, garis }: { judul: string; nilai
   const [buka, setBuka] = useState(false), ada = isi.length > 0;
   return (
     <section aria-label={judul} style={{ borderTop: garis ? `1px solid ${t.divider}` : "none" }}>
-      <button onClick={() => setBuka(!buka)} disabled={!ada} aria-expanded={buka} className="flex items-center" style={{ width: "100%", minHeight: 54, gap: 10, padding: "4px 0", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 16, lineHeight: 1.35, color: t.text, textAlign: "left", cursor: ada ? "pointer" : "default" }}>
+      <button onClick={() => setBuka(!buka)} disabled={!ada} aria-expanded={buka} className="flex items-center" style={{ width: "100%", minHeight: 50, gap: 10, padding: "4px 0", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 16, lineHeight: 1.35, color: t.text, textAlign: "left", cursor: ada ? "pointer" : "default" }}>
         <span style={{ flex: "none", color: t.text2 }}>{judul}</span>
         <span style={{ flex: 1, minWidth: 0, textAlign: "right", fontWeight: 700, color: warna }}>{nilai}{ket && <span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{ket}</span>}</span>
         {ada && <ChevronRight size={18} color={t.text2} style={{ flex: "none", transform: buka ? "rotate(90deg)" : "none", transition: "transform .15s" }} />}
@@ -157,8 +157,8 @@ export function RincianBulan({ ym, kini, awal, data, onYm, onClose }: { ym: Ym; 
           </div>
         ) : (
           <div style={{ background: t.surface, borderRadius: SUDUT.kartu, padding: "0 18px" }}>
-            <Bagian key={`m${kunci}`} judul="Paling laku" nilai={!d ? "…" : d.menu[0]?.nama ?? "-"} ket={d?.menu[0] && `${d.menu[0].qty} porsi`} isi={d?.menu.map((m) => ({ k: m.nama, nama: m.nama, kanan: `${m.qty} porsi` })) ?? []} />
-            <Bagian key={`b${kunci}`} garis judul="Belum bayar" nilai={!belum || !data ? "…" : belum.length ? rupiah(data.belum) : "Tidak ada"} ket={belum?.length ? `${belum.length} orang` : undefined} warna={belum?.length ? t.error : undefined}
+            <Bagian key={`m${kunci}`} judul="Paling laku" nilai={!d ? "…" : d.menu[0]?.nama ?? "-"} isi={d?.menu.map((m) => ({ k: m.nama, nama: m.nama, kanan: `${m.qty} porsi` })) ?? []} />
+            <Bagian key={`b${kunci}`} garis judul="Belum bayar" nilai={!belum || !data ? "…" : belum.length ? rupiah(data.belum) : "Tidak ada"} warna={belum?.length ? t.error : undefined}
               isi={belum?.map((o) => ({ k: `${o.nama}|${o.kelas}`, nama: o.nama, ket: o.kelas.replace(/^(SD|SMP|SMA) (?=\d)/, ""), kanan: angka(o.belum), warna: t.error })) ?? []} />
           </div>
         )}
