@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { TombolTutup } from "./KepalaSub";
-import KalenderSobek from "./KalenderSobek";
+import KalenderUang from "./KalenderUang";
 import { rupiah } from "../../lib/format";
 import { KET_DAFTAR, SUDUT, t } from "../../lib/theme";
 import { BULAN, type Ym } from "./KantinAtas";
@@ -79,27 +79,27 @@ export const GERIGI = "conic-gradient(from -45deg at bottom,#0000,#000 1deg 89de
 export const PUTUS: React.CSSProperties = { borderTop: `1.5px dashed ${t.borderStrong}`, margin: "14px 0" };
 
 type Baris = { k: string; nama: string; ket?: string; kanan: string; warna?: string };
-/** Judul kecil + kartu berisi tiga teratas; sisanya dibuka di tempat. */
-function Bagian({ judul, jumlah, isi, kosong }: { judul: string; jumlah?: string; isi: Baris[] | null; kosong: string }) {
-  const [semua, setSemua] = useState(false);
+/** Satu baris ringkas; diketuk = daftar lengkapnya terbuka di tempat. */
+function Bagian({ judul, nilai, ket, warna, isi, garis }: { judul: string; nilai: string; ket?: string; warna?: string; isi: Baris[]; garis?: boolean }) {
+  const [buka, setBuka] = useState(false), ada = isi.length > 0;
   return (
-    <section aria-label={judul} style={{ marginBottom: 16 }}>
-      <div className="flex items-baseline justify-between" style={{ padding: "0 2px 7px" }}><span style={{ fontSize: 15.5, fontWeight: 700 }}>{judul}</span><span style={{ ...KET_DAFTAR, color: t.text2 }}>{jumlah}</span></div>
-      <div style={{ background: t.surface, borderRadius: SUDUT.kartu, padding: "4px 16px" }}>
-        {!isi?.length ? <div style={{ minHeight: 44, display: "flex", alignItems: "center", fontSize: 15, color: t.text2 }}>{isi ? kosong : "Memuat…"}</div>
-          : (semua ? isi : isi.slice(0, 3)).map((b) => (
-            <div key={b.k} className="flex items-center justify-between" style={{ gap: 14, minHeight: 42, padding: "5px 0", boxSizing: "border-box", fontSize: 15.5, lineHeight: 1.35 }}>
-              <span style={{ minWidth: 0 }}>{b.nama}{b.ket && <span style={{ color: t.text2 }}> {b.ket}</span>}</span><span style={{ flex: "none", fontWeight: 600, color: b.warna ?? t.text }}>{b.kanan}</span>
-            </div>
-          ))}
-        {!!isi && isi.length > 3 && <button onClick={() => setSemua(!semua)} aria-expanded={semua} style={{ width: "100%", minHeight: 44, padding: 0, border: "none", borderTop: `1px solid ${t.divider}`, background: "transparent", fontFamily: "inherit", fontSize: 14.5, fontWeight: 600, color: t.text2, cursor: "pointer" }}>{semua ? "Tampilkan 3 saja" : `Lihat ${isi.length - 3} lainnya`}</button>}
-      </div>
+    <section aria-label={judul} style={{ borderTop: garis ? `1px solid ${t.divider}` : "none" }}>
+      <button onClick={() => setBuka(!buka)} disabled={!ada} aria-expanded={buka} className="flex items-center" style={{ width: "100%", minHeight: 60, gap: 10, padding: "6px 0", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 15.5, lineHeight: 1.35, color: t.text, textAlign: "left", cursor: ada ? "pointer" : "default" }}>
+        <span style={{ flex: "none", color: t.text2 }}>{judul}</span>
+        <span style={{ flex: 1, minWidth: 0, textAlign: "right", fontWeight: 700, color: warna }}>{nilai}{ket && <span style={{ display: "block", ...KET_DAFTAR, color: t.text2 }}>{ket}</span>}</span>
+        {ada && <ChevronRight size={18} color={t.text2} style={{ flex: "none", transform: buka ? "rotate(90deg)" : "none", transition: "transform .15s" }} />}
+      </button>
+      {buka && <div style={{ padding: "0 0 10px" }}>{isi.map((b) => (
+        <div key={b.k} className="flex items-center justify-between" style={{ gap: 14, minHeight: 38, fontSize: 15, lineHeight: 1.35 }}>
+          <span style={{ minWidth: 0 }}>{b.nama}{b.ket && <span style={{ color: t.text2 }}> {b.ket}</span>}</span><span style={{ flex: "none", fontWeight: 600, color: b.warna ?? t.text }}>{b.kanan}</span>
+        </div>
+      ))}</div>}
     </section>
   );
 }
 
-/** Rincian satu bulan (pemilik 29 Des): hanya yang BELUM ada di kartu uang — uang per hari (kalender sobek), Paling laku, Belum bayar — lalu "Unduh laporan" → PDF / Excel.
- *  Total bulan, Pre-order, Penjualan sebulan TIDAK diulang di sini. Ditolak: rel empat bagian, satu kertas panjang, batang, cerita, empat pintu, titik-titik, poster + kalender ("bertabrakan"). */
+/** Rincian satu bulan (pemilik 29 Des): hanya yang BELUM ada di kartu uang — uang per hari (`KalenderUang`), Paling laku, Belum bayar (diketuk = daftarnya) — lalu "Unduh laporan" → PDF / Excel.
+ *  Total bulan, Pre-order, Penjualan sebulan TIDAK diulang di sini. Ditolak: rel empat bagian, satu kertas panjang, batang, cerita, empat pintu, titik-titik, kalender sobek, poster + kalender ("bertabrakan"). */
 export function RincianBulan({ ym, kini, awal, data, onYm, onClose }: { ym: Ym; kini: Ym; awal: Ym; data: RingkasBulan | null; onYm: (a: Ym) => void; onClose: () => void }) {
   const [isi, setIsi] = useState<Record<string, IsiBulan>>({}), [gagal, setGagal] = useState(false), [coba, setCoba] = useState(0);
   const [sibuk, setSibuk] = useState<"pdf" | "xlsx" | null>(null), [galat, setGalat] = useState(false), [pilihUnduh, setPilihUnduh] = useState(false);
@@ -122,7 +122,7 @@ export function RincianBulan({ ym, kini, awal, data, onYm, onClose }: { ym: Ym; 
   const no = (a: Ym) => a.y * 12 + a.m, bisaMundur = no(ym) > no(awal), bisaMaju = no(ym) < no(kini);
   const panah = (bisa: boolean): React.CSSProperties => ({ flex: "none", width: 44, height: 44, border: "none", background: "transparent", color: t.text, display: "grid", placeItems: "center", padding: 0, cursor: bisa ? "pointer" : "default", opacity: bisa ? 1 : 0.25 });
   const belum = d?.orang.filter((o) => o.belum > 0).sort((a, b) => b.belum - a.belum), angka = (n: number) => rupiah(n).replace(/^Rp\s?/, "");
-  const hari = (data?.hari ?? []).map((h) => ({ ...h, total: h.po + h.pj })).filter((h) => h.total > 0).sort((a, b) => a.tgl.localeCompare(b.tgl)), ramai = hari.reduce<(typeof hari)[number] | null>((a, h) => (!a || h.total > a.total ? h : a), null);
+  const hari = (data?.hari ?? []).map((h) => ({ ...h, total: h.po + h.pj })).filter((h) => h.total > 0).sort((a, b) => a.tgl.localeCompare(b.tgl));
   return (
     <Lembar judul="Rincian" kepala={
       <div className="flex items-center" style={{ height: 32, whiteSpace: "nowrap" }}>
@@ -146,17 +146,18 @@ export function RincianBulan({ ym, kini, awal, data, onYm, onClose }: { ym: Ym; 
       </>
     }>
       <div style={{ padding: "0 20px" }}>
-        {hari.length > 0 && <KalenderSobek key={kunci} hari={hari} ramai={ramai!.tgl} />}
+        {hari.length > 0 && <KalenderUang key={kunci} y={ym.y} m={ym.m} hari={hari} namaBulan={BULAN[ym.m]} />}
         {data && !hari.length && <div style={{ padding: "40px 0", textAlign: "center", fontSize: 15.5, color: t.text2 }}>Belum ada uang masuk.</div>}
         {gagal && !d ? (
           <div className="flex items-center justify-between" style={{ fontSize: 15, color: t.error }}>Gagal memuat.
             <button onClick={() => setCoba((n) => n + 1)} style={{ minHeight: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 15, fontWeight: 700, color: t.text, cursor: "pointer" }}>Coba lagi</button>
           </div>
         ) : (
-          <>
-            <Bagian key={`m${kunci}`} judul="Paling laku" kosong="Belum ada pesanan." isi={d?.menu.map((m) => ({ k: m.nama, nama: m.nama, kanan: `${m.qty} porsi` })) ?? null} />
-            <Bagian key={`b${kunci}`} judul="Belum bayar" jumlah={belum?.length ? `${belum.length} orang` : ""} kosong="Semua sudah bayar." isi={belum?.map((o) => ({ k: `${o.nama}|${o.kelas}`, nama: o.nama, ket: o.kelas.replace(/^(SD|SMP|SMA) (?=\d)/, ""), kanan: angka(o.belum), warna: t.error })) ?? null} />
-          </>
+          <div style={{ background: t.surface, borderRadius: SUDUT.kartu, padding: "0 18px" }}>
+            <Bagian key={`m${kunci}`} judul="Paling laku" nilai={!d ? "…" : d.menu[0]?.nama ?? "-"} ket={d?.menu[0] && `${d.menu[0].qty} porsi`} isi={d?.menu.map((m) => ({ k: m.nama, nama: m.nama, kanan: `${m.qty} porsi` })) ?? []} />
+            <Bagian key={`b${kunci}`} garis judul="Belum bayar" nilai={!belum || !data ? "…" : belum.length ? rupiah(data.belum) : "Tidak ada"} ket={belum?.length ? `${belum.length} orang` : undefined} warna={belum?.length ? t.error : undefined}
+              isi={belum?.map((o) => ({ k: `${o.nama}|${o.kelas}`, nama: o.nama, ket: o.kelas.replace(/^(SD|SMP|SMA) (?=\d)/, ""), kanan: angka(o.belum), warna: t.error })) ?? []} />
+          </div>
         )}
       </div>
     </Lembar>

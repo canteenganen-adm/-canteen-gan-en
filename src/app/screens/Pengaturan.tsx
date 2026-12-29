@@ -525,7 +525,7 @@ export default function Pengaturan({
           <div style={{ padding: "0 20px" }}>
             {!searchQ.trim() && (
               <div style={{ textAlign: "center", color: t.text2, fontSize: 14.5, padding: "48px 10px" }}>
-                Masukkan nama siswa atau nomor WhatsApp untuk mencari pesanan.
+                Masukkan nama atau nomor WhatsApp untuk mencari pesanan.
               </div>
             )}
             {searchQ.trim() && searchResults.length === 0 && (

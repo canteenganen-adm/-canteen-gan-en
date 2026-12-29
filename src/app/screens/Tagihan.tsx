@@ -1047,7 +1047,7 @@ export default function Tagihan({
                   total={gabung}
                   kapsul={waDraft.siblings.length > 0 && (
                     <KapsulAnak kurang={!!waDraft.merged} onClick={toggleMergeWa}
-                      nama={waDraft.siblings.length > 1 ? `${waDraft.siblings.length} anak` : toTitleCase(waDraft.siblings[0].customer.nama).trim().split(" ")[0]}
+                      nama={waDraft.siblings.length > 1 ? `${waDraft.siblings.length} orang` : toTitleCase(waDraft.siblings[0].customer.nama).trim().split(" ")[0]}
                       label={`${waDraft.merged ? "Pisahkan" : "Gabung dengan"} ${waDraft.siblings.map((x) => toTitleCase(x.customer.nama)).join(", ")}`} />
                   )}
                   pesan={<KotakPesan teks={waDraft.text} onUbah={(text) => setWaDraft({ ...waDraft, text })} />} />

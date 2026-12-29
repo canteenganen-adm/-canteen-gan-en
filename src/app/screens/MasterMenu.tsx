@@ -715,7 +715,7 @@ export default function MasterMenu({
                   return (
                     <button key={m.id} onClick={() => tandaiTetap([m.id], !on)} role="checkbox" aria-checked={on} className="flex items-center"
                       style={{ gap: 14, width: "100%", minHeight: 54, padding: "6px 0", border: "none", borderTop: i ? `1px solid ${t.divider}` : "none", background: "none", textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: t.text }}>
-                      <span aria-hidden style={{ flex: "none", width: 26, height: 26, boxSizing: "border-box", borderRadius: 13, display: "grid", placeItems: "center", border: `2px solid ${on ? t.success : t.borderStrong}`, background: on ? t.success : "transparent", color: t.surface }}>{on && <Check size={15} strokeWidth={3.5} />}</span>
+                      <span aria-hidden style={{ flex: "none", width: 26, height: 26, boxSizing: "border-box", borderRadius: 13, display: "grid", placeItems: "center", border: `2px solid ${on ? t.primary : t.borderStrong}`, background: on ? t.primary : "transparent", color: t.onPrimary }}>{on && <Check size={15} strokeWidth={3.5} />}</span>
                       <span style={{ flex: 1, minWidth: 0, ...NAMA_DAFTAR }}>{toTitleCase(m.name)}</span>
                     </button>
                   );
@@ -869,11 +869,6 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
 }) {
   const hasVariants = m.variants.length > 0;
   const [newCatMode, setNewCatMode] = useState(false);
-  const chipsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const c = chipsRef.current; const on = c?.querySelector('[aria-pressed="true"]') as HTMLElement | null;
-    if (c && on) c.scrollLeft = Math.max(0, on.offsetLeft - 8);
-  }, [newCatMode]);
   const [newCat, setNewCat] = useState("");
   // Harga minimal Rp1.000 (permintaan Mama 4 Nov: pernah tersimpan Rp0): di bawah itu tidak bisa disimpan
   const HARGA_MIN = 1000;
@@ -903,94 +898,79 @@ function Editor({ m, categories, onClose, onPatch, onRemove, isNew = false, onSa
   const removeVariant = (id: string) => onPatch({ variants: m.variants.filter((v) => v.id !== id) });
 
   const [dicoba, setDicoba] = useState(false);
-  const pil = (on: boolean): React.CSSProperties => ({ flex: "none", height: 44, padding: "0 16px", borderRadius: SUDUT.tombol, border: "none", background: on ? t.primary : t.surface, color: t.text, fontFamily: "inherit", fontSize: 15, fontWeight: on ? 700 : 500, cursor: "pointer", whiteSpace: "nowrap" });
+  const salah = !dicoba ? "" : !m.name.trim() ? "Nama belum diisi." : hargaBermasalah ? "Harga minimal Rp1.000." : !canSaveNew ? "Kelompok di halaman orang tua belum dipilih." : "";
+  const hapusUkuran = (id: string) => (m.variants.length > 1 ? removeVariant(id) : enableVariants(false));
+  /* Ringkas (pemilik 29 Des: "maunya sesuatu yang ringkas"): SATU kartu, satu baris satu hal. "Tampil di" tidak ada di sini karena garpu dan keranjang sudah ada di daftar menu. */
   return (
     <Lembar judul={isNew ? "Menu Baru" : "Edit Menu"} z={50} onClose={onClose} kaki={
-      <button onClick={() => { if (canSaveNew) onSaveNew?.(); else setDicoba(true); }} aria-disabled={!canSaveNew}
-        style={{ width: "100%", height: 52, marginTop: 12, borderRadius: SUDUT.tombol, border: "none", background: canSaveNew ? t.primary : t.divider, color: canSaveNew ? t.onPrimary : t.text2, fontWeight: 800, fontSize: 16.5, cursor: "pointer", fontFamily: "inherit" }}>Simpan</button>
+      <div style={{ paddingTop: 12 }}>
+        {salah && <div role="alert" style={{ marginBottom: 10, fontSize: 14.5, fontWeight: 600, color: t.error }}>{salah}</div>}
+        <div className="flex" style={{ gap: 10 }}>
+          {!isNew && <button onClick={onRemove} aria-label="Hapus menu" style={{ flex: "none", width: 52, height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.divider, color: t.error, cursor: "pointer", display: "grid", placeItems: "center" }}><Trash2 size={20} strokeWidth={1.8} /></button>}
+          <button onClick={() => { if (canSaveNew) onSaveNew?.(); else setDicoba(true); }} aria-disabled={!canSaveNew}
+            style={{ flex: 1, height: 52, borderRadius: SUDUT.tombol, border: "none", background: canSaveNew ? t.primary : t.divider, color: canSaveNew ? t.onPrimary : t.text2, fontWeight: 800, fontSize: 16.5, cursor: "pointer", fontFamily: "inherit" }}>Simpan</button>
+        </div>
+      </div>
     }>
-      <div style={{ padding: "2px 20px 0" }}>
-        <Baris label="Nama menu" salah={dicoba && !m.name.trim() ? "Nama belum diisi." : ""}>
-          <input value={m.name} onChange={(e) => setName(e.target.value)} placeholder="Contoh: Nasi Goreng" aria-label="Nama menu" style={isian} />
-        </Baris>
+      <div style={{ margin: "4px 20px 0", background: t.surface, borderRadius: SUDUT.kartu, padding: "2px 18px" }}>
+        <input value={m.name} onChange={(e) => setName(e.target.value)} placeholder="Nama menu" aria-label="Nama menu" style={{ ...isian, height: 58, fontSize: 18, fontWeight: 700 }} />
+
+        {!hasVariants ? <Baris label="Harga"><Rupiah nilai={m.price} onUbah={setPrice} /></Baris> : m.variants.map((v) => (
+          <div key={v.id} className="flex items-center" style={{ minHeight: 54, gap: 12, borderTop: `1px solid ${t.divider}` }}>
+            <input value={v.name} onChange={(e) => patchVariant(v.id, { name: e.target.value })} placeholder="Ukuran" aria-label="Nama ukuran" style={{ ...isian, flex: 1 }} />
+            <Rupiah nilai={v.price} onUbah={(x) => patchVariant(v.id, { price: Number(x) })} />
+            <button onClick={() => hapusUkuran(v.id)} aria-label="Hapus ukuran" style={{ flex: "none", width: 44, height: 44, margin: "0 -13px 0 -8px", border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={18} /></button>
+          </div>
+        ))}
+        <button onClick={() => (hasVariants ? addVariant() : enableVariants(true))} className="flex items-center"
+          style={{ gap: 6, width: "100%", minHeight: 48, padding: 0, border: "none", borderTop: `1px solid ${t.divider}`, background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text2, fontWeight: 600, fontSize: 15 }}><Plus size={17} /> Tambah ukuran</button>
 
         <Baris label="Kategori">
           {newCatMode ? (
-            <div className="flex items-center" style={{ gap: 8 }}>
-              <input value={newCat} onChange={(e) => setNewCat(e.target.value)} autoFocus onKeyDown={(e) => e.key === "Enter" && applyNewCat()} placeholder="Nama kategori" aria-label="Nama kategori baru" style={isian} />
-              <button onClick={applyNewCat} aria-label="Simpan kategori baru" style={{ ...pil(true), width: 48, height: 48, padding: 0, display: "grid", placeItems: "center" }}><Check size={18} /></button>
-            </div>
-          ) : (
-            <div ref={chipsRef} className="flex hscroll" style={{ gap: 8, overflowX: "auto", margin: "0 -20px", padding: "0 20px", position: "relative" }}>
-              {catChips.map((c) => <button key={c} onClick={() => pickCategory(c)} aria-pressed={c === m.category} style={pil(c === m.category)}>{c}</button>)}
-              <button onClick={() => { setNewCatMode(true); setNewCat(""); }} aria-label="Kategori baru" className="flex items-center" style={{ ...pil(false), gap: 6, color: t.text2 }}><Plus size={17} /> Baru</button>
-            </div>
-          )}
+            <>
+              <input value={newCat} onChange={(e) => setNewCat(e.target.value)} autoFocus onKeyDown={(e) => e.key === "Enter" && applyNewCat()} onBlur={applyNewCat} placeholder="Nama kategori" aria-label="Nama kategori baru" style={{ ...isian, flex: 1, textAlign: "right" }} />
+              <button onMouseDown={(e) => e.preventDefault()} onClick={() => (newCat.trim() ? applyNewCat() : setNewCatMode(false))} aria-label="Simpan kategori baru" style={{ flex: "none", width: 44, height: 44, marginRight: -13, border: "none", background: "transparent", color: t.text, cursor: "pointer", display: "grid", placeItems: "center" }}><Check size={19} /></button>
+            </>
+          ) : <Pilihan label="Kategori" nilai={m.category} isi={catChips} onPilih={(v) => (v === BARU ? (setNewCat(""), setNewCatMode(true)) : pickCategory(v))} baru />}
         </Baris>
-
-        {/* Kelompok di halaman orang tua — WAJIB */}
-        <Baris label="Kelompok di halaman orang tua" salah={dicoba && !m.kategoriOrtu ? "Kelompok belum dipilih." : ""}>
-          <div style={{ position: "relative" }}>
-            <select value={m.kategoriOrtu || ""} onChange={(e) => onPatch({ kategoriOrtu: e.target.value })} aria-label="Kelompok di halaman orang tua"
-              style={{ ...isian, appearance: "none", WebkitAppearance: "none", paddingRight: 40, cursor: "pointer", color: m.kategoriOrtu ? t.text : t.text2 }}>
-              <option value="" disabled>Pilih kelompok</option>
-              {KATEGORI_ORTU_LIST.map((k) => <option key={k} value={k}>{k}</option>)}
-            </select>
-            <ChevronDown size={18} color={t.text2} aria-hidden style={{ position: "absolute", right: 14, top: 15, pointerEvents: "none" }} />
-          </div>
-        </Baris>
-
-        <Baris label={hasVariants ? "Ukuran dan harga" : "Harga"} salah={hargaBermasalah && (dicoba || (!hasVariants && !!m.price)) ? "Harga minimal Rp1.000." : ""}>
-          {!hasVariants ? <Rupiah nilai={m.price} onUbah={(v) => setPrice(v)} /> : m.variants.map((v, i) => (
-            <div key={v.id} className="flex items-center" style={{ gap: 8, marginTop: i ? 8 : 0 }}>
-              <input value={v.name} onChange={(e) => patchVariant(v.id, { name: e.target.value })} placeholder="S" aria-label="Nama ukuran" style={{ ...isian, width: 84, flex: "none", textAlign: "center" }} />
-              <Rupiah nilai={v.price} onUbah={(x) => patchVariant(v.id, { price: Number(x) })} />
-              <button onClick={() => (m.variants.length > 1 ? removeVariant(v.id) : enableVariants(false))} aria-label="Hapus ukuran"
-                style={{ flex: "none", width: 44, height: 48, marginRight: -10, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><Trash2 size={18} strokeWidth={1.8} /></button>
-            </div>
-          ))}
-          <button onClick={() => (hasVariants ? addVariant() : enableVariants(true))} className="flex items-center"
-            style={{ gap: 6, minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.text, fontWeight: 600, fontSize: 14.5 }}><Plus size={17} /> Tambah ukuran</button>
-        </Baris>
-
-        <Baris label="Tampil di">
-          <div className="flex" style={{ gap: 8 }}>
-            {([["preorder", "Pre-order", Utensils], ["sales", "Penjualan", IkonKeranjang]] as const).map(([k, lbl, Ic]) => {
-              const on = m.channels[k];
-              return <button key={k} onClick={() => onPatch({ channels: { ...m.channels, [k]: !on } })} aria-label={lbl} aria-pressed={on} className="flex items-center justify-center" style={{ ...pil(on), flex: 1, height: 48, gap: 8 }}><Ic size={19} /> {lbl}</button>;
-            })}
-          </div>
-        </Baris>
-
-        {!isNew && <button onClick={onRemove} style={{ display: "block", margin: "0 auto", minHeight: 44, padding: "0 16px", border: "none", background: "transparent", color: t.error, fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>Hapus menu</button>}
+        <Baris label="Halaman orang tua"><Pilihan label="Kelompok di halaman orang tua" nilai={m.kategoriOrtu || ""} isi={KATEGORI_ORTU_LIST} onPilih={(v) => onPatch({ kategoriOrtu: v })} /></Baris>
       </div>
     </Lembar>
   );
 }
 
-/** Satu isian editor: judul kecil di atas, kolomnya, lalu keterangan salah (hanya sesudah Simpan dicoba). */
-function Baris({ label, salah, children }: { label: string; salah?: string; children: React.ReactNode }) {
+/** Satu baris editor: judul kiri, isinya kanan. */
+function Baris({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div role="group" aria-label={label} style={{ marginBottom: 16 }}>
-      <div style={{ fontSize: 14, fontWeight: 600, color: t.text2, marginBottom: 7 }}>{label}</div>
-      {children}
-      {salah && <div role="alert" style={{ marginTop: 6, fontSize: 14, fontWeight: 600, color: t.error }}>{salah}</div>}
+    <div className="flex items-center justify-between" style={{ minHeight: 54, gap: 14, borderTop: `1px solid ${t.divider}` }}>
+      <span style={{ flex: "none", fontSize: 15.5, color: t.text2 }}>{label}</span>{children}
     </div>
+  );
+}
+const BARU = "__baru";
+/** Pilihan memakai daftar bawaan HP, jadi tidak memenuhi layar. */
+function Pilihan({ label, nilai, isi, onPilih, baru }: { label: string; nilai: string; isi: readonly string[]; onPilih: (v: string) => void; baru?: boolean }) {
+  return (
+    <span style={{ position: "relative", minWidth: 0, display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600, color: nilai ? t.text : t.text2 }}>
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nilai || "Pilih"}</span><ChevronDown size={17} color={t.text2} style={{ flex: "none" }} />
+      <select value={nilai} onChange={(e) => onPilih(e.target.value)} aria-label={label} style={{ position: "absolute", inset: "-12px 0 -12px -40px", opacity: 0, fontSize: 16, cursor: "pointer" }}>
+        <option value="" disabled>Pilih</option>
+        {isi.map((x) => <option key={x} value={x}>{x}</option>)}
+        {baru && <option value={BARU}>+ Kategori baru</option>}
+      </select>
+    </span>
   );
 }
 function Rupiah({ nilai, onUbah }: { nilai: number | null | undefined; onUbah: (v: string) => void }) {
   return (
-    <div className="flex items-center" style={{ ...isian, flex: 1, gap: 8 }}>
+    <label className="flex items-center" style={{ flex: "none", gap: 5, fontSize: 16, fontWeight: 600 }}>
       <span style={{ color: t.text2 }}>Rp</span>
-      <input type="text" inputMode="numeric" pattern="[0-9]*" value={nilai ? String(nilai) : ""} onChange={(e) => onUbah(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))} placeholder="0" aria-label="Harga"
-        style={{ flex: 1, minWidth: 0, width: "100%", height: "100%", border: "none", outline: "none", background: "transparent", fontFamily: "inherit", fontSize: 16, fontWeight: 500, color: t.text, padding: 0 }} />
-    </div>
+      <input type="text" inputMode="numeric" value={nilai ? nilai.toLocaleString("id-ID") : ""} onChange={(e) => onUbah(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))} placeholder="0" aria-label="Harga"
+        style={{ ...isian, width: `${Math.max(2, (nilai ? nilai.toLocaleString("id-ID") : "0").length) + 0.6}ch`, textAlign: "right", fontWeight: 700 }} />
+    </label>
   );
 }
-const isian: React.CSSProperties = {
-  width: "100%", minWidth: 0, height: 48, boxSizing: "border-box", padding: "0 14px", fontSize: 16, fontWeight: 500, color: t.text, background: t.surface,
-  border: "none", borderRadius: SUDUT.tombol, outline: "none", fontFamily: "inherit",
-};
+const isian: React.CSSProperties = { width: "100%", minWidth: 0, height: 48, boxSizing: "border-box", padding: 0, fontSize: 16, fontWeight: 600, color: t.text, background: "transparent", border: "none", outline: "none", fontFamily: "inherit" };
 
 const inputStyle: React.CSSProperties = {
   width: "100%", height: 50, fontSize: 16, color: t.text, background: t.surface,
