@@ -1,399 +1,240 @@
 import { rupiah, toTitleCase } from "./format";
-import { fetchTransactionsMonth, fetchMasukBulan } from "./canteenApi";
+import { fetchIsiMasa, fetchTransactionsMonth, fetchMasukBulan } from "./canteenApi";
 import { fetchCatatanBulan, type Catatan } from "./catatan";
 import { JENIS_PANJANG, isiCatatan, ringkas } from "./bacaCatatan";
 import { bacaNamaCatatan } from "./siapa";
-import type { Transaction } from "../types";
+import { hitungTepat, jamAmbil, telatDikemas } from "./tepatWaktu";
+import type { OrangBelum } from "./laporanPdf";
+import type { PickupSchedule, Transaction } from "../types";
 
-/* Isi berkas laporan bulanan (Excel dan PDF). Hanya MEMBACA. Layar Laporan sudah tidak ada (28 Des): angkanya di tab Kantin, rinciannya di berkas ini. */
+/* Berkas laporan bulanan. Hanya MEMBACA. PDF = untuk Mama, dibaca di HP (laporanPdf.ts). Excel = untuk pemilik melacak satu per satu, sekaligus cadangan lengkap. Angka keduanya dari sini. */
 
 const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const HARI = ["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
 const BLN_PENDEK = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 
-/** Waktu WIB (UTC+7) dari ISO — tanggal "YYYY-MM-DD" dan jam "HH:MM". */
-const wib = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString();
-const wibTanggal = (iso: string) => wib(iso).slice(0, 10);
-const wibDetik = (iso: string) => wib(iso).slice(11, 19);
-/** "2026-12-29 07:16:05", kosong kalau belum terjadi */
-const wibLengkap = (iso?: string | null) => (iso ? `${wibTanggal(iso)} ${wibDetik(iso)}` : "");
-const labelHari = (ymd: string) => {
-  const [y, m, d] = ymd.split("-").map(Number);
-  return `${HARI[new Date(y, m - 1, d).getDay()]}, ${d} ${BLN_PENDEK[m - 1]}`;
-};
+/* Tanggal kejadian selalu dalam waktu kantin (WIB), bukan zona HP/laptop pengunduh. */
+const wibTanggal = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+const tglPendek = (ymd: string) => { const [, m, d] = ymd.split("-").map(Number); return `${d} ${BLN_PENDEK[m - 1]}`; };
+const hariApa = (ymd: string) => HARI[new Date(`${ymd}T00:00:00Z`).getUTCDay()];
 
-type Status = "Lunas" | "Belum Dibayar" | "Dibatalkan";
-const statusOf = (tx: Transaction): Status => (tx.cancelledAt ? "Dibatalkan" : tx.paid ? "Lunas" : "Belum Dibayar");
+type Status = "Lunas" | "Sudah ditagih" | "Belum ditagih" | "Dibatalkan";
+const statusOf = (tx: Transaction): Status => (tx.cancelledAt ? "Dibatalkan" : tx.paid ? "Lunas" : tx.billedAt ? "Sudah ditagih" : "Belum ditagih");
 const itemLabel = (i: { name: string; variant?: string | null }) => toTitleCase((i.variant ? `${i.name} (${i.variant})` : i.name).trim().replace(/ +/g, " "));
+const kelasPendek = (k?: string | null) => (k ?? "").trim().replace(/^(SD|SMP|SMA) (?=\d)/, "");
 
-function buildReport(txs: Transaction[]) {
-  let masuk = 0, nMasuk = 0, belum = 0, nBelum = 0, nBatal = 0, masukPO = 0, masukPJ = 0;
-  const perHari = new Map<string, { n: number; nMasuk: number; masuk: number; belum: number }>();
-  const menu = new Map<string, { qty: number; nilai: number }>();
+interface HariUang { n: number; po: number; pj: number; belum: number }
+type Orang = OrangBelum & { wa: string; tgl: string[] };
+
+/** Semua angka laporan dari transaksi sebulan. Dibatalkan tidak dihitung. */
+function hitung(txs: Transaction[]) {
+  const hari = new Map<string, HariUang>(), menu = new Map<string, { qty: number; nilai: number }>(), tingkat = new Map<string, { n: number; nilai: number }>();
+  let po = 0, pj = 0, batal = 0;
   for (const tx of txs) {
     const st = statusOf(tx);
-    if (st === "Dibatalkan") { nBatal++; continue; }
-    const day = perHari.get(wibTanggal(tx.createdAt)) ?? { n: 0, nMasuk: 0, masuk: 0, belum: 0 };
-    day.n++;
-    if (st === "Lunas") {
-      masuk += tx.total; nMasuk++; day.masuk += tx.total; day.nMasuk++;
-      if (tx.source === "preorder") masukPO += tx.total; else masukPJ += tx.total;
-    } else { belum += tx.total; nBelum++; day.belum += tx.total; }
-    perHari.set(wibTanggal(tx.createdAt), day);
-    for (const it of tx.items) {
-      const k = itemLabel(it);
-      const m = menu.get(k) ?? { qty: 0, nilai: 0 };
-      m.qty += it.qty; m.nilai += it.qty * it.price;
-      menu.set(k, m);
-    }
+    if (st === "Dibatalkan") { batal++; continue; }
+    const d = wibTanggal(tx.createdAt), h = hari.get(d) ?? { n: 0, po: 0, pj: 0, belum: 0 };
+    h.n++;
+    if (st !== "Lunas") h.belum += tx.total;
+    else if (tx.source === "preorder") { h.po += tx.total; po += tx.total; } else { h.pj += tx.total; pj += tx.total; }
+    hari.set(d, h);
+    for (const it of tx.items) { const k = itemLabel(it), m = menu.get(k) ?? { qty: 0, nilai: 0 }; m.qty += it.qty; m.nilai += it.qty * it.price; menu.set(k, m); }
+    const tk = tx.customer.tingkat || (tx.source === "penjualan" ? "Penjualan langsung" : "Lainnya"), g = tingkat.get(tk) ?? { n: 0, nilai: 0 };
+    g.n++; g.nilai += tx.total; tingkat.set(tk, g);
   }
-  const hari = [...perHari.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  const menuList = [...menu.entries()].sort((a, b) => b[1].qty - a[1].qty);
-  return { masuk, nMasuk, belum, nBelum, nBatal, masukPO, masukPJ, hari, menuList };
+  return {
+    po, pj, batal, hari: [...hari].sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+    menu: [...menu].map(([nama, m]) => ({ nama, ...m })).sort((a, b) => b.qty - a.qty || b.nilai - a.nilai),
+    tingkat: [...tingkat].map(([nama, v]) => ({ nama, ...v })).sort((a, b) => b.nilai - a.nilai),
+  };
 }
 
-/** Per orang (A–Z): siapa yang sudah Lunas / masih Belum Dibayar di bulan itu. Dibatalkan tidak dihitung; tanpa nama (Penjualan tunai biasa) dilewati. */
-function perOrang(txs: Transaction[]) {
-  const m = new Map<string, { nama: string; kelas: string; lunas: number; belum: number }>();
+/** Yang belum bayar, satu baris per orang (nama + kelas), terbesar dulu. Yang tanpa nama dijadikan satu, supaya jumlahnya sama dengan kartu uang. */
+function orangBelum(txs: Transaction[]): Orang[] {
+  const m = new Map<string, Orang>();
   for (const tx of txs) {
-    // "(Pakai Wadah Kantin)" dkk. hanya catatan pesanan, bukan orang lain
-    const nama = tx.customer.nama?.replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();
-    if (tx.cancelledAt || !nama) continue;
-    const key = nama.toLowerCase() + "|" + (tx.customer.kelas ?? "");
-    const { tingkat, kelas } = tx.customer;
-    const o = m.get(key) ?? { nama: toTitleCase(nama), kelas: kelas && (!tingkat || kelas.startsWith(tingkat)) ? kelas : [tingkat, kelas].filter(Boolean).join(" "), lunas: 0, belum: 0 };
-    if (tx.paid) o.lunas += tx.total; else o.belum += tx.total;
-    m.set(key, o);
+    const nama = toTitleCase((tx.customer.nama ?? "").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim()) || "Tanpa nama", kelas = kelasPendek(tx.customer.kelas), d = wibTanggal(tx.createdAt);
+    const k = `${nama.toLowerCase()}|${kelas.toLowerCase()}`, o = m.get(k) ?? { nama, kelas, jumlah: 0, n: 0, wa: "", tgl: [], ditagih: 0 };
+    o.jumlah += tx.total; o.n++; if (tx.billedAt) o.ditagih += tx.total;
+    if (!o.tgl.includes(d)) o.tgl.push(d);
+    if (!o.wa && tx.customer.wa) o.wa = tx.customer.wa;
+    m.set(k, o);
   }
-  return [...m.values()].sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+  for (const o of m.values()) o.tgl.sort();
+  return [...m.values()].sort((a, b) => b.jumlah - a.jumlah);
 }
 
-/* ---------- Bahan laporan: SATU sumber untuk layar, Excel, dan PDF ---------- */
-
-interface Banding { prevLabel: string; prevMasuk: number; berjalan: boolean }
-
-function teksBanding(masuk: number, bd: Banding | null): string | null {
-  if (!bd) return null;
-  if (bd.prevMasuk <= 0) return `Belum ada data ${bd.prevLabel} untuk dibandingkan`;
-  const pct = Math.round(((masuk - bd.prevMasuk) / bd.prevMasuk) * 100);
-  const arah = pct === 0 ? "Sama dengan" : pct > 0 ? `Naik ${pct}% dibanding` : `Turun ${Math.abs(pct)}% dibanding`;
-  return `${arah} ${bd.prevLabel} (${rupiah(bd.prevMasuk)})${bd.berjalan ? " · bulan ini belum penuh" : ""}`;
-}
-
-type Rep = ReturnType<typeof buildReport>;
-/** Menu diurutkan menurut omzet (nilai), bukan jumlah. */
-const menuOmzet = (r: Rep) => [...r.menuList].sort((x, y) => y[1].nilai - x[1].nilai);
-/** Tanggal pemasukan tertinggi dan terendah (hanya hari yang ada uang masuk). */
-function tinggiRendah(r: Rep) {
-  const ada = r.hari.filter(([, v]) => v.masuk > 0);
-  if (!ada.length) return { hi: null, lo: null };
-  const hi = ada.reduce((m, x) => (x[1].masuk > m[1].masuk ? x : m));
-  const lo = ada.reduce((m, x) => (x[1].masuk < m[1].masuk ? x : m));
-  return { hi, lo };
+/** Data terbaru satu bulan. Bulan berjalan dibandingkan dengan tanggal yang sama bulan lalu (sama dengan kartu uang). */
+async function bahan(year: number, month: number) {
+  const now = new Date(Date.now() + 7 * 3_600_000), berjalan = year === now.getUTCFullYear() && month === now.getUTCMonth(), pm = (month + 11) % 12;
+  const bln = `${year}-${String(month + 1).padStart(2, "0")}`, akhir = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const py = month === 0 ? year - 1 : year, blnLalu = `${py}-${String(pm + 1).padStart(2, "0")}`, akhirLalu = new Date(Date.UTC(py, pm + 1, 0)).getUTCDate(), sampai = berjalan ? Math.min(now.getUTCDate(), akhirLalu) : akhirLalu;
+  const [txs, lalu, masa, masaLalu] = await Promise.all([
+    fetchTransactionsMonth(year, month),
+    fetchMasukBulan(py, pm, berjalan ? now.getUTCDate() : undefined).catch(() => null),
+    fetchIsiMasa(`${bln}-01`, `${bln}-${akhir}`).catch(() => null),
+    fetchIsiMasa(`${blnLalu}-01`, `${blnLalu}-${String(sampai).padStart(2, "0")}`).catch(() => null),
+  ]);
+  const h = hitung(txs), persen = lalu && lalu.masuk > 0 ? Math.round(((h.po + h.pj - lalu.masuk) / lalu.masuk) * 100) : null;
+  return {
+    txs, h, masa, masaLalu, bulanLalu: BULAN[pm], masaBanding: sampai < akhirLalu ? `sampai tanggal ${sampai}` : "", judul: `${BULAN[month]} ${year}`, dibuat: `${now.getUTCDate()} ${BULAN[now.getUTCMonth()]} ${now.getUTCFullYear()}`,
+    arah: persen == null ? "" : persen === 0 ? `Sama dengan ${BULAN[pm]}` : `${persen > 0 ? "Naik" : "Turun"} ${Math.abs(persen)}% dari ${BULAN[pm]}`,
+    belum: txs.filter((tx) => statusOf(tx) === "Belum ditagih"), ditagih: txs.filter((tx) => statusOf(tx) === "Sudah ditagih"),
+  };
 }
 
 function unduhBlob(blob: Blob, nama: string) {
   const url = URL.createObjectURL(blob);
-  const el = document.createElement("a");
-  el.href = url;
-  el.download = nama;
-  document.body.appendChild(el);
-  el.click();
-  el.remove();
+  const a = document.createElement("a");
+  a.href = url; a.download = nama;
+  document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-async function unduhExcel(txs: Transaction[], year: number, month: number, banding: Banding | null, log: Catatan[] | null) {
-  const { default: writeExcelFile } = await import("write-excel-file/universal");
-  const r = buildReport(txs);
-  const judul = `${BULAN[month]} ${year}`;
-  const hariBaru = [...r.hari].reverse(); // terbaru dulu
-
-  /* Dibuat untuk mata yang sudah tua: huruf Arial (ada di semua HP/laptop, tidak berganti saat dibuka di Excel / Google Sheets),
-     ukuran 13, teks hampir hitam, tanpa abu-abu muda; warna hanya untuk Lunas (hijau) dan Belum Dibayar (merah) dengan kontras tinggi.
-     Ringkas: Ringkasan hanya angka penting, sheet "Belum Dibayar" = daftar tagihan siap tagih. */
-  const GARIS = "#CFC6B0", KUNING = "#FFE66D", KUNING_PUCAT = "#FFF1CC", KREM = "#FFF8EE", TEKS = "#1A1A1A", REDUP = "#4A4A4A";
-  const HIJAU = "#14532D", HIJAU_BG = "#DCF2D5", MERAH = "#9B1C1C", MERAH_BG = "#FBDADA";
-  const garisBawah = { bottomBorderColor: GARIS, bottomBorderStyle: "thin" as const };
-  const tengah = { alignVertical: "center" as const };
-  const zebra = (i: number) => (i % 2 === 1 ? { backgroundColor: KREM } : {});
-  const kepala = (v: string, align: "left" | "center" | "right" = "left") => ({
-    value: v, fontWeight: "bold" as const, textColor: TEKS, backgroundColor: KUNING, align, ...tengah, height: 30,
-    bottomBorderColor: "#F2B53C", bottomBorderStyle: "medium" as const,
-  });
-  const teks = (v: string, i = 0, extra: object = {}) => ({ value: v, textColor: TEKS, ...tengah, ...garisBawah, ...zebra(i), height: 26, ...extra });
-  const rp = (v: number, i = 0, extra: object = {}) => ({ value: v, type: Number, format: '"Rp "#,##0', align: "right" as const, textColor: TEKS, ...tengah, ...garisBawah, ...zebra(i), height: 26, ...extra });
-  const angka = (v: number, i = 0, extra: object = {}) => ({ value: v, type: Number, format: "#,##0", align: "right" as const, textColor: TEKS, ...tengah, ...garisBawah, ...zebra(i), height: 26, ...extra });
-  const total = (v: string | number, rupiahFmt = false, align: "left" | "right" = "right") => ({
-    value: v, ...(typeof v === "number" ? { type: Number, format: rupiahFmt ? '"Rp "#,##0' : "#,##0" } : {}),
-    fontWeight: "bold" as const, textColor: TEKS, backgroundColor: KUNING_PUCAT, align, ...tengah, height: 30,
-    topBorderColor: "#F2B53C", topBorderStyle: "medium" as const,
-  });
-
-  /* ---------- Ringkasan: hanya yang penting, angka besar ---------- */
-  const baris = (label: string, nilai: object, tinggi = 30) => [
-    { value: label, fontSize: 14, textColor: TEKS, ...tengah, height: tinggi, ...garisBawah },
-    { ...nilai, ...tengah, ...garisBawah },
-  ];
-  const besar = (v: number, warna = TEKS) => ({ value: v, type: Number, format: '"Rp "#,##0', align: "right" as const, fontWeight: "bold" as const, fontSize: 18, textColor: warna });
-  const biasa = (v: number) => ({ value: v, type: Number, format: '"Rp "#,##0', align: "right" as const, textColor: TEKS, fontSize: 14 });
-  const jml = (v: number) => ({ value: v, type: Number, format: '#,##0 "transaksi"', align: "right" as const, textColor: TEKS, fontSize: 14 });
-  const teksKanan = (v: string) => ({ value: v, align: "right" as const, textColor: TEKS, fontSize: 14, wrap: true });
-  const bandingTeks = teksBanding(r.masuk, banding);
-  const ringkasan = [
-    [{ value: "Laporan Kantin Gan En", fontWeight: "bold" as const, fontSize: 22, textColor: TEKS, backgroundColor: KUNING, ...tengah, height: 44, columnSpan: 2 }, null],
-    [{ value: judul, fontSize: 16, fontWeight: "bold" as const, textColor: TEKS, backgroundColor: KUNING_PUCAT, ...tengah, height: 30, columnSpan: 2 }, null],
-    [],
-    baris("Masuk (Lunas)", besar(r.masuk, HIJAU), 40),
-    baris("   dari Pre-order", biasa(r.masukPO)),
-    baris("   dari Penjualan", biasa(r.masukPJ)),
-    baris("Belum Dibayar", besar(r.belum, r.belum > 0 ? MERAH : TEKS), 40),
-    baris("   jumlah transaksi", jml(r.nBelum)),
-    baris("Dibatalkan (tidak dihitung)", jml(r.nBatal)),
-    baris("Dibanding bulan lalu", teksKanan(bandingTeks ?? "-"), bandingTeks && bandingTeks.length > 40 ? 48 : 30),
-    [],
-    [{ value: "Pemasukan = uang masuk dari transaksi Lunas (omzet), bukan laba.", fontSize: 12, textColor: REDUP, columnSpan: 2, wrap: true, height: 22 }, null],
-  ];
-
-  /* ---------- Belum Dibayar: satu baris per orang, siap tagih ---------- */
-  const tagih = new Map<string, { nama: string; kelas: string; wa: string; n: number; total: number; tgl: Set<string>; tertua: string }>();
-  for (const tx of txs) {
-    if (statusOf(tx) !== "Belum Dibayar") continue;
-    const nama = (tx.customer.nama ?? "").trim() || "(tanpa nama)";
-    const kelas = (tx.customer.kelas ?? "").trim();
-    const k = `${nama.toLowerCase()}|${kelas.toLowerCase()}`;
-    const d = wibTanggal(tx.createdAt);
-    const g = tagih.get(k) ?? { nama, kelas, wa: "", n: 0, total: 0, tgl: new Set<string>(), tertua: d };
-    g.n++; g.total += tx.total; g.tgl.add(d);
-    if (d < g.tertua) g.tertua = d;
-    if (!g.wa && tx.customer.wa) g.wa = tx.customer.wa;
-    tagih.set(k, g);
+/** Unduh PDF satu bulan (bentuknya di laporanPdf.ts). month = 0–11. */
+export async function unduhPdfBulan(year: number, month: number, jadwal: PickupSchedule[], ambilBawaan: string) {
+  const [b, { buatPdf }] = await Promise.all([bahan(year, month), import("./laporanPdf")]);
+  /* Pre-order per waktu ambil, urut seperti di Pengaturan */
+  const ambil = new Map<string, { nama: string; n: number; telat: number }>(jadwal.map((j) => [j.name, { nama: j.name, n: 0, telat: 0 }]));
+  for (const tx of b.txs) {
+    if (tx.source !== "preorder" || tx.cancelledAt) continue;
+    const nama = tx.waktuAmbil || ambilBawaan || "Tanpa waktu", a = ambil.get(nama) ?? { nama, n: 0, telat: 0 }, jam = jamAmbil(jadwal, nama, tx.customer.tingkat ?? "");
+    a.n++; if (jam && tx.packed && tx.packedAt && tx.serviceDate && telatDikemas(tx.packedAt, tx.serviceDate, jam)) a.telat++;
+    ambil.set(nama, a);
   }
-  const daftarTagih = [...tagih.values()].sort((a, b) => (a.tertua < b.tertua ? -1 : a.tertua > b.tertua ? 1 : b.total - a.total));
-  const tglPendek = (ymd: string) => { const [, m, d] = ymd.split("-").map(Number); return `${d} ${BLN_PENDEK[m - 1]}`; };
-  const belumDibayar = [
-    [kepala("Nama"), kepala("Kelas"), kepala("No. WhatsApp"), kepala("Pesanan", "right"), kepala("Total Belum Dibayar", "right"), kepala("Tanggal Pesanan")],
-    ...(daftarTagih.length
-      ? daftarTagih.map((g, i) => [
-        teks(g.nama, i, { fontWeight: "bold" as const }), teks(g.kelas, i), teks(g.wa, i), angka(g.n, i),
-        rp(g.total, i, { fontWeight: "bold" as const, textColor: MERAH }),
-        teks([...g.tgl].sort().map(tglPendek).join(", "), i, { wrap: true }),
-      ])
-      : [[teks("Semua sudah dibayar. Tidak ada tagihan.", 0, { columnSpan: 6, fontWeight: "bold" as const, textColor: HIJAU }), null, null, null, null, null]]),
-    ...(daftarTagih.length ? [[total("Total", false, "left"), total("", false, "left"), total("", false, "left"), total(daftarTagih.reduce((a, g) => a + g.n, 0)), total(daftarTagih.reduce((a, g) => a + g.total, 0), true), total("", false, "left")]] : []),
-  ];
-
-  /* ---------- Per Hari ---------- */
-  const perHari = [
-    [kepala("Tanggal"), kepala("Transaksi", "right"), kepala("Masuk (Lunas)", "right"), kepala("Belum Dibayar", "right")],
-    ...hariBaru.map(([d, v], i) => [teks(labelHari(d), i), angka(v.n, i), rp(v.masuk, i, v.masuk > 0 ? { textColor: HIJAU, fontWeight: "bold" as const } : { textColor: REDUP }), rp(v.belum, i, v.belum > 0 ? { textColor: MERAH, fontWeight: "bold" as const } : { textColor: REDUP })]),
-    [total("Total", false, "left"), total(r.nMasuk + r.nBelum), total(r.masuk, true), total(r.belum, true)],
-  ];
-
-  /* ---------- Per Menu ---------- */
-  const daftarMenu = menuOmzet(r);
-  const perMenu = [
-    [kepala("No", "center"), kepala("Menu"), kepala("Terjual", "right"), kepala("Omzet", "right")],
-    ...daftarMenu.map(([k, v], i) => [teks(String(i + 1), i, { align: "center" as const, textColor: REDUP }), teks(k, i), angka(v.qty, i), rp(v.nilai, i)]),
-    [total("", false, "left"), total("Total", false, "left"), total(daftarMenu.reduce((a, [, v]) => a + v.qty, 0)), total(daftarMenu.reduce((a, [, v]) => a + v.nilai, 0), true)],
-  ];
-
-  /* ---------- Rincian Transaksi ---------- */
-  const warnaStatus = (st: string) =>
-    st === "Lunas" ? { textColor: HIJAU, backgroundColor: HIJAU_BG, fontWeight: "bold" as const }
-      : st === "Belum Dibayar" ? { textColor: MERAH, backgroundColor: MERAH_BG, fontWeight: "bold" as const }
-        : { textColor: REDUP, backgroundColor: "#E6E1D6" };
-  const rincian = [
-    [kepala("Tanggal"), kepala("Jam", "center"), kepala("No. Pesanan"), kepala("Sumber"), kepala("Nama"), kepala("Tingkat"), kepala("Kelas"), kepala("Waktu Ambil"), kepala("Tanggal Layanan"), kepala("Status", "center"), kepala("Dikemas"), kepala("Ditagih"), kepala("Lunas"), kepala("Dibatalkan"), kepala("No. WhatsApp"), kepala("Total", "right"), kepala("Isi Pesanan")],
-    ...txs.map((tx, i) => {
-      const st = statusOf(tx);
-      const redup = st === "Dibatalkan" ? { textColor: REDUP, textDecoration: { strikethrough: true } } : {};
-      const atas = { alignVertical: "top" as const };
-      const baris2 = tx.items.length;
-      const tinggi = Math.max(26, baris2 * 19 + 7);
-      return [
-        teks(wibTanggal(tx.createdAt), i, { ...atas, height: tinggi }),
-        teks(wibDetik(tx.createdAt), i, { align: "center" as const, ...atas }),
-        teks(tx.orderNo ?? "", i, { ...atas }),
-        teks(tx.source === "preorder" ? "Pre-order" : "Penjualan", i, { ...atas }),
-        teks(tx.customer.nama ?? "", i, { fontWeight: "bold" as const, ...atas }),
-        teks(tx.customer.tingkat ?? "", i, { ...atas }),
-        teks(tx.customer.kelas ?? "", i, { ...atas }),
-        teks(tx.waktuAmbil ?? "", i, { ...atas }),
-        teks(tx.serviceDate ?? "", i, { ...atas }),
-        teks(st, i, { align: "center" as const, ...atas, ...warnaStatus(st) }),
-        ...[tx.packed ? tx.packedAt : null, tx.billedAt, tx.paid ? tx.paidAt : null, tx.cancelledAt].map((w) => teks(wibLengkap(w), i, { ...atas })),
-        teks(tx.customer.wa ?? "", i, { ...atas }),
-        rp(tx.total, i, { ...atas, ...redup }),
-        teks(tx.items.map((it) => `${itemLabel(it)} x${it.qty}`).join("\n"), i, { wrap: true, ...atas, ...redup }),
-      ];
-    }),
-  ];
-
-  /* ---------- Catatan: SEMUA kejadian sebulan sampai detiknya (pemilik 29 Des: cadangan untuk Mama; jangan dihapus) ---------- */
-  const catatan = [
-    [kepala("Tanggal"), kepala("Jam", "center"), kepala("Kejadian"), kepala("Nama / Barang"), kepala("Perubahan"), kepala("Oleh"), kepala("Kode HP")],
-    ...(log ? log.map((c, i) => {
-      const [jenis, tambahan] = ringkas(c), masuk = c.tabel === "login";
-      const ubah = isiCatatan(c).filter(([a]) => !/^(Ditagih|Dibatalkan|Tong Sampah|Jam lunas)$/.test(a)).map(([a, dulu, kini]) => `${a}: ${dulu ? `${dulu} → ` : ""}${kini}`).join("\n") || tambahan;
-      return [teks(wibTanggal(c.waktu), i), teks(wibDetik(c.waktu), i, { align: "center" as const }), teks(JENIS_PANJANG[jenis] ?? jenis, i, { fontWeight: "bold" as const }),
-        teks(masuk ? "" : (c.ket ?? "").replace(/Rp(\d+)/g, (_, n) => rupiah(Number(n))).replace(/ · preorder$/, " · Pre-order").replace(/ · penjualan$/, " · Penjualan"), i, { wrap: true }), teks(ubah, i, { wrap: true, height: Math.max(26, ubah.split("\n").length * 19 + 7) }), teks(bacaNamaCatatan(c.siapa) || (c.tabel === "transaksi" && c.aksi === "tambah" ? "Pemesan" : ""), i), teks(c.hp ?? "", i)];
-    }) : [[teks("Catatan gagal dimuat. Unduh ulang saat internet lancar.", 0, { columnSpan: 7, textColor: MERAH, fontWeight: "bold" as const }), null, null, null, null, null, null]]),
-  ];
-
-  const blob = await writeExcelFile([
-    { data: ringkasan, sheet: "Ringkasan", columns: [{ width: 34 }, { width: 40 }], showGridLines: false },
-    { data: belumDibayar, sheet: "Belum Dibayar", columns: [{ width: 28 }, { width: 10 }, { width: 18 }, { width: 11 }, { width: 24 }, { width: 34 }], stickyRowsCount: 1, showGridLines: false },
-    { data: perHari, sheet: "Per Hari", columns: [{ width: 20 }, { width: 14 }, { width: 22 }, { width: 22 }], stickyRowsCount: 1, showGridLines: false },
-    { data: perMenu, sheet: "Per Menu", columns: [{ width: 7 }, { width: 44 }, { width: 12 }, { width: 22 }], stickyRowsCount: 1, showGridLines: false },
-    { data: catatan, sheet: "Catatan", columns: [{ width: 13 }, { width: 11 }, { width: 24 }, { width: 44 }, { width: 60 }, { width: 14 }, { width: 14 }], stickyRowsCount: 1, showGridLines: false },
-    { data: rincian, sheet: "Rincian Transaksi", columns: [{ width: 13 }, { width: 11 }, { width: 13 }, { width: 13 }, { width: 28 }, { width: 11 }, { width: 9 }, { width: 18 }, { width: 16 }, { width: 17 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 18 }, { width: 18 }, { width: 56 }], stickyRowsCount: 1, showGridLines: false },
-  ], { fontFamily: "Arial", fontSize: 13 }).toBlob();
-  unduhBlob(blob, `Laporan Gan En ${BULAN[month]} ${year}.xlsx`);
+  const jml = (xs: Transaction[]) => ({ n: xs.length, uang: xs.reduce((a, x) => a + x.total, 0) });
+  const blob = await buatPdf({
+    judul: b.judul, dibuat: b.dibuat, arah: b.arah, po: b.h.po, pj: b.h.pj, batal: b.h.batal, bulan: BULAN[month], bulanLalu: b.bulanLalu, masaBanding: b.masaBanding,
+    bayar: { lunas: jml(b.txs.filter((tx) => statusOf(tx) === "Lunas")), ditagih: jml(b.ditagih), belum: jml(b.belum) },
+    hari: b.h.hari.map(([d, x]) => ({ nama: `${hariApa(d)}, ${Number(d.slice(8))}`, n: x.n, lunas: x.po + x.pj, belum: x.belum })),
+    orang: orangBelum([...b.belum, ...b.ditagih]), teratas: orangBelum(b.txs.filter((tx) => !tx.cancelledAt && tx.customer.nama?.trim())).slice(0, 10), ambil: [...ambil.values()].filter((a) => a.n), menu: b.h.menu, tingkat: b.h.tingkat, masa: b.masa, masaLalu: b.masaLalu, jadwal, ambilBawaan,
+  });
+  unduhBlob(blob, `Laporan Gan En ${b.judul}.pdf`);
 }
 
-/** Unduh Excel lengkap satu bulan langsung. month = 0–11. */
-export async function unduhExcelBulan(year: number, month: number) {
-  const [{ txs, banding }, log] = await Promise.all([bahan(year, month), fetchCatatanBulan(year, month).catch(() => null)]);
-  await unduhExcel(txs, year, month, banding, log);
-}
+/* ================= Excel =================
+   Tampilan (pemilik 29 Des malam): tenang, sama dengan aplikasi. Tiap lembar: pita kuning muda berisi judul + jumlahnya, lalu nama kolom yang bisa DISARING, lalu isi berlatar putih
+   dengan garis tipis. Tidak ada kotak hijau/merah; status cukup warna tulisan. Tanggal dan jam = nilai Excel asli supaya bisa diurutkan dan disaring. */
 
-/** Data terbaru satu bulan + pembandingnya. Bulan berjalan (belum selesai) = data sampai saat ini. */
-async function bahan(year: number, month: number): Promise<{ txs: Transaction[]; banding: Banding | null }> {
-  const now = new Date(Date.now() + 7 * 3_600_000);
-  const berjalan = year === now.getUTCFullYear() && month === now.getUTCMonth();
-  const pm = month === 0 ? 11 : month - 1, py = month === 0 ? year - 1 : year;
-  const [txs, prev] = await Promise.all([
-    fetchTransactionsMonth(year, month),
-    fetchMasukBulan(py, pm, berjalan ? now.getUTCDate() : undefined).catch(() => null),
-  ]);
-  return { txs, banding: prev ? { prevLabel: berjalan ? `1–${now.getUTCDate()} ${BLN_PENDEK[pm]}` : "bulan lalu", prevMasuk: prev.masuk, berjalan: false } : null };
-}
+const TEKS = "#2A2820", REDUP = "#5F5C4D", PITA = "#FBEFC0", KOLOM = "#F1EBE0", GARIS = "#E8E0D2", MERAH = "#A82F24", HIJAU = "#2F6B34";
+type Sel = Record<string, unknown> | null;
+interface Lajur { nama: string; lebar: number; kanan?: boolean; jumlah?: number }
 
-/** Ulasan: per tingkat, waktu ambil, pemesan teratas (transaksi tidak dibatalkan). */
-function buildUlasan(txs: Transaction[], urutAmbil: string[] = []) {
-  const aktif = txs.filter((tx) => !tx.cancelledAt);
-  const tingkat = new Map<string, { n: number; nilai: number }>();
-  const ambil = new Map<string, number>();
-  const tingkatAmbil = new Map<string, Map<string, number>>();
-  const pemesan = new Map<string, { nama: string; kelas: string; n: number; nilai: number; hari: Set<string> }>();
-  for (const tx of aktif) {
-    const tk = tx.customer.tingkat || (tx.source === "penjualan" ? "Penjualan langsung" : "Lainnya");
-    const a = tingkat.get(tk) ?? { n: 0, nilai: 0 };
-    a.n++; a.nilai += tx.total; tingkat.set(tk, a);
-    if (tx.source === "preorder" && tx.waktuAmbil) {
-      ambil.set(tx.waktuAmbil, (ambil.get(tx.waktuAmbil) ?? 0) + 1);
-      const tkPO = tx.customer.tingkat || "Lainnya";
-      const m = tingkatAmbil.get(tkPO) ?? new Map<string, number>();
-      m.set(tx.waktuAmbil, (m.get(tx.waktuAmbil) ?? 0) + 1);
-      tingkatAmbil.set(tkPO, m);
-    }
-    if (tx.source === "preorder" && tx.customer.nama) {
-      const key = tx.customer.nama.trim().toLowerCase() + "|" + (tx.customer.kelas ?? "");
-      const pm = pemesan.get(key) ?? { nama: toTitleCase(tx.customer.nama.trim()), kelas: [tx.customer.tingkat, tx.customer.kelas].filter(Boolean).join(" "), n: 0, nilai: 0, hari: new Set<string>() };
-      pm.n++; pm.nilai += tx.total; pm.hari.add(tx.serviceDate ?? wibTanggal(tx.createdAt)); pemesan.set(key, pm);
-    }
-  }
+/** Nilai waktu Excel (hari sejak 30 Des 1899) dalam WIB. */
+const serial = (iso: string) => (new Date(iso).getTime() + 7 * 3_600_000) / 86_400_000 + 25569;
+const serialTgl = (ymd: string) => Date.parse(`${ymd}T00:00:00Z`) / 86_400_000 + 25569;
+
+const dasar = { textColor: TEKS, alignVertical: "center", bottomBorderColor: GARIS, bottomBorderStyle: "thin" };
+const teks = (v: string | null | undefined, x: object = {}): Sel => ({ ...dasar, value: v || undefined, ...x });
+const nilai = (v: number | null | undefined, format = "#,##0", x: object = {}): Sel => (v == null ? teks("", x) : { ...dasar, value: v, type: Number, format, align: "right", indent: 2, ...x });
+const tanggal = (v: number | null) => nilai(v, "dd/mm/yyyy", { align: "left", indent: 0 });
+const waktu = (iso?: string | null) => nilai(iso ? serial(iso) : null, "dd/mm/yyyy hh:mm:ss", { align: "left", indent: 0 });
+const TEBAL = { fontWeight: "bold" };
+
+/** Angka diberi jarak kanan 2 supaya judul kolomnya tidak tertutup tombol saring dan tidak menempel ke kolom berikutnya. */
+/** Satu lembar data: pita judul, nama kolom, isi. `tinggi` = jumlah baris tulisan di tiap baris (bawaan 1). */
+function lembar(nama: string, lajur: Lajur[], isi: Sel[][], kosong: string, tinggi: (i: number) => number = () => 1) {
+  const pita = { backgroundColor: PITA, textColor: TEKS, alignVertical: "center", fontWeight: "bold", height: 44 };
   return {
-    tingkat: [...tingkat.entries()].sort((a, b) => b[1].nilai - a[1].nilai),
-    ambil: [...ambil.entries()].sort((a, b) => b[1] - a[1]),
-    // Pre-order per tingkat, dipecah menurut Waktu Ambil (urutan Waktu Ambil mengikuti Pengaturan)
-    ambilUrut: [...ambil.keys()].sort((a, b) => {
-      const ia = urutAmbil.indexOf(a), ib = urutAmbil.indexOf(b);
-      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || (ambil.get(b) ?? 0) - (ambil.get(a) ?? 0);
-    }),
-    tingkatAmbil: [...tingkatAmbil.entries()]
-      .map(([k, m]) => ({ tingkat: k, per: m, total: [...m.values()].reduce((x, y) => x + y, 0) }))
-      .sort((a, b) => b.total - a.total),
-    pemesan: [...pemesan.values()].sort((a, b) => b.nilai - a.nilai).slice(0, 5),
-    // Tingkat langganan: pemesan yang memesan di 2 hari berbeda atau lebih dalam bulan itu
-    pemesanTotal: pemesan.size,
-    pemesanKembali: [...pemesan.values()].filter((x) => x.hari.size >= 2).length,
+    sheet: nama, columns: lajur.map((l) => ({ width: l.lebar })), stickyRowsCount: 2, stickyColumnsCount: 1, showGridLines: false,
+    saring: isi.length ? `A2:${String.fromCharCode(64 + lajur.length)}${isi.length + 2}` : "",
+    data: [
+      lajur.map((l, i) => (i === 0 ? { ...pita, value: nama, fontSize: 18 } : l.jumlah == null ? { ...pita } : { ...pita, value: l.jumlah, type: Number, format: "#,##0", align: "right", indent: 2, fontSize: 14 })),
+      lajur.map((l) => ({ value: l.nama, fontWeight: "bold", textColor: REDUP, backgroundColor: KOLOM, alignVertical: "center", align: l.kanan ? "right" : "left", ...(l.kanan ? { indent: 2 } : {}), height: 30 })),
+      ...(isi.length ? isi.map((b, i) => [{ ...b[0], height: Math.max(28, tinggi(i) * 17 + 12) }, ...b.slice(1)]) : [[teks(kosong, { height: 34 })]]),
+    ],
   };
 }
 
-/** PDF = SATU laporan lengkap yang padat dan santai (pemilik 29 Des: tanpa kalender, tidak terlalu bisnis, jangan boros halaman). Ringkasannya ada di layar Rincian. */
-async function unduhPdf(txs: Transaction[], year: number, month: number, banding: Banding | null) {
-  const { jsPDF } = await import("jspdf");
-  const r = buildReport(txs), u = buildUlasan(txs), { hi } = tinggiRendah(r);
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
-  type Rgb = [number, number, number];
-  const M = 18, W = 210 - M * 2, SELA = 10, KOL = (W - SELA) / 2, BARIS = 6.3, BATAS = 277;
-  const GELAP: Rgb = [42, 40, 32], REDUP: Rgb = [95, 92, 77], MERAH: Rgb = [168, 47, 36], KUNING: Rgb = [255, 244, 191], GARIS: Rgb = [232, 224, 210];
-  const txt = (s: string, x: number, y: number, o: { size?: number; bold?: boolean; color?: Rgb; kanan?: boolean } = {}) => {
-    doc.setFont("helvetica", o.bold ? "bold" : "normal"); doc.setFontSize(o.size ?? 10); doc.setTextColor(...(o.color ?? GELAP));
-    doc.text(s, x, y, { align: o.kanan ? "right" : "left" });
-  };
-  /** Nama panjang dipotong dengan "..." supaya tidak menabrak angka di kanannya. */
-  const muat = (s: string, lebar: number) => { doc.setFont("helvetica", "normal"); doc.setFontSize(10); if (doc.getTextWidth(s) <= lebar) return s; let n = s.length; while (n > 1 && doc.getTextWidth(s.slice(0, n) + "...") > lebar) n--; return s.slice(0, n).trimEnd() + "..."; };
+/** Tombol saring di nama kolom + kertas melebar pas satu halaman kalau dicetak (pustakanya belum punya, jadi disisipkan ke XML). */
+const saringDanCetak = {
+  files: { transform: { "xl/worksheets/sheet{id}.xml": { transform: (xml: string, o: { saring?: string }) => {
+    let x = o.saring ? xml.replace("</sheetData>", `</sheetData><autoFilter ref="${o.saring}"/>`) : xml;
+    if (!/<sheetPr[ >/]/.test(x)) x = x.replace(/(<worksheet[^>]*>)/, '$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+    if (!/<pageSetup /.test(x)) { const atur = `<pageSetup paperSize="9" orientation="${o.saring ? "landscape" : "portrait"}" fitToWidth="1" fitToHeight="0"/>`; x = /<pageMargins[^>]*\/>/.test(x) ? x.replace(/(<pageMargins[^>]*\/>)/, `$1${atur}`) : x.replace("</worksheet>", `${atur}</worksheet>`); }
+    return x;
+  } } } },
+};
 
-  txt("Laporan Kantin", M, 24, { size: 20, bold: true });
-  txt(`${BULAN[month]} ${year}`, M, 31, { size: 12, color: REDUP });
-  txt("Canteen Gan En", M + W, 24, { size: 11, bold: true, kanan: true });
+/** Unduh Excel lengkap satu bulan. month = 0–11. */
+export async function unduhExcelBulan(year: number, month: number, jadwal: PickupSchedule[], ambilBawaan: string) {
+  const [b, log, { default: writeExcelFile }] = await Promise.all([bahan(year, month), fetchCatatanBulan(year, month).catch(() => null), import("write-excel-file/universal")]);
+  const { h, txs } = b, jumlah = (xs: number[]) => xs.reduce((a, x) => a + x, 0), uang = (xs: Transaction[]) => jumlah(xs.map((x) => x.total));
+  const orang = orangBelum([...b.belum, ...b.ditagih]), nOrang = (xs: Transaction[]) => (xs.length ? `${orangBelum(xs).length} orang` : "");
 
-  const bandingTeks = teksBanding(r.masuk, banding);
-  doc.setFillColor(...KUNING); doc.roundedRect(M, 37, W, 34, 4, 4, "F");
-  txt("Uang masuk", M + 7, 46, { size: 10, color: REDUP });
-  txt(rupiah(r.masuk), M + 7, 56, { size: 23, bold: true });
-  if (bandingTeks) txt(bandingTeks, M + 7, 64, { size: 9.5, color: REDUP });
-  ([["Pre-order", rupiah(r.masukPO), GELAP], ["Penjualan", rupiah(r.masukPJ), GELAP], ["Belum bayar", rupiah(r.belum), r.belum > 0 ? MERAH : GELAP]] as [string, string, Rgb][])
-    .forEach(([a, b, c], n) => { txt(a, M + W - 66, 48 + n * 8, { size: 10.5, color: REDUP }); txt(b, M + W - 7, 48 + n * 8, { size: 10.5, bold: true, color: c, kanan: true }); });
+  /* Ringkasan: isinya sama dengan halaman pertama PDF */
+  const kuning = { backgroundColor: PITA, textColor: TEKS, alignVertical: "center" }, tepat = b.masa && hitungTepat(b.masa.kemas, jadwal, ambilBawaan);
+  const per = (n?: number | null, s?: number) => (n == null || !s ? "-" : `${n}/${s}`);
+  const penuh = (value: string | number | undefined, x: object = {}) => [{ ...kuning, value, columnSpan: 3, indent: 1, ...x }, null, null];
+  const baris = (nama: string, ket: string, v: number | string) => [teks(nama, { height: 32, indent: 1, fontSize: 13 }), teks(ket, { textColor: REDUP, fontSize: 13 }), typeof v === "number" ? nilai(v, "#,##0", { ...TEBAL, fontSize: 13, indent: 1 }) : teks(v, { ...TEBAL, align: "right", fontSize: 13, indent: 1 })];
+  const ringkasan = [
+    penuh("Laporan Kantin", { fontSize: 22, fontWeight: "bold", height: 50, alignVertical: "bottom" }), penuh(b.judul, { fontSize: 13, textColor: REDUP, height: 26 }),
+    penuh("Uang masuk", { textColor: REDUP, height: 34, alignVertical: "bottom" }), penuh(h.po + h.pj, { type: Number, format: '"Rp"#,##0', align: "left", fontSize: 30, fontWeight: "bold", height: 48 }), penuh(b.arah || undefined, { textColor: REDUP, height: 34, alignVertical: "top" }),
+    [],
+    baris("Pre-order", "", h.po), baris("Penjualan", "", h.pj),
+    [],
+    baris("Belum ditagih", nOrang(b.belum), uang(b.belum)), baris("Sudah ditagih", nOrang(b.ditagih), uang(b.ditagih)),
+    [],
+    baris("Dikemas tepat waktu", "", per(tepat?.[0], tepat?.[1])), baris("Pelanggan kembali", "", per(b.masa?.pernah, b.masa?.orang)), baris("Pesanan batal", "tidak dihitung", h.batal),
+    [],
+    ...h.tingkat.map((x) => baris(x.nama, `${x.n} pesanan`, x.nilai)),
+  ];
 
-  /* Tiap kolom mengalir sendiri; penuh = lanjut di halaman berikutnya, kolom yang sama. */
-  type Titik = { hal: number; y: number };
-  const turun = (p: Titik, perlu = BARIS) => { if (p.y + perlu > BATAS) { p.hal++; p.y = 24; if (p.hal > doc.getNumberOfPages()) doc.addPage(); } doc.setPage(p.hal); };
-  const garis = (x: number, y: number) => { doc.setDrawColor(...GARIS); doc.setLineWidth(0.2); doc.line(x, y, x + KOL, y); };
-  const daftar = (p: Titik, x: number, judul: string, ket: string, isi: { kiri: string; tengah?: string; kanan: string; warna?: Rgb }[], kosong: string) => {
-    turun(p, BARIS * 4);
-    txt(judul, x, p.y, { size: 12.5, bold: true }); if (ket) txt(ket, x + KOL, p.y, { size: 9.5, color: REDUP, kanan: true });
-    p.y += 7;
-    if (!isi.length) { txt(kosong, x, p.y, { color: REDUP }); p.y += BARIS; }
-    for (const b of isi) {
-      turun(p);
-      doc.setFont("helvetica", "normal"); doc.setFontSize(10);
-      txt(muat(b.kiri, KOL - 28 - (b.tengah ? doc.getTextWidth(b.tengah) : 0)), x, p.y); if (b.tengah) txt(b.tengah, x + KOL - 25, p.y, { color: REDUP, kanan: true });
-      txt(b.kanan, x + KOL, p.y, { bold: true, color: b.warna, kanan: true });
-      garis(x, p.y + 2); p.y += BARIS;
-    }
-    p.y += 7;
-  };
+  const belumBayar = lembar("Belum Bayar", [
+    { nama: "Nama", lebar: 42 }, { nama: "Kelas", lebar: 11 }, { nama: "WhatsApp", lebar: 18 }, { nama: "Belum ditagih", lebar: 18, kanan: true, jumlah: uang(b.belum) }, { nama: "Sudah ditagih", lebar: 18, kanan: true, jumlah: uang(b.ditagih) },
+    { nama: "Total", lebar: 17, kanan: true, jumlah: uang(b.belum) + uang(b.ditagih) }, { nama: "Sejak", lebar: 15 }, { nama: "Tanggal pesanan", lebar: 46 },
+  ], orang.map((o) => [teks(o.nama, TEBAL), teks(o.kelas), teks(o.wa), nilai(o.jumlah - o.ditagih || null), nilai(o.ditagih || null), nilai(o.jumlah, "#,##0", { ...TEBAL, textColor: MERAH }), tanggal(serialTgl(o.tgl[0])), teks(o.tgl.map(tglPendek).join(", "), { wrap: true })]),
+  "Semua sudah bayar.", (i) => Math.ceil(orang[i].tgl.map(tglPendek).join(", ").length / 42));
 
-  /* Uang per hari: dua kolom berdampingan; hari paling ramai diberi kuning */
-  let y = 82;
-  txt("Uang per hari", M, y, { size: 12.5, bold: true });
-  if (hi) txt(`Paling ramai ${labelHari(hi[0])}`, M + W, y, { size: 9.5, color: REDUP, kanan: true });
-  y += 7;
-  const tengah = Math.ceil(r.hari.length / 2);
-  [r.hari.slice(0, tengah), r.hari.slice(tengah)].forEach((bagian, k) => {
-    if (!bagian.length) return;
-    const x = M + k * (KOL + SELA);
-    txt("Tanggal", x, y, { size: 9, color: REDUP }); txt("Masuk", x + KOL - 28, y, { size: 9, color: REDUP, kanan: true }); txt("Belum bayar", x + KOL, y, { size: 9, color: REDUP, kanan: true });
-    bagian.forEach(([d, v], n) => {
-      const yy = y + (n + 1) * BARIS;
-      if (hi && hi[0] === d) { doc.setFillColor(...KUNING); doc.rect(x - 2, yy - 4.3, KOL + 4, BARIS, "F"); }
-      txt(labelHari(d), x, yy); txt(rupiah(v.masuk), x + KOL - 28, yy, { bold: true, kanan: true }); txt(v.belum ? rupiah(v.belum) : "-", x + KOL, yy, { color: v.belum ? MERAH : REDUP, kanan: true });
-      garis(x, yy + 2);
-    });
+  const perHari = lembar("Per Hari", [
+    { nama: "Tanggal", lebar: 17 }, { nama: "Hari", lebar: 10 }, { nama: "Pesanan", lebar: 14, kanan: true, jumlah: jumlah(h.hari.map(([, x]) => x.n)) }, { nama: "Pre-order", lebar: 17, kanan: true, jumlah: h.po }, { nama: "Penjualan", lebar: 17, kanan: true, jumlah: h.pj },
+    { nama: "Uang masuk", lebar: 18, kanan: true, jumlah: h.po + h.pj }, { nama: "Belum bayar", lebar: 18, kanan: true, jumlah: jumlah(h.hari.map(([, x]) => x.belum)) },
+  ], h.hari.map(([d, x]) => [tanggal(serialTgl(d)), teks(hariApa(d)), nilai(x.n), nilai(x.po), nilai(x.pj), nilai(x.po + x.pj, "#,##0", TEBAL), nilai(x.belum || null, "#,##0", { textColor: MERAH })]), "Belum ada pesanan.");
+
+  const menu = lembar("Menu", [{ nama: "Nama", lebar: 46 }, { nama: "Porsi", lebar: 14, kanan: true, jumlah: jumlah(h.menu.map((m) => m.qty)) }, { nama: "Uang", lebar: 18, kanan: true, jumlah: jumlah(h.menu.map((m) => m.nilai)) }],
+    h.menu.map((m) => [teks(m.nama), nilai(m.qty, "#,##0", TEBAL), nilai(m.nilai)]), "Belum ada pesanan.");
+
+  /* Transaksi: yang sering dicari di kiri, jam-jam lengkap di kanan */
+  const warna: Record<Status, object> = { Lunas: { textColor: HIJAU }, "Sudah ditagih": { textColor: TEKS }, "Belum ditagih": { textColor: MERAH }, Dibatalkan: { textColor: REDUP } };
+  const transaksi = lembar("Transaksi", [
+    { nama: "Nama", lebar: 42 }, { nama: "Kelas", lebar: 11 }, { nama: "Tanggal", lebar: 15 }, { nama: "Isi pesanan", lebar: 44 }, { nama: "Total", lebar: 17, kanan: true, jumlah: h.po + h.pj + uang(b.belum) + uang(b.ditagih) }, { nama: "Status", lebar: 18 }, { nama: "Dari", lebar: 14 }, { nama: "Waktu ambil", lebar: 18 }, { nama: "Untuk tanggal", lebar: 18 },
+    { nama: "Masuk", lebar: 23 }, { nama: "Dikemas", lebar: 23 }, { nama: "Ditagih", lebar: 23 }, { nama: "Lunas", lebar: 23 }, { nama: "Dibatalkan", lebar: 23 }, { nama: "WhatsApp", lebar: 18 }, { nama: "Tingkat", lebar: 17 }, { nama: "No. pesanan", lebar: 18 },
+  ], txs.map((tx) => {
+    const st = statusOf(tx), coret = st === "Dibatalkan" ? { textColor: REDUP, textDecoration: { strikethrough: true } } : {};
+    return [
+      teks(tx.customer.nama || "Tanpa nama", TEBAL), teks(kelasPendek(tx.customer.kelas)), tanggal(serialTgl(wibTanggal(tx.createdAt))), teks(tx.items.map((it) => `${it.qty}x ${itemLabel(it)}`).join("\n"), { wrap: true, ...coret }), nilai(tx.total, "#,##0", { ...TEBAL, ...coret }),
+      teks(st, warna[st]), teks(tx.source === "preorder" ? "Pre-order" : "Penjualan"), teks(tx.waktuAmbil), tanggal(tx.serviceDate ? serialTgl(tx.serviceDate) : null),
+      waktu(tx.createdAt), waktu(tx.packed ? tx.packedAt : null), waktu(tx.billedAt), waktu(tx.paid ? tx.paidAt : null), waktu(tx.cancelledAt), teks(tx.customer.wa), teks(tx.customer.tingkat), teks(tx.orderNo),
+    ];
+  }), "Belum ada pesanan.", (i) => txs[i].items.length);
+
+  /* Barang: data mentah, satu baris = satu makanan di satu pesanan, supaya bisa dihitung dan disaring sendiri */
+  const mentah = txs.flatMap((tx) => tx.items.map((it) => ({ tx, it, st: statusOf(tx) }))), sah = mentah.filter((x) => x.st !== "Dibatalkan");
+  const barang = lembar("Barang", [
+    { nama: "Makanan", lebar: 40 }, { nama: "Ukuran", lebar: 13 }, { nama: "Porsi", lebar: 13, kanan: true, jumlah: jumlah(sah.map((x) => x.it.qty)) }, { nama: "Harga", lebar: 15, kanan: true }, { nama: "Jumlah", lebar: 18, kanan: true, jumlah: jumlah(sah.map((x) => x.it.qty * x.it.price)) },
+    { nama: "Tanggal", lebar: 15 }, { nama: "Nama", lebar: 42 }, { nama: "Kelas", lebar: 11 }, { nama: "Tingkat", lebar: 17 }, { nama: "Status", lebar: 18 }, { nama: "Dari", lebar: 14 }, { nama: "No. pesanan", lebar: 18 },
+  ], mentah.map(({ tx, it, st }) => [teks(toTitleCase(it.name.trim().replace(/ +/g, " ")), TEBAL), teks(it.variant), nilai(it.qty), nilai(it.price), nilai(it.qty * it.price, "#,##0", TEBAL), tanggal(serialTgl(wibTanggal(tx.createdAt))), teks(tx.customer.nama || "Tanpa nama"), teks(kelasPendek(tx.customer.kelas)), teks(tx.customer.tingkat), teks(st, warna[st]), teks(tx.source === "preorder" ? "Pre-order" : "Penjualan"), teks(tx.orderNo)]), "Belum ada pesanan.");
+
+  /* Pelanggan: satu baris per orang bernama, yang paling banyak belanja dulu */
+  const langganan = new Map<string, Transaction[]>();
+  for (const tx of txs) { const n = (tx.customer.nama ?? "").trim(); if (!n || tx.cancelledAt) continue; const k = `${n.toLowerCase()}|${kelasPendek(tx.customer.kelas).toLowerCase()}`; langganan.set(k, [...(langganan.get(k) ?? []), tx]); }
+  const daftar = [...langganan.values()].map((xs) => ({ o: orangBelum(xs)[0], n: xs.length, lunas: uang(xs.filter((x) => x.paid)), tingkat: xs.find((x) => x.customer.tingkat)?.customer.tingkat })).sort((a, c) => c.o.jumlah - a.o.jumlah);
+  const pelanggan = lembar("Pelanggan", [
+    { nama: "Nama", lebar: 42 }, { nama: "Kelas", lebar: 11 }, { nama: "Tingkat", lebar: 17 }, { nama: "Pesanan", lebar: 14, kanan: true, jumlah: jumlah(daftar.map((x) => x.n)) }, { nama: "Total", lebar: 18, kanan: true, jumlah: jumlah(daftar.map((x) => x.o.jumlah)) },
+    { nama: "Lunas", lebar: 18, kanan: true, jumlah: jumlah(daftar.map((x) => x.lunas)) }, { nama: "Belum bayar", lebar: 18, kanan: true, jumlah: jumlah(daftar.map((x) => x.o.jumlah - x.lunas)) }, { nama: "Pertama pesan", lebar: 18 }, { nama: "Terakhir pesan", lebar: 18 }, { nama: "WhatsApp", lebar: 18 },
+  ], daftar.map(({ o, n, lunas, tingkat }) => [teks(o.nama, TEBAL), teks(o.kelas), teks(tingkat), nilai(n), nilai(o.jumlah, "#,##0", TEBAL), nilai(lunas || null), nilai(o.jumlah - lunas || null, "#,##0", { textColor: MERAH }), tanggal(serialTgl(o.tgl[0])), tanggal(serialTgl(o.tgl[o.tgl.length - 1])), teks(o.wa)]), "Belum ada pelanggan bernama.");
+
+  /* Catatan: SEMUA kejadian sebulan sampai detiknya (pemilik 29 Des: cadangan untuk Mama; jangan dihapus) */
+  const kejadian = (log ?? []).map((c: Catatan) => {
+    const [jenis, tambahan] = ringkas(c), masuk = c.tabel === "login";
+    const ubah = isiCatatan(c).filter(([a]) => !/^(Ditagih|Dibatalkan|Tong Sampah|Jam lunas)$/.test(a)).map(([a, dulu, kini]) => `${a}: ${dulu ? `${dulu} → ` : ""}${kini}`).join("\n") || tambahan;
+    const siapa = masuk ? "" : (c.ket ?? "").replace(/Rp(\d+)/g, (_, n) => rupiah(Number(n))).replace(/ · preorder$/, " · Pre-order").replace(/ · penjualan$/, " · Penjualan");
+    return { ubah, siapa, sel: [waktu(c.waktu), teks(JENIS_PANJANG[jenis] ?? jenis, TEBAL), teks(siapa, { wrap: true }), teks(ubah, { wrap: true }), teks(bacaNamaCatatan(c.siapa) || (c.tabel === "transaksi" && c.aksi === "tambah" ? "Pemesan" : "")), teks(c.hp)] };
   });
-  y += (tengah + 1) * BARIS + 8;
+  const catatan = lembar("Catatan", [{ nama: "Waktu", lebar: 23 }, { nama: "Kejadian", lebar: 25 }, { nama: "Nama atau barang", lebar: 58 }, { nama: "Yang berubah", lebar: 58 }, { nama: "Oleh", lebar: 16 }, { nama: "Kode HP", lebar: 14 }],
+    kejadian.map((k) => k.sel), log ? "Belum ada catatan." : "Catatan gagal dimuat. Unduh ulang saat internet lancar.", (i) => Math.max(kejadian[i].ubah.split("\n").reduce((n, s) => n + Math.max(1, Math.ceil(s.length / 62)), 0), Math.ceil(kejadian[i].siapa.length / 62)));
 
-  const kiri: Titik = { hal: 1, y }, kanan: Titik = { hal: 1, y };
-  const utang = perOrang(txs).filter((o) => o.belum > 0).sort((a, b) => b.belum - a.belum);
-  daftar(kiri, M, "Paling laku", "10 teratas, x = porsi", r.menuList.slice(0, 10).map(([k, v]) => ({ kiri: k, tengah: `${v.qty}x`, kanan: rupiah(v.nilai) })), "Belum ada pesanan.");
-  daftar(kanan, M + KOL + SELA, "Belum bayar", utang.length ? `${utang.length} orang` : "", utang.map((o) => ({ kiri: o.nama, tengah: o.kelas.replace(/^(SD|SMP|SMA) (?=\d)/, ""), kanan: rupiah(o.belum), warna: MERAH })), "Semua sudah bayar.");
-  daftar(kiri, M, "Per tingkat", "", u.tingkat.map(([k, v]) => ({ kiri: k, tengah: `${v.n} pesanan`, kanan: rupiah(v.nilai) })), "-");
-
-  const dibuat = new Date(Date.now() + 7 * 3_600_000), jumlahHal = doc.getNumberOfPages();
-  for (let h = 1; h <= jumlahHal; h++) {
-    doc.setPage(h);
-    txt(`Dibuat ${dibuat.getUTCDate()} ${BULAN[dibuat.getUTCMonth()]} ${dibuat.getUTCFullYear()}${r.nBatal ? `. ${r.nBatal} pesanan dibatalkan tidak dihitung.` : ""}`, M, 288, { size: 8.5, color: REDUP });
-    txt(`Halaman ${h} dari ${jumlahHal}`, M + W, 288, { size: 8.5, color: REDUP, kanan: true });
-  }
-  unduhBlob(doc.output("blob"), `Laporan Gan En ${BULAN[month]} ${year}.pdf`);
-}
-
-/** Unduh PDF satu bulan dengan data terbaru saat diketuk. Bulan berjalan dibandingkan dengan tanggal yang sama bulan lalu. */
-export async function unduhPdfBulan(year: number, month: number) {
-  const { txs, banding } = await bahan(year, month);
-  await unduhPdf(txs, year, month, banding);
+  const isi = [{ data: ringkasan, sheet: "Ringkasan", columns: [{ width: 28 }, { width: 18 }, { width: 22 }], showGridLines: false }, belumBayar, perHari, menu, pelanggan, transaksi, barang, catatan];
+  const blob = await writeExcelFile(isi as never, { fontFamily: "Arial", fontSize: 12, features: [saringDanCetak] } as never).toBlob();
+  unduhBlob(blob, `Laporan Gan En ${b.judul}.xlsx`);
 }

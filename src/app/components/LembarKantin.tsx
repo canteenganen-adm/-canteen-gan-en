@@ -118,17 +118,17 @@ export function RincianBulan({ ym, kini, awal, jadwal, ambilBawaan, onClose }: {
   const unduh = async (jenis: "pdf" | "xlsx") => {
     if (sibuk) return;
     setSibuk(jenis); setGalat(false);
-    try { const m = await import("../../lib/unduhLaporan"); await (jenis === "pdf" ? m.unduhPdfBulan : m.unduhExcelBulan)(unduhYm.y, unduhYm.m); } catch { setGalat(true); }
+    try { const m = await import("../../lib/unduhLaporan"); await (jenis === "pdf" ? m.unduhPdfBulan : m.unduhExcelBulan)(unduhYm.y, unduhYm.m, jadwal, ambilBawaan); } catch { setGalat(true); }
     setSibuk(null);
   };
   return (
     <Lembar judul="Rincian" onClose={onClose} kaki={
       <>
         <div className="flex items-center justify-between" style={{ gap: 8, paddingTop: 14 }}>
-          <span className="flex items-center" style={{ flex: 1, gap: 8, fontSize: 16, fontWeight: 600, whiteSpace: "nowrap" }}><Download size={18} />Laporan {BULAN[unduhYm.m].slice(0, 3)}</span>
+          <span className="flex items-center" style={{ flex: 1, gap: 7, fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}><Download size={17} />Laporan {BULAN[unduhYm.m].slice(0, 3)} {unduhYm.y}</span>
           {(["pdf", "xlsx"] as const).map((j) => (
             <button key={j} onClick={() => unduh(j)} disabled={!!sibuk} aria-label={j === "pdf" ? "Unduh PDF" : "Unduh Excel"}
-              style={{ flex: "none", width: 80, height: 44, padding: 0, border: "none", borderRadius: SUDUT.tombol, background: t.primary, fontFamily: "inherit", fontSize: 15.5, fontWeight: 700, color: t.onPrimary, cursor: "pointer", opacity: sibuk && sibuk !== j ? 0.4 : 1 }}>
+              style={{ flex: "none", width: 72, height: 44, padding: 0, border: "none", borderRadius: SUDUT.tombol, background: t.primary, fontFamily: "inherit", fontSize: 15.5, fontWeight: 700, color: t.onPrimary, cursor: "pointer", opacity: sibuk && sibuk !== j ? 0.4 : 1 }}>
               {sibuk === j ? "…" : j === "pdf" ? "PDF" : "Excel"}
             </button>
           ))}
