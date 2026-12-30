@@ -32,7 +32,7 @@ interface CartLine {
 }
 
 type Cust = { nama: string; tingkat: string; kelas: string; wa: string };
-type Snack = { msg: string; ok: boolean; undo: () => void };
+type Snack = { msg: string; ok: boolean; undo?: () => void };
 
 function isToday(iso: string) {
   const d = new Date(iso);
@@ -249,7 +249,6 @@ export default function Penjualan({
     const sekarang = Date.now();
     if (sekarang - catatTerakhir.current < 2000) return;
     catatTerakhir.current = sekarang;
-    const savedCart = cart, savedForm = form;
     const tx: Transaction = {
       id: uid(),
       source: "penjualan",
@@ -266,15 +265,11 @@ export default function Penjualan({
     const inserted = Promise.resolve(onTransaction(tx)).catch(() => {});
     setCart([]); setBilling(null); setForm({ nama: "", tingkat: "", kelas: "", wa: "" }); setTried(false);
     const utk = isBackdate ? ` untuk ${serviceDateLabel(txDate)}` : "";
-    /* Urungkan = MUNDUR SATU LANGKAH, bukan batal pesan (pemilik 30 Des): transaksinya ditandai Dibatalkan sesudah simpan selesai, lalu lembar yang tadi terbuka lagi dengan isinya
-       (Tunai → Pesanan; Tagihan → isian nama yang masih lengkap). Kalau keranjang sudah diisi pesanan baru, keranjang baru itu tidak ditimpa. */
+    /* Urungkan = BATAL (pemilik 30 Des): transaksinya ditandai Dibatalkan sesudah simpan selesai, keranjang TETAP kosong, tidak ada lembar atau bar pesanan yang muncul lagi. Salah urungkan = Pulihkan di Transaksi. */
     const undo = () => {
       inserted.then(() => onCancelTransaction(tx.id));
       catatTerakhir.current = 0;
-      setSnack(null);
-      if (cartKini.current.length) return;
-      setCart(savedCart); setCartUndo(null); setLihatPesanan(true);
-      if (!paid) { setForm(savedForm); setTried(false); setSaranTertutup(true); setBilling("baru"); }
+      setSnack({ ok: false, msg: `${paid ? "Penjualan" : "Tagihan"} dibatalkan` });
     };
     setSnack(paid
       ? { ok: true, msg: `Lunas · ${rupiah(tx.total)}${utk}`, undo }
@@ -558,10 +553,10 @@ export default function Penjualan({
             <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 600, overflowWrap: "anywhere" }}>
               {cartUndo ? (cartUndo.type === "line" ? `${cartUndo.line.name} dihapus` : "Keranjang dikosongkan") : snack?.msg}
             </span>
-            <button onClick={cartUndo ? undoCart : snack?.undo} className="flex items-center gap-1"
+            {(cartUndo || snack?.undo) && <button onClick={cartUndo ? undoCart : snack?.undo} className="flex items-center gap-1"
               style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 10, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
               <Undo2 size={16} /> Urungkan
-            </button>
+            </button>}
           </div>
         </div>
       )}

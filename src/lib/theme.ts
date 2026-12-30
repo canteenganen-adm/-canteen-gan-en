@@ -54,11 +54,11 @@ export const SUDUT = { lembar: 24, kartu: 18, tombol: 14 } as const;
 /** Pil "Hari ini" / "Kembali" di samping tanggal (Pre-order, Penjualan, Menu): tinggi 32, setara tanggal di sebelahnya (pemilik 29 Des: tidak tipis, tidak tebal); tombol pembungkusnya tetap 44px. */
 export const PIL_KEMBALI = { display: "block", padding: "0 12px", borderRadius: 10, background: t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: "32px", whiteSpace: "nowrap" } as const;
 
-/** SATU bentuk untuk semua bar dan toast yang melayang di bawah layar kasir (pemilik 29 Des: SAMA dengan petunjuk "Geser kiri: Tagih atau Lunas": kuning lembut, sudut 14, tombol di dalamnya 10; kapsul bulat dan toast gelap ditolak). */
+/** SATU bentuk untuk semua bar dan toast yang melayang di bawah layar kasir (pemilik 30 Des: PUTIH bergaris krem, yang kuning cuma tombolnya; kuning lembut ditolak karena mirip kartu menu terpilih; sudut 14, tombol di dalamnya 10; kapsul bulat dan toast gelap ditolak). */
 /** Kolom cari di semua layar kasir: tinggi 40 (pemilik 29 Des: 44 kegedean). Huruf tetap 16 supaya iPhone tidak memperbesar layar sendiri. */
 export const TINGGI_CARI = 40;
 
-export const BAR_BAWAH = { background: t.primaryLight, color: t.text, borderRadius: 14, boxShadow: "0 4px 14px rgba(60,48,20,.12)" } as const;
+export const BAR_BAWAH = { background: t.surface, border: `1px solid ${t.border}`, color: t.text, borderRadius: 14, boxShadow: "0 4px 14px rgba(60,48,20,.12)" } as const;
 
 /** Tinggi bottom nav (4 tab) — dipakai layar untuk menyisakan ruang bagi
  * elemen non-modal yang fixed di bawah (cart bar, toast/undo) supaya
