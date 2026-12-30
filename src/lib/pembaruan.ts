@@ -6,6 +6,9 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2026-12-30", butir: [
+    "Semua layar: mulai 1 Januari, panduan tombol berjalan sekali dari Pre-order sampai Kantin. Geser kiri untuk lanjut, kanan untuk kembali.",
+    "Penjualan: harga ditulis singkat di bawah nama makanan, misalnya 12k.",
+    "Transaksi: angka merah di tab lebih bulat dan lebih jelas.",
     "Menu: di Edit Menu, semua yang bisa diisi sekarang berupa kotak dengan judulnya.",
     "Kantin: di Rincian, roda tanggal dan bulan berputar terus.",
   ] },
@@ -13,7 +16,6 @@ export const PEMBARUAN: Pembaruan[] = [
     "Semua layar: ketuk tab dua kali untuk memuat ulang. Tulisannya sekarang Sudah terbaru.",
     "Semua layar: sudut popup dan ukuran baris kategori sekarang sama.",
     "Semua layar: gambar tab di bawah lebih jelas. Penjualan jadi keranjang, Transaksi jadi uang kertas, Menu jadi panci, Kantin jadi topi koki.",
-    "Penjualan: harga tidak lagi ditulis di petak makanan. Harganya muncul di lembar Pesanan.",
     "Transaksi: di Tagih, kakak adik dan tagihan lama digabung lewat satu tombol Tambah.",
     "Transaksi: kalau teks tagihan terlalu panjang, salin dulu, lalu tempel di WA.",
     "Menu: di Preview PO, panci dan tanggal sekarang di tengah.",
@@ -27,7 +29,6 @@ export const PEMBARUAN: Pembaruan[] = [
   ] },
   { tgl: "2026-12-28", butir: [
     "Semua layar: Kamis 31 Desember sore, semua HP kasir diminta masuk lagi. Cukup sekali.",
-    "Semua layar: mulai 1 Januari, tiap tombol dijelaskan satu per satu saat tab dibuka pertama kali. Bisa diulang di Kantin, ikon orang, Panduan.",
     "Semua layar: ukuran dan bentuk huruf nama sekarang sama di Pre-order, Transaksi, dan Menu.",
     "Pre-order: di Rekap Masak, ketuk nama menu untuk lihat siapa yang pesan.",
     "Penjualan: uang yang masuk hari ini terlihat di bawah judul.",

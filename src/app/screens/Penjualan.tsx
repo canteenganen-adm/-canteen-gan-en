@@ -282,9 +282,16 @@ export default function Penjualan({
     commit(false, { ...form, kelas: kelasNeeded ? form.kelas : "" });
   };
 
-  // Petak 3 kolom TANPA harga (pemilik 29 Des: harga baru muncul saat pilih ukuran dan di lembar Pesanan).
+  // Petak 3 kolom dengan harga singkat kecil di bawah nama (pemilik 30 Des): "12k", ukuran beda harga "10–15k".
+  const hargaSingkat = (m: MenuItem) => {
+    const hs = (m.variants.length ? m.variants.map((v) => v.price) : [m.price ?? 0]).filter((h) => h > 0);
+    if (!hs.length) return "";
+    const k = (n: number) => (n / 1000).toLocaleString("id-ID"), a = Math.min(...hs), z = Math.max(...hs);
+    if (a < 1000) return a === z ? rupiah(a) : `${rupiah(a)}–${rupiah(z)}`; // harga salah ketik (Rp30) harus terlihat, bukan "0,03k"
+    return a === z ? `${k(a)}k` : `${k(a)}–${k(z)}k`;
+  };
   const menuCard = (m: MenuItem) => {
-    const inCart = qtyOf(m.id);
+    const inCart = qtyOf(m.id), harga = hargaSingkat(m);
     return (
       <button key={m.id} data-sorot="jajan" data-ukuran={m.variants.length ? "" : undefined} onClick={() => tapMenu(m)}
         className="flex flex-col justify-center"
@@ -293,6 +300,7 @@ export default function Penjualan({
           <span style={{ position: "absolute", top: -6, right: -4, minWidth: 22, height: 22, padding: "0 6px", borderRadius: 999, background: t.text, color: t.surface, fontSize: 13, fontWeight: 700, display: "grid", placeItems: "center" }}>{inCart}</span>
         )}
         <div style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "break-word" }}>{toTitleCase(m.name)}</div>
+        {harga && <div style={{ marginTop: 3, fontSize: 14, fontWeight: 500, color: t.text2 }}>{harga}</div>}
       </button>
     );
   };

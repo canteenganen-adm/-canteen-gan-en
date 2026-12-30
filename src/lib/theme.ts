@@ -31,6 +31,8 @@ export const t = {
   warnFill: "#FFE9CC",
   warnText: "#8F4E08",
   error: "#A82F24",
+  /** Angka notifikasi di tab: merah terang seperti ikon HP (pemilik 30 Des) */
+  notif: "#E02D22",
   errorBg: "#FBE7E3",
   border: "#E8E0D2",
   borderStrong: "#DDD4C0",

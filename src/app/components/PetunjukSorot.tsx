@@ -5,7 +5,8 @@ import { TEMPAT, type Langkah, type Tempat } from "../../lib/isiPetunjuk";
 import { sudahBisa } from "./PetunjukGeser";
 
 /* Petunjuk tahun baru (pemilik 28-29 Des: bubble kecil, tanpa judul, tanpa "Oke", dan menjelaskan SEMUA fungsi): mulai 1 Jan 2027, saat sebuah tab atau popup
-   PERTAMA kali dibuka, barangnya disorot satu per satu (isi: lib/isiPetunjuk.ts). Ketuk di mana saja = lanjut (kecuali langkah terakhir: harus tombol centang), panah kiri = kembali, "Lewati" = berhenti. Sekali per tempat per HP.
+   PERTAMA kali dibuka, barangnya disorot satu per satu (isi: lib/isiPetunjuk.ts). Ketuk di mana saja = lanjut (kecuali langkah terakhir: harus tombol centang), panah kiri = kembali, "Lewati" = berhenti seluruhnya. Sekali per tempat per HP.
+   Pemilik 30 Des: SEKALI JALAN dari Pre-order sampai Kantin begitu aplikasi dibuka (tidak menunggu tab dibuka), dan bisa DIGERET: kiri = lanjut, kanan = kembali, juga menyeberang tab.
    Barang yang sedang tidak terlihat dilompati. Diulang dari ikon orang → Panduan → Tunjukkan di layar (`ulangSorot`, berlaku juga sebelum 1 Jan). */
 /** Simulasi di Penjualan (langkah `sim`): detail true = mulai/ulang dengan keranjang kosong, false = kembalikan keranjang asli. */
 export const SIMULASI = "ganen-simulasi";
@@ -53,12 +54,16 @@ type Tampil = { tempat: Tempat; i: number; k: Kotak };
 export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id: string) => void }) {
   const [v, setV] = useState<Tampil | null>(null);
   const [putar, setPutar] = useState(0);
-  const mulai = useRef<{ id: string; i: number }>({ id: "", i: 0 });
+  const mulai = useRef<{ id: string; i: number; mundur?: boolean }>({ id: "", i: 0 });
+  const loncat = useRef(false), jari = useRef<{ x: number; y: number; d: number } | null>(null), habisGeser = useRef(false);
+  const [geser, setGeser] = useState(0);
   const cek = useRef<(langsung?: boolean) => void>(() => {});
-  useEffect(() => { const f = () => { mulai.current = { id: "", i: 0 }; setPutar((n) => n + 1); onTab(TEMPAT[0].id); }; window.addEventListener(ULANG, f); return () => window.removeEventListener(ULANG, f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const f = () => { loncat.current = true; mulai.current = { id: "", i: 0 }; setPutar((n) => n + 1); onTab(TEMPAT[0].id); }; window.addEventListener(ULANG, f); return () => window.removeEventListener(ULANG, f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** Tab berikutnya yang belum dijelaskan: petunjuk berjalan SENDIRI dari tab ke tab (pemilik 29 Des: "jangan harus kubuka dulu baru tahu ada panduan"). */
   const berikut = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada || keranjangAsli.isi > 0 ? undefined : TEMPAT.slice(n + 1).find((x) => !x.ada && sorotMenunggu(x.id)); };
-  const selesai = (id: string, terus = true) => { simulasi(null); const lagi = terus ? berikut(id) : undefined, a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); if (lagi) onTab(lagi.id); };
+  const sebelum = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada || keranjangAsli.isi > 0 ? undefined : TEMPAT.slice(0, n).reverse().find((x) => !x.ada); };
+  const lewati = () => { simulasi(null); simpan({ ...baca(), sudah: TEMPAT.map((x) => x.id) }); sudahBisa("utang"); setV(null); };
+  const selesai = (id: string) => { simulasi(null); const lagi = berikut(id), a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); if (lagi) onTab(lagi.id); };
 
   /* Tampil sesudah barangnya diam di dua pengukuran berturut-turut; ikut bergerak bila isi layar berubah. */
   useEffect(() => {
@@ -67,9 +72,16 @@ export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id:
     cek.current = (langsung) => {
       if (!TEMPAT.some((x) => sorotMenunggu(x.id))) { clearInterval(id); return; }
       const tempat = tempatKini(tab);
+      /* Aplikasi baru dibuka: langsung ke tab pertama yang belum dijelaskan, sekali saja */
+      if (!loncat.current && tempat && !tempat.ada && !keranjangAsli.isi) {
+        loncat.current = true;
+        const awal = TEMPAT.find((x) => !x.ada && sorotMenunggu(x.id));
+        if (awal && awal.id !== tab) { onTab(awal.id); return; }
+      }
       if (!tempat || !sorotMenunggu(tempat.id)) { lalu = null; setV(null); return; }
       if (mulai.current.id !== tempat.id) mulai.current = { id: tempat.id, i: 0 };
       let i = mulai.current.i, k: Kotak | null = null;
+      if (mulai.current.mundur) { while (i > 0 && !(k = ukur(tempat.langkah[i]))) i--; if (k) mulai.current = { id: tempat.id, i }; }
       for (; i < tempat.langkah.length && !(k = ukur(tempat.langkah[i])); i++);
       if (!k) { lalu = null; if (mulai.current.i > 0) selesai(tempat.id); else setV(null); return; }
       const kini = { tempat, i, k };
@@ -104,24 +116,37 @@ export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id:
   const kembali = () => {
     let j = i - 1; while (j >= 0 && !cariBarang(tempat.langkah[j])) j--;
     if (simJalan && j < 0) { j = tempat.langkah.findIndex((x) => x.sim); simulasi(tempat); }
-    if (j < 0) return;
+    if (j < 0) { // langkah pertama: kembali ke tab sebelumnya
+      const p = sebelum(tempat.id); if (!p) return;
+      simpan({ ...baca(), sudah: baca().sudah.filter((x) => x !== p.id) });
+      mulai.current = { id: p.id, i: p.langkah.length - 1, mundur: true }; setV(null); onTab(p.id); return;
+    }
     mulai.current = { id: tempat.id, i: j }; if (simJalan) setV(null); else cek.current(true);
+  };
+  const bisaKembali = i > 0 || !!sebelum(tempat.id);
+  /* Digeret: bubble ikut jari; lewat 45px = pindah. Sentuhan di barang yang boleh diusap tetap milik barangnya. */
+  const geret = {
+    onPointerDown: (e: React.PointerEvent) => { jari.current = { x: e.clientX, y: e.clientY, d: 0 }; habisGeser.current = false; },
+    onPointerMove: (e: React.PointerEvent) => { const s = jari.current; if (!s) return; s.d = e.clientX - s.x; if (Math.abs(s.d) > 8 && Math.abs(s.d) > Math.abs(e.clientY - s.y)) { habisGeser.current = true; setGeser(s.d); } },
+    onPointerUp: () => { const s = jari.current; jari.current = null; setGeser(0); if (!s || !habisGeser.current) return; setTimeout(() => { habisGeser.current = false; }, 50); if (s.d < -45 && (!akhir || lagi)) lanjut(); else if (s.d > 45 && bisaKembali) kembali(); },
+    onPointerCancel: () => { jari.current = null; setGeser(0); },
+    onClickCapture: (e: React.MouseEvent) => { if (habisGeser.current) { habisGeser.current = false; e.stopPropagation(); e.preventDefault(); } },
   };
   const L = window.innerWidth, lebar = Math.min(300, L - 28), kiri = Math.max(14, Math.min(k.x - 4, L - lebar - 14)), bawah = k.y + k.h + 170 < window.innerHeight;
   const ujung = Math.max(kiri + 14, Math.min(k.x + Math.min(k.w / 2, 40) - 7, kiri + lebar - 28));
   return (
-    <div data-petunjuk role="dialog" aria-label="Petunjuk" onClick={akhir || usap ? undefined : lanjut} style={{ position: "fixed", inset: 0, zIndex: 120, overflow: "hidden", cursor: "pointer", pointerEvents: usap ? "none" : "auto" }}>
+    <div data-petunjuk role="dialog" aria-label="Petunjuk" {...geret} onClick={akhir || usap ? undefined : lanjut} style={{ position: "fixed", inset: 0, zIndex: 120, overflow: "hidden", cursor: "pointer", touchAction: "none", pointerEvents: usap ? "none" : "auto" }}>
       <style>{"@keyframes jari-kiri{0%{opacity:0;transform:translateX(70px)}20%{opacity:1}75%{opacity:1;transform:translateX(-70px)}100%{opacity:0;transform:translateX(-70px)}}@keyframes jari-kanan{0%{opacity:0;transform:translateX(-70px)}20%{opacity:1}75%{opacity:1;transform:translateX(70px)}100%{opacity:0;transform:translateX(70px)}}"}</style>
       <div style={{ position: "absolute", left: k.x - 4, top: k.y - 4, width: k.w + 8, height: k.h + 8, borderRadius: 14, boxShadow: "0 0 0 2000px rgba(42,40,32,.45)" }} />
       {usap && [{ left: 0, right: 0, top: 0, height: k.y }, { left: 0, right: 0, top: k.y + k.h, bottom: 0 }].map((s, n) => <div key={n} aria-hidden style={{ position: "absolute", pointerEvents: "auto", ...s }} />)}
       {l.gerak && <span key={i} aria-hidden data-jari style={{ position: "absolute", left: k.x + k.w / 2 - 17, top: k.y + k.h / 2 - 17, width: 34, height: 34, borderRadius: 999, background: "rgba(42,40,32,.35)", border: "3px solid #fff", boxSizing: "border-box", animation: `jari-${l.gerak} 1.8s ease-in-out 3 both` }} />}
       <span aria-hidden style={{ position: "absolute", left: ujung, ...(bawah ? { top: k.y + k.h + 11 } : { top: k.y - 25 }), width: 14, height: 14, borderRadius: 3, background: t.surface, transform: "rotate(45deg)" }} />
-      <div style={{ position: "absolute", left: kiri, width: lebar, boxSizing: "border-box", ...(bawah ? { top: k.y + k.h + 17 } : { bottom: window.innerHeight - k.y + 17 }), background: t.surface, borderRadius: 14, padding: "12px 8px 6px 16px", pointerEvents: "auto" }}>
+      <div style={{ position: "absolute", left: kiri, width: lebar, boxSizing: "border-box", ...(bawah ? { top: k.y + k.h + 17 } : { bottom: window.innerHeight - k.y + 17 }), background: t.surface, borderRadius: 14, padding: "12px 8px 6px 16px", pointerEvents: "auto", touchAction: "none", userSelect: "none", transform: `translateX(${geser}px)`, transition: geser ? "none" : "transform .2s ease-out" }}>
         <div aria-live="polite" style={{ fontSize: 15.5, fontWeight: 500, lineHeight: 1.42, color: t.text, paddingRight: 8 }}><b style={{ fontWeight: 700 }}>{l.nama}:</b> {l.teks}{l.sim && <span style={{ display: "block", fontSize: 13.5, color: t.text2 }}>Hanya contoh, tidak dicatat.</span>}</div>
         <div className="flex items-center justify-between">
-          {akhir ? <span /> : <button onClick={(e) => { e.stopPropagation(); selesai(tempat.id, false); }} style={{ height: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2, cursor: "pointer" }}>Lewati</button>}
+          {akhir ? <span /> : <button onClick={(e) => { e.stopPropagation(); lewati(); }} style={{ height: 44, padding: 0, border: "none", background: "transparent", fontFamily: "inherit", fontSize: 14, fontWeight: 500, color: t.text2, cursor: "pointer" }}>Lewati</button>}
           <span className="flex">
-          {i > 0 && <button aria-label="Kembali" onClick={(e) => { e.stopPropagation(); kembali(); }} style={{ width: 44, height: 44, border: "none", background: "transparent", padding: 0, cursor: "pointer", display: "grid", placeItems: "center" }}>
+          {bisaKembali && <button aria-label="Kembali" onClick={(e) => { e.stopPropagation(); kembali(); }} style={{ width: 44, height: 44, border: "none", background: "transparent", padding: 0, cursor: "pointer", display: "grid", placeItems: "center" }}>
             <span style={{ width: 34, height: 34, borderRadius: 10, background: t.divider, color: t.text, display: "grid", placeItems: "center" }}><ChevronLeft size={20} strokeWidth={2.4} /></span>
           </button>}
           <button aria-label={akhir ? "Selesai" : "Lanjut"} onClick={(e) => { e.stopPropagation(); lanjut(); }} style={{ minWidth: 44, height: 44, border: "none", background: "transparent", padding: lagi ? "0 5px" : 0, cursor: "pointer", display: "grid", placeItems: "center", fontFamily: "inherit", fontSize: 14, fontWeight: 700 }}>

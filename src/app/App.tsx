@@ -1069,7 +1069,7 @@ function MainShell({ store }: { store: CanteenStore }) {
                 <Icon size={20} color={active ? t.onPrimary : t.text2} strokeWidth={active ? 2.1 : 1.8} />
               </span>
               {!!badge && (
-                <span style={{ position: "absolute", top: 3, left: "calc(50% + 8px)", minWidth: 16, height: 16, padding: "0 4px", borderRadius: 999, background: t.error, color: "#fff", fontSize: 10, fontWeight: 800, display: "grid", placeItems: "center" }}>
+                <span style={{ position: "absolute", top: 1, left: "calc(50% + 5px)", minWidth: 20, height: 20, boxSizing: "border-box", padding: badge > 99 ? "0 5px" : 0, borderRadius: 999, background: t.notif, color: "#fff", fontSize: 11, fontWeight: 700, lineHeight: 1, letterSpacing: "-.02em", display: "grid", placeItems: "center" }}>
                   {badge}
                 </span>
               )}
