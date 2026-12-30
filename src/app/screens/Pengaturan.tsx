@@ -498,7 +498,7 @@ export default function Pengaturan({
                 onKeyDown={(e) => e.key === "Enter" && addPreset()}
                 placeholder="Tambah waktu ambil baru…"
                 style={{ ...inp, flex: 1, height: 48 }} />
-              <button onClick={addPreset} style={iconBtn(t.primary, t.onPrimary)}><Plus size={17} /></button>
+              <button onClick={addPreset} aria-label="Tambah waktu ambil" style={iconBtn(t.primary, t.onPrimary)}><Plus size={17} /></button>
             </div>
           </div>
         </div>

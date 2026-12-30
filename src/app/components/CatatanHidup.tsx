@@ -114,7 +114,7 @@ export function SemuaCatatan({ onClose, awal = "semua" }: { onClose: () => void;
             <Search size={18} color={t.text2} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama" aria-label="Cari nama" />
             {q && <button aria-label="Hapus pencarian" onClick={() => setQ("")}><X size={17} /></button>}
-            <span className="kantin-kalender">{pilihHari ? <b>{Number(pilihHari.slice(8))} {BLN[Number(pilihHari.slice(5, 7)) - 1]}</b> : <CalendarDays size={19} strokeWidth={1.8} />}<Daftar label="Pilih hari" nilai={pilihHari} onPilih={setPilihHari} isi={daftarHari} /></span>
+            <span className="kantin-kalender">{pilihHari ? <b>{Number(pilihHari.slice(8))} {BLN[Number(pilihHari.slice(5, 7)) - 1]}</b> : <CalendarDays size={18} color={t.text2} />}<Daftar label="Pilih hari" nilai={pilihHari} onPilih={setPilihHari} isi={daftarHari} /></span>
           </div>
           <span className="kantin-pilih" style={{ width: 104, justifyContent: "space-between" }}>{orang || "Siapa"}<ChevronDown size={15} strokeWidth={2.2} /><Daftar label="Pilih orang" nilai={orang} onPilih={setOrang} isi={[["", "Semua"], ...ORANG.map((o): [string, string] => [o, o])]} /></span>
         </div>
