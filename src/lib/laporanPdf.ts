@@ -4,6 +4,7 @@ import type { PickupSchedule } from "../types";
 
 /* PDF laporan bulanan = untuk Mama, DIBACA DI HP. Susunan laporan tahunan (pemilik 30 Des: "data asli dan lengkap", "sudah bayar, belum bayar, performanya dulu", "terlalu gede, hemat"):
    performa dibanding bulan lalu, pembayaran, uang per hari, siapa yang belum bayar, menu, tingkat, cara menghitung. Tabel padat yang mengalir terus, TANPA rata-rata. Data mentah = Excel.
+   Huruf tenang seperti ruang chat (pemilik 30 Des: "terlalu gede capek mata, seadanya"): isi 11.5 tipis, judul bagian 13 tebal, uang masuk 24; yang tebal HANYA judul, uang masuk, dan baris Jumlah.
    Halaman selebar layar HP (390) dan setinggi isinya, jadi terbaca tanpa diperbesar. Tanpa tautan ketuk (tidak semua pembaca PDF mendukungnya).
    Hurufnya sama dengan aplikasi (Plus Jakarta Sans): halaman digambar di kanvas memakai huruf yang sudah dimuat aplikasi, lalu tulisan tak terlihat ditaruh di atasnya supaya tetap bisa dicari dan disalin. */
 
@@ -22,7 +23,7 @@ export interface BahanPdf {
   masa: IsiMasa | null; masaLalu: IsiMasa | null; jadwal: PickupSchedule[]; ambilBawaan: string;
 }
 
-const L = 390, M = 20, LK = L - M * 2, KAKI = 40, MAKS = 1460, SKALA = 3, BARIS = 25, PITA = 134, MENU = 15;
+const L = 390, M = 24, LK = L - M * 2, KAKI = 40, MAKS = 1460, SKALA = 3, BARIS = 23, PITA = 112, MENU = 15;
 const LATAR = "#FFFDF9", KUNING = "#FFE66D", TEKS = "#2A2820", REDUP = "#5F5C4D", GARIS = "#EDE6D8", MERAH = "#A82F24";
 const HURUF = '"Plus Jakarta Sans", sans-serif';
 const angka = (n: number) => Math.round(n).toLocaleString("id-ID");
@@ -36,27 +37,27 @@ export async function buatPdf(b: BahanPdf): Promise<Blob> {
   const [{ jsPDF }] = await Promise.all([import("jspdf"), ...[500, 600, 700, 800].map((w) => document.fonts.load(`${w} 20px "Plus Jakarta Sans"`).catch(() => null))]);
   const kanvas = document.createElement("canvas"), c = kanvas.getContext("2d")!;
   let tulisan: Tulisan[] = [];
-  const pakai = (o: Gaya) => { c.font = `${o.tebal ?? 500} ${o.size ?? 13.5}px ${HURUF}`; };
+  const pakai = (o: Gaya) => { c.font = `${o.tebal ?? 500} ${o.size ?? 11.5}px ${HURUF}`; };
   const lebar = (s: string, o: Gaya = {}) => { pakai(o); return c.measureText(s).width; };
-  const txt = (s: string, x: number, y: number, o: Gaya = {}) => { pakai(o); c.fillStyle = o.warna ?? TEKS; c.textAlign = o.kanan ? "right" : "left"; c.fillText(s, x, y); tulisan.push({ s, x, y, size: o.size ?? 13.5, kanan: !!o.kanan }); };
+  const txt = (s: string, x: number, y: number, o: Gaya = {}) => { pakai(o); c.fillStyle = o.warna ?? TEKS; c.textAlign = o.kanan ? "right" : "left"; c.fillText(s, x, y); tulisan.push({ s, x, y, size: o.size ?? 11.5, kanan: !!o.kanan }); };
   const muat = (s: string, maks: number, o: Gaya = {}) => { if (lebar(s, o) <= maks) return s; let n = s.length; while (n > 1 && lebar(`${s.slice(0, n).trimEnd()}…`, o) > maks) n--; return `${s.slice(0, n).trimEnd()}…`; };
   const pas = (s: string, maks: number, size: number, tebal = 800) => { while (size > 16 && lebar(s, { size, tebal }) > maks) size--; return size; };
-  const garis = (y: number, warna = GARIS) => { c.fillStyle = warna; c.fillRect(M, y, LK, 1); };
+  const garis = (y: number, warna = GARIS) => { c.fillStyle = warna; c.fillRect(M, y, LK, 0.7); };
 
   const isi: Potong[] = [], KANAN = L - M;
   /** Tabel padat: judul bagian sebaris dengan nama kolom, isi, lalu baris jumlah yang tebal. `jarak` = lebar tempat tiap kolom angka. Tabel pendek tidak dipotong ke halaman lain. */
   interface Baris { nama: string; ket?: string; sel: string[]; merah?: number }
   const tabel = (judul: string, kolom: string[], jarak: number[], baris: Baris[], total?: string[], baru = false) => {
     const x = (i: number) => KANAN - jarak.slice(i + 1).reduce((n, j) => n + j, 0), ruang = LK - jarak.reduce((n, j) => n + j, 0);
-    isi.push({ tinggi: 50, ikut: baris.length <= 20 ? baris.length + (total ? 1 : 0) : 3, baru, gambar: (y) => {
-      txt(judul, M, y + 41, { size: 16, tebal: 800 }); kolom.forEach((k, i) => txt(k, x(i), y + 41, { size: 12, tebal: 600, warna: REDUP, kanan: true })); garis(y + 49, TEKS);
+    isi.push({ tinggi: 54, ikut: baris.length <= 20 ? baris.length + (total ? 1 : 0) : 3, baru, gambar: (y) => {
+      txt(judul, M, y + 44, { size: 13, tebal: 700 }); kolom.forEach((k, i) => txt(k, x(i), y + 44, { size: 10, warna: REDUP, kanan: true })); garis(y + 53, TEKS);
     } });
     baris.forEach((r, k) => isi.push({ tinggi: BARIS, gambar: (y) => {
       if (k) garis(y);
-      const ket = r.ket ? ` ${r.ket}` : "", nama = muat(r.nama, ruang - lebar(ket)); txt(nama, M, y + 17.5); if (ket) txt(ket, M + lebar(nama), y + 17.5, { warna: REDUP });
-      r.sel.forEach((s, i) => txt(s, x(i), y + 17.5, { kanan: true, tebal: i === r.sel.length - 1 ? 600 : 500, warna: r.merah === i && s !== "-" ? MERAH : TEKS }));
+      const ket = r.ket ? ` ${r.ket}` : "", nama = muat(r.nama, ruang - lebar(ket)); txt(nama, M, y + 15.5); if (ket) txt(ket, M + lebar(nama), y + 15.5, { warna: REDUP });
+      r.sel.forEach((s, i) => txt(s, x(i), y + 15.5, { kanan: true, warna: r.merah === i && s !== "-" ? MERAH : TEKS }));
     } }));
-    if (total) isi.push({ tinggi: BARIS + 3, gambar: (y) => { garis(y, TEKS); txt("Jumlah", M, y + 19, { tebal: 800 }); total.forEach((s, i) => txt(s, x(i), y + 19, { kanan: true, tebal: 800 })); } });
+    if (total) isi.push({ tinggi: BARIS + 3, gambar: (y) => { garis(y, TEKS); txt("Jumlah", M, y + 17, { tebal: 700 }); total.forEach((s, i) => txt(s, x(i), y + 17, { kanan: true, tebal: 700 })); } });
   };
   const ada = (n: number) => (n ? angka(n) : "-");
   const jumlah = <X,>(xs: X[], f: (x: X) => number) => xs.reduce((n, x) => n + f(x), 0);
@@ -65,29 +66,29 @@ export async function buatPdf(b: BahanPdf): Promise<Blob> {
   const per = (n?: number | null, s?: number) => (n == null || !s ? "-" : `${angka(n)}/${angka(s)}`);
   const tepat = (m: IsiMasa | null) => { const t = m && hitungTepat(m.kemas, b.jadwal, b.ambilBawaan); return per(t?.[0], t?.[1]); };
   const banding = (nama: string, f: (m: IsiMasa) => string, kini?: string): Baris => ({ nama, sel: [b.masaLalu ? f(b.masaLalu) : "-", kini ?? (b.masa ? f(b.masa) : "-")] });
-  tabel("Performa", [b.bulanLalu, b.bulan], [90, 104], [
+  tabel("Performa", [b.bulanLalu, b.bulan], [84, 84], [
     banding("Uang masuk", (m) => angka(m.po + m.pj), angka(b.po + b.pj)), banding("Pre-order", (m) => angka(m.po), angka(b.po)), banding("Penjualan", (m) => angka(m.pj), angka(b.pj)),
     banding("Pelanggan", (m) => ada(m.orang)), banding("Pelanggan kembali", (m) => per(m.pernah, m.orang)), banding("Dikemas tepat waktu", tepat),
   ]);
 
   /* 2. Pembayaran */
   const { lunas, ditagih, belum } = b.bayar, bayar = (nama: string, j: Jumlah, merah?: number): Baris => ({ nama, sel: [ada(j.n), ada(j.uang)], merah });
-  tabel("Pembayaran", ["Pesanan", "Uang"], [70, 104], [bayar("Sudah bayar", lunas), bayar("Sudah ditagih", ditagih), bayar("Belum ditagih", belum, 1)], [angka(lunas.n + ditagih.n + belum.n), angka(lunas.uang + ditagih.uang + belum.uang)]);
+  tabel("Pembayaran", ["Pesanan", "Uang"], [84, 84], [bayar("Sudah bayar", lunas), bayar("Sudah ditagih", ditagih), bayar("Belum ditagih", belum, 1)], [angka(lunas.n + ditagih.n + belum.n), angka(lunas.uang + ditagih.uang + belum.uang)]);
 
   /* 3. Uang per hari */
-  tabel("Per hari", ["Pesanan", "Sudah bayar", "Belum bayar"], [66, 104, 96], b.hari.map((h) => ({ nama: h.nama, sel: [ada(h.n), ada(h.lunas), ada(h.belum)], merah: 2 })), [jumlah(b.hari, (h) => h.n), jumlah(b.hari, (h) => h.lunas), jumlah(b.hari, (h) => h.belum)].map(angka));
+  tabel("Per hari", ["Pesanan", "Sudah bayar", "Belum bayar"], [58, 86, 82], b.hari.map((h) => ({ nama: h.nama, sel: [ada(h.n), ada(h.lunas), ada(h.belum)], merah: 2 })), [jumlah(b.hari, (h) => h.n), jumlah(b.hari, (h) => h.lunas), jumlah(b.hari, (h) => h.belum)].map(angka));
 
   /* 4. Halaman kedua: Belum bayar, satu baris per orang */
-  if (b.orang.length) tabel("Belum bayar", ["Sudah ditagih", "Belum ditagih"], [88, 92], b.orang.map((o) => ({ nama: o.nama, ket: o.kelas, sel: [ada(o.ditagih), ada(o.jumlah - o.ditagih)], merah: 1 })), [angka(ditagih.uang), angka(belum.uang)], true);
+  if (b.orang.length) tabel("Belum bayar", ["Sudah ditagih", "Belum ditagih"], [84, 84], b.orang.map((o) => ({ nama: o.nama, ket: o.kelas, sel: [ada(o.ditagih), ada(o.jumlah - o.ditagih)], merah: 1 })), [angka(ditagih.uang), angka(belum.uang)], true);
 
   /* 5. Waktu ambil dan pelanggan teratas */
-  if (b.ambil.length) tabel("Waktu ambil", ["Pesanan", "Telat dikemas"], [70, 104], b.ambil.map((x) => ({ nama: x.nama, sel: [angka(x.n), ada(x.telat)] })), undefined, !b.orang.length);
-  if (b.teratas.length) tabel("Pelanggan teratas", ["Pesanan", "Uang"], [58, 92], b.teratas.map((o) => ({ nama: o.nama, ket: o.kelas, sel: [angka(o.n), angka(o.jumlah)] })));
+  if (b.ambil.length) tabel("Waktu ambil", ["Pesanan", "Telat dikemas"], [84, 84], b.ambil.map((x) => ({ nama: x.nama, sel: [angka(x.n), ada(x.telat)] })), undefined, !b.orang.length);
+  if (b.teratas.length) tabel("Pelanggan teratas", ["Pesanan", "Uang"], [84, 84], b.teratas.map((o) => ({ nama: o.nama, ket: o.kelas, sel: [angka(o.n), angka(o.jumlah)] })));
 
   /* 6. Menu dan tingkat */
   const lain = b.menu.slice(MENU), menu = [...b.menu.slice(0, MENU), ...(lain.length ? [{ nama: `${lain.length} menu lain`, qty: jumlah(lain, (m) => m.qty), nilai: jumlah(lain, (m) => m.nilai) }] : [])];
-  if (menu.length) tabel("Menu", ["Porsi", "Uang"], [44, 92], menu.map((m) => ({ nama: m.nama, sel: [angka(m.qty), angka(m.nilai)] })), [angka(jumlah(menu, (m) => m.qty)), angka(jumlah(menu, (m) => m.nilai))]);
-  if (b.tingkat.length) tabel("Tingkat", ["Pesanan", "Uang"], [70, 104], b.tingkat.map((x) => ({ nama: x.nama, sel: [angka(x.n), angka(x.nilai)] })));
+  if (menu.length) tabel("Menu", ["Porsi", "Uang"], [84, 84], menu.map((m) => ({ nama: m.nama, sel: [angka(m.qty), angka(m.nilai)] })), [angka(jumlah(menu, (m) => m.qty)), angka(jumlah(menu, (m) => m.nilai))]);
+  if (b.tingkat.length) tabel("Tingkat", ["Pesanan", "Uang"], [84, 84], b.tingkat.map((x) => ({ nama: x.nama, sel: [angka(x.n), angka(x.nilai)] })));
 
   /* 7. Cara menghitung */
   const catatan = [
@@ -121,8 +122,8 @@ export async function buatPdf(b: BahanPdf): Promise<Blob> {
     c.fillStyle = LATAR; c.fillRect(0, 0, L, T + 1);
     if (!i) {
       c.fillStyle = KUNING; c.fillRect(0, 0, L, PITA);
-      txt(`Laporan ${b.judul}`, M, 28, { size: 10.5, tebal: 600 }); txt("Canteen Gan En", KANAN, 28, { size: 10.5, tebal: 600, kanan: true });
-      const uang = `Rp${angka(b.po + b.pj)}`; txt("Uang masuk", M, 60, { tebal: 600 }); txt(uang, M, 94, { size: pas(uang, LK, 34), tebal: 800 }); if (b.arah) txt(b.arah, M, 116, { tebal: 600 });
+      txt(`Laporan ${b.judul}`, M, 28, { size: 10 }); txt("Canteen Gan En", KANAN, 28, { size: 10, kanan: true });
+      const uang = `Rp${angka(b.po + b.pj)}`; txt("Uang masuk", M, 54); txt(uang, M, 79, { size: pas(uang, LK, 24), tebal: 700 }); if (b.arah) txt(b.arah, M, 97);
     }
     for (const x of h.isi) x.p.gambar(x.y);
     txt(i ? b.judul : `Dibuat ${b.dibuat}`, M, T - 16, { size: 9.5, warna: REDUP }); txt(`${i + 1}/${halaman.length}`, KANAN, T - 16, { size: 9.5, warna: REDUP, kanan: true });
