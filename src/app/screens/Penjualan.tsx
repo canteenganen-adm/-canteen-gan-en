@@ -249,7 +249,7 @@ export default function Penjualan({
     const sekarang = Date.now();
     if (sekarang - catatTerakhir.current < 2000) return;
     catatTerakhir.current = sekarang;
-    const savedCart = cart;
+    const savedCart = cart, savedForm = form;
     const tx: Transaction = {
       id: uid(),
       source: "penjualan",
@@ -266,12 +266,15 @@ export default function Penjualan({
     const inserted = Promise.resolve(onTransaction(tx)).catch(() => {});
     setCart([]); setBilling(null); setForm({ nama: "", tingkat: "", kelas: "", wa: "" }); setTried(false);
     const utk = isBackdate ? ` untuk ${serviceDateLabel(txDate)}` : "";
-    /* Urungkan = tunggu simpan selesai, lalu tandai Dibatalkan (soft-delete) dan kembalikan keranjang. */
+    /* Urungkan = MUNDUR SATU LANGKAH, bukan batal pesan (pemilik 30 Des): transaksinya ditandai Dibatalkan sesudah simpan selesai, lalu lembar yang tadi terbuka lagi dengan isinya
+       (Tunai → Pesanan; Tagihan → isian nama yang masih lengkap). Kalau keranjang sudah diisi pesanan baru, keranjang baru itu tidak ditimpa. */
     const undo = () => {
       inserted.then(() => onCancelTransaction(tx.id));
       catatTerakhir.current = 0;
-      setCart(savedCart);
       setSnack(null);
+      if (cartKini.current.length) return;
+      setCart(savedCart); setCartUndo(null); setLihatPesanan(true);
+      if (!paid) { setForm(savedForm); setTried(false); setSaranTertutup(true); setBilling("baru"); }
     };
     setSnack(paid
       ? { ok: true, msg: `Lunas · ${rupiah(tx.total)}${utk}`, undo }

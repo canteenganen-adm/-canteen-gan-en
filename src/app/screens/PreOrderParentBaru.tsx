@@ -82,6 +82,7 @@ export default function PreOrderParentBaru({
   onSubmit,
   stokMap,
   onStokRefresh,
+  coba,
 }: {
   kantin: string;
   /** Label panjang Tanggal Layanan, mis. "Jumat, 6 November 2026". */
@@ -101,6 +102,8 @@ export default function PreOrderParentBaru({
    * stok belum aktif. Server tetap yang menegakkan; ini untuk tampilan. */
   stokMap?: Record<string, { stok: number; terpakai: number; sisa: number }>;
   onStokRefresh?: () => void;
+  /** Halaman coba untuk kasir: tidak memeriksa buka/tutup, tidak menyimpan nama di HP; onSubmit-nya juga tidak mengirim apa pun. */
+  coba?: boolean;
 }) {
   const defaultPickup = pickupOptions[0] || DEFAULT_PICKUP_FALLBACK;
   const [step, setStep] = useState<"masuk" | "menu" | "checkout" | "done">("masuk");
@@ -255,7 +258,7 @@ export default function PreOrderParentBaru({
     setSubmitError(null);
     try {
       const fresh = await fetchAppState();
-      if (!fresh.preorderOpen) {
+      if (!coba && !fresh.preorderOpen) {
         setSessionClosed(true);
         setSubmitError("Pre-order sudah ditutup. Silakan hubungi kantin.");
         setSubmitting(false);
@@ -296,7 +299,7 @@ export default function PreOrderParentBaru({
         total,
       };
       const confirmed = await onSubmit(r);
-      simpanAnak({ nama: anak.nama.trim(), tingkat: anak.tingkat, kelas: anakKelasNeeded ? anak.kelas : "", wa: waDigits });
+      if (!coba) simpanAnak({ nama: anak.nama.trim(), tingkat: anak.tingkat, kelas: anakKelasNeeded ? anak.kelas : "", wa: waDigits });
       /* Jam di bukti = createdAt dari server (bukan jam HP orang tua). */
       setReceipt({
         ...r,

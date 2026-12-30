@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
-import { Routes, Route, Navigate, useLocation } from "react-router";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router";
 import { ClipboardList, Banknote, AlertTriangle, ChefHat, WifiOff, Clock, Check, RefreshCw } from "lucide-react";
 import { t, NAV_HEIGHT, BAR_BAWAH } from "../lib/theme";
 import { nowLabel, orderNo, serviceDateLabel, autoClosedNow, reopenActiveNow, todayISO } from "../lib/format";
@@ -71,6 +71,7 @@ export default function App() {
           ortu, supaya ortu yang mengetik domain tanpa /pesan tidak pernah
           mendarat di layar admin (app ini tanpa login). */}
       <Route path="/dapur-gan-en" element={<IngatKasir><MainShell store={store} /></IngatKasir>} />
+      <Route path="/dapur-gan-en/lihat" element={<IngatKasir><LihatHalamanOrtu store={store} /></IngatKasir>} />
       <Route path="*" element={<GerbangOrtu store={store} />} />
     </Routes>
   );
@@ -794,7 +795,26 @@ const menuTetapHarian = (menus: MenuItem[], tetap: string[]) => { const s = new 
 
 /* ---------------- Rute "/pesan" — link orang tua, berdiri sendiri ---------------- */
 
-function ParentRoute({ store }: { store: CanteenStore }) {
+/** Halaman orang tua untuk DILIHAT kasir tanpa membuka PO (pemilik 30 Des: "takutnya ada yang iseng"): perlu login kasir, link orang tua tetap tertutup, "Kirim" tidak menyimpan apa pun. */
+function LihatHalamanOrtu({ store }: { store: CanteenStore }) {
+  const pergi = useNavigate();
+  return (
+    <div style={{ height: "100dvh", display: "flex", flexDirection: "column", background: t.bg }}>
+      <div style={{ flex: "none", background: t.text, color: t.surface, paddingTop: "env(safe-area-inset-top, 0px)" }}>
+        <div className="flex items-center justify-between" style={{ maxWidth: 460, margin: "0 auto", padding: "0 6px 0 20px", fontSize: 14, fontWeight: 500 }}>
+          <span>Contoh. Pesanan tidak terkirim.</span>
+          <button onClick={() => pergi("/dapur-gan-en", { replace: true })} style={{ minHeight: 44, padding: "0 14px", border: "none", background: "transparent", color: t.primary, fontSize: 14.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Tutup</button>
+        </div>
+      </div>
+      {/* transform = bar yang "fixed" di halaman orang tua menempel di kotak ini, tidak menutupi pita di atas */}
+      <div style={{ flex: 1, minHeight: 0, transform: "translateZ(0)" }}>
+        <div style={{ height: "100%", overflowY: "auto" }}><ParentRoute store={store} coba /></div>
+      </div>
+    </div>
+  );
+}
+
+function ParentRoute({ store, coba }: { store: CanteenStore; coba?: boolean }) {
   const [nowTick, setNowTick] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setNowTick((n) => n + 1), 30_000);
@@ -807,16 +827,18 @@ function ParentRoute({ store }: { store: CanteenStore }) {
     if (stokReady) loadStokDate(store.serviceDate);
   }, [nowTick, stokReady, loadStokDate, store.serviceDate]);
   useEffect(() => { muatStatusSesi(); }, [nowTick, muatStatusSesi]);
-  const effectiveOpen = store.preorderOpen &&
+  const effectiveOpen = coba || store.preorderOpen &&
     (!autoClosedNow(store.serviceDate, store.autoCloseTime) || reopenActiveNow(store.reopenUntil));
 
   /* Menu yang dilihat ortu = SNAPSHOT menu_harian untuk Tanggal Layanan
    * (yang disimpan lewat tombol Simpan) — bukan lagi toggle live. Belum
    * pernah disimpan = MENU TETAP berlaku otomatis (pemilik 29 Des). Fallback
    * ke master hanya jika migration_9 belum dijalankan. */
-  const parentMenus = store.menuHarianReady
+  const menuTanggal = store.menuHarianReady
     ? (store.menuHarian[store.serviceDate] ?? menuTetapHarian(store.menus, store.menuTetap))
     : store.menus;
+  /* Halaman coba saat menu tanggal itu masih kosong: tampilkan semua menu supaya tetap bisa dilihat */
+  const parentMenus = coba && !menuTanggal.some((m) => m.channels.preorder) ? store.menus.map((m) => ({ ...m, channels: { ...m.channels, preorder: true } })) : menuTanggal;
 
   return (
     <PreOrderParent
@@ -829,7 +851,8 @@ function ParentRoute({ store }: { store: CanteenStore }) {
       menus={parentMenus}
       kelasList={store.kelasList}
       pickupOptions={store.pickupPresets}
-      onSubmit={store.submitPreOrder}
+      coba={coba}
+      onSubmit={coba ? async (r) => ({ id: r.no, source: "preorder", paid: false, customer: { nama: r.nama, kelas: r.kelas }, items: r.items, total: r.total, createdAt: new Date().toISOString(), label: "", serviceDate: store.serviceDate }) : store.submitPreOrder}
       stokMap={store.stokReady ? store.stokByDate[store.serviceDate] : undefined}
       onStokRefresh={() => store.loadStokDate(store.serviceDate)}
     />

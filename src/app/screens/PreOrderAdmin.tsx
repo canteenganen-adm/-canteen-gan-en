@@ -1,4 +1,5 @@
 import { TombolTutup } from "../components/KepalaSub";
+import { useNavigate } from "react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CookingPot, Printer,
@@ -175,6 +176,7 @@ export default function PreOrderAdmin({
    * konfirmasi jelas dulu, tidak langsung commit begitu tanggal diketuk. */
   const [pendingDate, setPendingDate] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
+  const pergi = useNavigate();
   const poLink = `${window.location.origin}/pesan`;
   const handleCopyLink = () => {
     navigator.clipboard.writeText(poLink).catch(() => {});
@@ -601,6 +603,11 @@ export default function PreOrderAdmin({
               <Share2 size={18} /> WhatsApp
             </button>
           </div>
+          {/* Melihat halaman orang tua TANPA membuka PO (pemilik 30 Des) */}
+          <button onClick={() => pergi("/dapur-gan-en/lihat")} className="flex items-center justify-between"
+            style={{ width: "100%", minHeight: 52, marginTop: 10, padding: 0, border: "none", background: "transparent", color: t.text, fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
+            Lihat halaman orang tua <ChevronRight size={18} color={t.text2} />
+          </button>
         </Sheet>
       )}
       {sheet === "rekap" && <RekapMasak tanggal={tglKepala(viewDate)} orders={orders} onClose={() => setSheet(null)} />}

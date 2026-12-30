@@ -69,6 +69,7 @@ export default function PreOrderParent({
   onSubmit,
   stokMap,
   onStokRefresh,
+  coba,
 }: {
   kantin: string;
   serviceDate: string;
@@ -87,6 +88,8 @@ export default function PreOrderParent({
    * stok belum aktif. Server tetap yang menegakkan; ini untuk tampilan. */
   stokMap?: Record<string, { stok: number; terpakai: number; sisa: number }>;
   onStokRefresh?: () => void;
+  /** Halaman coba untuk kasir: tidak memeriksa buka/tutup, tidak menyimpan nama di HP; onSubmit-nya juga tidak mengirim apa pun. */
+  coba?: boolean;
 }) {
   const defaultPickup = pickupOptions[0] || DEFAULT_PICKUP_FALLBACK;
   const [step, setStep] = useState<"landing" | "menu" | "checkout" | "done">("landing");
@@ -214,7 +217,7 @@ export default function PreOrderParent({
     setSubmitError(null);
     try {
       const fresh = await fetchAppState();
-      if (!fresh.preorderOpen) {
+      if (!coba && !fresh.preorderOpen) {
         setSessionClosed(true);
         setSubmitError("Pre-order sudah ditutup. Silakan hubungi kantin.");
         setSubmitting(false);
@@ -262,7 +265,7 @@ export default function PreOrderParent({
         total,
       };
       const confirmed = await onSubmit(r);
-      simpanAnak({ nama: form.nama.trim(), tingkat: form.tingkat, kelas: kelasNeeded ? form.kelas : "", wa: waDigits });
+      if (!coba) simpanAnak({ nama: form.nama.trim(), tingkat: form.tingkat, kelas: kelasNeeded ? form.kelas : "", wa: waDigits });
       setReceipt({ ...r, serviceDate: confirmed.serviceDate ? serviceDateLabel(confirmed.serviceDate) : serviceDate });
       setStep("done");
     } catch (e) {
