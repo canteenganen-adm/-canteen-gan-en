@@ -10,7 +10,7 @@ export const PEMBARUAN: Pembaruan[] = [
     "Penjualan: harga ditulis singkat di bawah nama makanan, misalnya 12k.",
     "Transaksi: angka merah di tab lebih bulat dan lebih jelas.",
     "Menu: di Edit Menu, semua yang bisa diisi sekarang berupa kotak dengan judulnya.",
-    "Kantin: huruf laporan PDF lebih kecil dan tenang. Yang tebal hanya judul, uang masuk, dan jumlah.",
+    "Kantin: huruf laporan PDF lebih kecil dan tenang. Tanggalnya ditulis lengkap, misalnya Selasa, 1 Des.",
     "Kantin: di Rincian, roda tanggal dan bulan berputar terus.",
   ] },
   { tgl: "2026-12-29", butir: [

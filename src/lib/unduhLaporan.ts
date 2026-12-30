@@ -4,6 +4,7 @@ import { fetchCatatanBulan, type Catatan } from "./catatan";
 import { JENIS_PANJANG, isiCatatan, ringkas } from "./bacaCatatan";
 import { bacaNamaCatatan } from "./siapa";
 import { hitungTepat, jamAmbil, telatDikemas } from "./tepatWaktu";
+import { labelHariTgl } from "./pekan";
 import type { OrangBelum } from "./laporanPdf";
 import type { PickupSchedule, Transaction } from "../types";
 
@@ -106,7 +107,7 @@ export async function unduhPdfBulan(year: number, month: number, jadwal: PickupS
   const blob = await buatPdf({
     judul: b.judul, dibuat: b.dibuat, arah: b.arah, po: b.h.po, pj: b.h.pj, batal: b.h.batal, bulan: BULAN[month], bulanLalu: b.bulanLalu, masaBanding: b.masaBanding,
     bayar: { lunas: jml(b.txs.filter((tx) => statusOf(tx) === "Lunas")), ditagih: jml(b.ditagih), belum: jml(b.belum) },
-    hari: b.h.hari.map(([d, x]) => ({ nama: `${hariApa(d)}, ${Number(d.slice(8))}`, n: x.n, lunas: x.po + x.pj, belum: x.belum })),
+    hari: b.h.hari.map(([d, x]) => ({ nama: labelHariTgl(d), n: x.n, lunas: x.po + x.pj, belum: x.belum })),
     orang: orangBelum([...b.belum, ...b.ditagih]), teratas: orangBelum(b.txs.filter((tx) => !tx.cancelledAt && tx.customer.nama?.trim())).slice(0, 10), ambil: [...ambil.values()].filter((a) => a.n), menu: b.h.menu, tingkat: b.h.tingkat, masa: b.masa, masaLalu: b.masaLalu, jadwal, ambilBawaan,
   });
   unduhBlob(blob, `Laporan Gan En ${b.judul}.pdf`);
