@@ -23,7 +23,7 @@ export const TEMPAT: Tempat[] = [
     /* SIMULASI (pemilik 29 Des): satu contoh dari pilih makanan sampai Kosongkan */
     { nama: "Makanan", cari: "[data-sorot=jajan][data-ukuran], [data-sorot=jajan]", ketuk: true, sim: true, teks: "Pilih makanan yang dibeli anak." },
     { nama: "Ukuran", cari: "[data-sorot=ukuran]", ketuk: true, sim: true, teks: "Pilih ukuran atau jenisnya." },
-    { nama: "Lihat Pesanan", kata: "^Lihat Pesanan$", ketuk: true, sim: true, teks: "Cek pesanan sebelum dibayar." },
+    { nama: "Lihat Pesanan", kata: "Lihat Pesanan$", ketuk: true, sim: true, teks: "Cek pesanan sebelum dibayar." },
     { nama: "Tambah / Kurang", cari: '[role=dialog] [aria-label="Tambah"]', ketuk: true, sim: true, teks: "Atur jumlah pesanan." },
     { nama: "Tunai", kata: "^Tunai$", sim: true, teks: "Catat pembayaran langsung sebagai Lunas." },
     { nama: "Tagihan", kata: "^Tagihan$", sim: true, teks: "Catat pesanan yang belum dibayar sebagai Utang." },

@@ -54,11 +54,11 @@ export const SUDUT = { lembar: 24, kartu: 18, tombol: 14 } as const;
 /** Pil "Hari ini" / "Kembali" di samping tanggal (Pre-order, Penjualan, Menu): tinggi 32, setara tanggal di sebelahnya (pemilik 29 Des: tidak tipis, tidak tebal); tombol pembungkusnya tetap 44px. */
 export const PIL_KEMBALI = { display: "block", padding: "0 12px", borderRadius: 10, background: t.primaryLight, color: t.text, fontSize: 14.5, fontWeight: 700, lineHeight: "32px", whiteSpace: "nowrap" } as const;
 
-/** SATU bentuk untuk semua bar dan toast yang melayang di bawah layar kasir (pemilik 30 Des, paling akhir: SAMA dengan bar halaman pesan desain November: kapsul krem tua, tombol kuning yang juga kapsul; putih, kuning lembut, sudut 14, dan toast gelap ditolak). */
+/** SATU bentuk untuk semua bar dan toast yang melayang di bawah layar kasir (pemilik 30 Des, paling akhir: KUNING UTAMA utuh, sudut 18; tombol di dalamnya putih `t.surface` sudut 12; krem tua, putih, kuning lembut, kapsul, dan toast gelap ditolak). */
 /** Kolom cari di semua layar kasir: tinggi 40 (pemilik 29 Des: 44 kegedean). Huruf tetap 16 supaya iPhone tidak memperbesar layar sendiri. */
 export const TINGGI_CARI = 40;
 
-export const BAR_BAWAH = { background: "rgba(221,212,192,.92)", WebkitBackdropFilter: "blur(14px)", backdropFilter: "blur(14px)", color: t.text, borderRadius: 999, boxShadow: "0 6px 20px rgba(60,48,20,.14)" } as const;
+export const BAR_BAWAH = { background: t.primary, color: t.onPrimary, borderRadius: 18, boxShadow: "0 6px 20px rgba(60,48,20,.16)" } as const;
 
 /** Tinggi bottom nav (4 tab) — dipakai layar untuk menyisakan ruang bagi
  * elemen non-modal yang fixed di bawah (cart bar, toast/undo) supaya

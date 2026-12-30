@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import {
   Search, X, Plus, Minus, Check,
-  Wallet, Trash2, Undo2, Calendar, ChevronDown,
+  Wallet, Trash2, Undo2, Calendar, ChevronDown, ChevronRight,
 } from "lucide-react";
 import { Lembar } from "../components/LembarKantin";
 import { SIMULASI, keranjangAsli } from "../components/PetunjukSorot";
@@ -404,16 +404,12 @@ export default function Penjualan({
       {!kosong && !lihatPesanan && (
         <div style={{ position: "fixed", left: 0, right: 0, bottom: NAV_HEIGHT + 10, zIndex: 20, padding: "0 20px", pointerEvents: "none" }}>
           <style>{`@keyframes ganen-naik{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}@keyframes ganen-sheet-naik{from{transform:translateY(100%)}to{transform:none}}@keyframes ganen-sheet-gelap{from{opacity:0}to{opacity:1}}`}</style>
-          <div className="flex items-center justify-between" style={{ maxWidth: 420, margin: "0 auto", ...BAR_BAWAH, padding: "8px 8px 8px 20px", pointerEvents: "auto", animation: "ganen-naik .2s ease-out" }}>
-            <div>
-              <div style={{ fontSize: 12.5, color: t.text2 }}>{count} item</div>
-              <div style={{ fontSize: 17, fontWeight: 700, color: t.text }}>{rupiah(total)}</div>
-            </div>
-            <button onClick={() => setLihatPesanan(true)}
-              style={{ height: 48, padding: "0 22px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
-              Lihat Pesanan
-            </button>
-          </div>
+          {/* Seluruh bar = satu tombol (pemilik 30 Des) */}
+          <button onClick={() => setLihatPesanan(true)} className="flex items-center justify-between"
+            style={{ width: "100%", maxWidth: 420, margin: "0 auto", ...BAR_BAWAH, height: 58, border: "none", padding: "0 14px 0 20px", pointerEvents: "auto", animation: "ganen-naik .2s ease-out", fontSize: 16, fontWeight: 700, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "inherit" }}>
+            <span>{count} item · {rupiah(total)}</span>
+            <span className="flex items-center" style={{ gap: 2 }}>Lihat Pesanan <ChevronRight size={20} /></span>
+          </button>
         </div>
       )}
 
@@ -549,7 +545,7 @@ export default function Penjualan({
               {cartUndo ? (cartUndo.type === "line" ? `${cartUndo.line.name} dihapus` : "Keranjang dikosongkan") : snack?.msg}
             </span>
             <button onClick={cartUndo ? undoCart : snack?.undo} className="flex items-center gap-1"
-              style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 12, border: "none", background: t.surface, color: t.text, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
               <Undo2 size={16} /> Urungkan
             </button>
           </div>
