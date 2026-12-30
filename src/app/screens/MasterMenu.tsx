@@ -617,7 +617,7 @@ export default function MasterMenu({
                     </button>
                   )}
                   <button onClick={doSave} disabled={saving}
-                    style={{ height: 44, padding: "0 22px", borderRadius: 10, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", opacity: saving ? 0.7 : 1, fontFamily: "inherit" }}>
+                    style={{ height: 44, padding: "0 22px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", opacity: saving ? 0.7 : 1, fontFamily: "inherit" }}>
                     {saving ? "Menyimpan…" : "Simpan"}
                   </button>
                 </div>

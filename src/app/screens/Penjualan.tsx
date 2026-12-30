@@ -32,7 +32,7 @@ interface CartLine {
 }
 
 type Cust = { nama: string; tingkat: string; kelas: string; wa: string };
-type Snack = { msg: string; ok: boolean; undo?: () => void };
+type Snack = { msg: string; ok: boolean; undo: () => void };
 
 function isToday(iso: string) {
   const d = new Date(iso);
@@ -269,7 +269,7 @@ export default function Penjualan({
     const undo = () => {
       inserted.then(() => onCancelTransaction(tx.id));
       catatTerakhir.current = 0;
-      setSnack({ ok: false, msg: `${paid ? "Penjualan" : "Tagihan"} dibatalkan` });
+      setSnack(null); // tanpa tulisan "dibatalkan" (pemilik 30 Des)
     };
     setSnack(paid
       ? { ok: true, msg: `Lunas · ${rupiah(tx.total)}${utk}`, undo }
@@ -410,7 +410,7 @@ export default function Penjualan({
               <div style={{ fontSize: 17, fontWeight: 700, color: t.text }}>{rupiah(total)}</div>
             </div>
             <button onClick={() => setLihatPesanan(true)}
-              style={{ height: 48, padding: "0 22px", borderRadius: 10, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ height: 48, padding: "0 22px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
               Lihat Pesanan
             </button>
           </div>
@@ -545,18 +545,13 @@ export default function Penjualan({
       {(cartUndo || snack) && !(lihatPesanan && !kosong) && (
         <div style={{ position: "fixed", left: 20, right: 20, bottom: NAV_HEIGHT + panelH + 12, zIndex: 60, display: "flex", justifyContent: "center" }}>
           <div className="flex items-center gap-3" style={{ maxWidth: 420, width: "100%", ...BAR_BAWAH, padding: "8px 8px 8px 20px" }}>
-            {!cartUndo && snack && (
-              <span style={{ width: 24, height: 24, borderRadius: "50%", background: snack.ok ? t.success : t.text2, display: "grid", placeItems: "center", flex: "none", color: "#fff" }}>
-                {snack.ok ? <Check size={15} /> : <IkonStruk size={14} />}
-              </span>
-            )}
             <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 600, overflowWrap: "anywhere" }}>
               {cartUndo ? (cartUndo.type === "line" ? `${cartUndo.line.name} dihapus` : "Keranjang dikosongkan") : snack?.msg}
             </span>
-            {(cartUndo || snack?.undo) && <button onClick={cartUndo ? undoCart : snack?.undo} className="flex items-center gap-1"
-              style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 10, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
+            <button onClick={cartUndo ? undoCart : snack?.undo} className="flex items-center gap-1"
+              style={{ flex: "none", minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" }}>
               <Undo2 size={16} /> Urungkan
-            </button>}
+            </button>
           </div>
         </div>
       )}
