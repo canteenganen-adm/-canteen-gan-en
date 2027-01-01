@@ -5,7 +5,7 @@ import { TEMPAT, type Langkah, type Tempat } from "../../lib/isiPetunjuk";
 import { sudahBisa } from "./PetunjukGeser";
 
 /* Petunjuk tahun baru (pemilik 28-29 Des: bubble kecil, tanpa judul, tanpa "Oke", dan menjelaskan SEMUA fungsi): mulai 1 Jan 2027, saat sebuah tab atau popup
-   PERTAMA kali dibuka, barangnya disorot satu per satu (isi: lib/isiPetunjuk.ts). Ketuk di mana saja = lanjut (kecuali langkah terakhir: harus tombol centang), panah kiri = kembali, "Lewati" = berhenti seluruhnya. Sekali per tempat per HP.
+   PERTAMA kali dibuka, barangnya disorot satu per satu (isi: lib/isiPetunjuk.ts). Ketuk di mana saja = lanjut (kecuali langkah terakhir: harus tombol centang), panah kiri = kembali, "Lewati" = lewati halaman ini, lanjut ke tab berikutnya. Sekali per tempat per HP.
    Pemilik 30 Des: SEKALI JALAN dari Pre-order sampai Kantin begitu aplikasi dibuka (tidak menunggu tab dibuka), dan bisa DIGERET: kiri = lanjut, kanan = kembali, juga menyeberang tab.
    Barang yang sedang tidak terlihat dilompati. Diulang dari ikon orang → Panduan (`ulangSorot`, berlaku juga sebelum 1 Jan). */
 /** Simulasi di Penjualan (langkah `sim`): detail true = mulai/ulang dengan keranjang kosong, false = kembalikan keranjang asli. */
@@ -65,7 +65,8 @@ export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id:
   const berikut = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada || keranjangAsli.isi > 0 ? undefined : TEMPAT.slice(n + 1).find((x) => !x.ada && sorotMenunggu(x.id)); };
   const sebelum = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada || keranjangAsli.isi > 0 ? undefined : TEMPAT.slice(0, n).reverse().find((x) => !x.ada); };
   const bukaBuku = () => { if (!bukuPanduan.sesudah) return; bukuPanduan.sesudah = false; bukuPanduan.buka = true; onTab("kantin"); window.dispatchEvent(new Event(BUKU)); };
-  const lewati = () => { simulasi(null); simpan({ ...baca(), sudah: TEMPAT.map((x) => x.id) }); sudahBisa("utang"); setV(null); bukaBuku(); };
+  /** Lewati = HALAMAN INI saja, lalu lanjut ke tab berikutnya (pemilik 1 Jan); di halaman terakhir = selesai. */
+  const lewati = () => { if (v) selesai(v.tempat.id); };
   const selesai = (id: string) => { simulasi(null); const lagi = berikut(id), a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); if (lagi) onTab(lagi.id); else if (!TEMPAT.find((x) => x.id === id)?.ada) bukaBuku(); };
 
   /* Tampil sesudah barangnya diam di dua pengukuran berturut-turut; ikut bergerak bila isi layar berubah. */
