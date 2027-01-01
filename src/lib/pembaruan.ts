@@ -5,6 +5,10 @@
 export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
+  { tgl: "2027-01-01", butir: [
+    "Semua layar: panduan tombol mulai dari awal lagi di semua HP.",
+    "Kantin: ketuk Panduan, langsung ditunjukkan di layar. Bacaannya terbuka setelah selesai.",
+  ] },
   { tgl: "2026-12-30", butir: [
     "Semua layar: mulai 1 Januari, panduan tombol berjalan sekali dari Pre-order sampai Kantin. Geser kiri untuk lanjut, kanan untuk kembali.",
     "Pre-order: di Bagikan Link, halaman orang tua bisa dilihat dan dicoba tanpa membuka PO. Pesanannya tidak terkirim.",

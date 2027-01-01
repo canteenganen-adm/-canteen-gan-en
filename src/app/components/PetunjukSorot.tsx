@@ -7,14 +7,14 @@ import { sudahBisa } from "./PetunjukGeser";
 /* Petunjuk tahun baru (pemilik 28-29 Des: bubble kecil, tanpa judul, tanpa "Oke", dan menjelaskan SEMUA fungsi): mulai 1 Jan 2027, saat sebuah tab atau popup
    PERTAMA kali dibuka, barangnya disorot satu per satu (isi: lib/isiPetunjuk.ts). Ketuk di mana saja = lanjut (kecuali langkah terakhir: harus tombol centang), panah kiri = kembali, "Lewati" = berhenti seluruhnya. Sekali per tempat per HP.
    Pemilik 30 Des: SEKALI JALAN dari Pre-order sampai Kantin begitu aplikasi dibuka (tidak menunggu tab dibuka), dan bisa DIGERET: kiri = lanjut, kanan = kembali, juga menyeberang tab.
-   Barang yang sedang tidak terlihat dilompati. Diulang dari ikon orang → Panduan → Tunjukkan di layar (`ulangSorot`, berlaku juga sebelum 1 Jan). */
+   Barang yang sedang tidak terlihat dilompati. Diulang dari ikon orang → Panduan (`ulangSorot`, berlaku juga sebelum 1 Jan). */
 /** Simulasi di Penjualan (langkah `sim`): detail true = mulai/ulang dengan keranjang kosong, false = kembalikan keranjang asli. */
 export const SIMULASI = "ganen-simulasi";
 /** Jumlah isi keranjang ASLI di Penjualan. Selama ada isinya, petunjuk tidak pindah tab sendiri: pindah tab mengosongkan keranjang. */
 export const keranjangAsli = { isi: 0 };
 let simJalan: Tempat | null = null;
 const simulasi = (x: Tempat | null) => { if (x || simJalan) window.dispatchEvent(new CustomEvent(SIMULASI, { detail: !!x })); simJalan = x; };
-const MULAI = Date.parse("2027-01-01T00:00:00+07:00"), KUNCI = "ganen_sorot", ULANG = "ganen-sorot";
+const MULAI = Date.parse("2027-01-01T00:00:00+07:00"), KUNCI = "ganen_sorot_2027" /* ganti nama kunci = panduan mulai lagi di SEMUA HP (pemilik 1 Jan: yang sudah mencoba sebelum tanggal 1 tidak mendapat panduan) */, ULANG = "ganen-sorot";
 type Ingat = { paksa?: boolean; sudah: string[] };
 let ingatan: Ingat | null = null;
 const baca = (): Ingat => {
@@ -23,7 +23,9 @@ const baca = (): Ingat => {
 };
 const simpan = (v: Ingat) => { ingatan = v; try { localStorage.setItem(KUNCI, JSON.stringify(v)); } catch { /* tetap diingat selama aplikasi terbuka */ } };
 export const sorotMenunggu = (id: string) => { const v = baca(); return (!!v.paksa || Date.now() >= MULAI) && !v.sudah.includes(id); };
-export const ulangSorot = () => { simpan({ paksa: true, sudah: [] }); window.dispatchEvent(new Event(ULANG)); };
+/** Diminta dari Akun → Panduan: live di layar DULU, Buku Panduan (teks) terbuka sesudahnya (pemilik 1 Jan). */
+export const BUKU = "ganen-buku", bukuPanduan = { sesudah: false, buka: false };
+export const ulangSorot = () => { bukuPanduan.sesudah = true; simpan({ paksa: true, sudah: [] }); window.dispatchEvent(new Event(ULANG)); };
 
 type Kotak = { x: number; y: number; w: number; h: number };
 const terlihat = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
@@ -62,8 +64,9 @@ export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id:
   /** Tab berikutnya yang belum dijelaskan: petunjuk berjalan SENDIRI dari tab ke tab (pemilik 29 Des: "jangan harus kubuka dulu baru tahu ada panduan"). */
   const berikut = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada || keranjangAsli.isi > 0 ? undefined : TEMPAT.slice(n + 1).find((x) => !x.ada && sorotMenunggu(x.id)); };
   const sebelum = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada || keranjangAsli.isi > 0 ? undefined : TEMPAT.slice(0, n).reverse().find((x) => !x.ada); };
-  const lewati = () => { simulasi(null); simpan({ ...baca(), sudah: TEMPAT.map((x) => x.id) }); sudahBisa("utang"); setV(null); };
-  const selesai = (id: string) => { simulasi(null); const lagi = berikut(id), a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); if (lagi) onTab(lagi.id); };
+  const bukaBuku = () => { if (!bukuPanduan.sesudah) return; bukuPanduan.sesudah = false; bukuPanduan.buka = true; onTab("kantin"); window.dispatchEvent(new Event(BUKU)); };
+  const lewati = () => { simulasi(null); simpan({ ...baca(), sudah: TEMPAT.map((x) => x.id) }); sudahBisa("utang"); setV(null); bukaBuku(); };
+  const selesai = (id: string) => { simulasi(null); const lagi = berikut(id), a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); if (lagi) onTab(lagi.id); else if (!TEMPAT.find((x) => x.id === id)?.ada) bukaBuku(); };
 
   /* Tampil sesudah barangnya diam di dua pengukuran berturut-turut; ikut bergerak bila isi layar berubah. */
   useEffect(() => {

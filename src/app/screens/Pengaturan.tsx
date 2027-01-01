@@ -6,7 +6,7 @@ import {
 import PilihNama from "../components/PilihNama";
 import { namaUntukHeader } from "../../lib/siapa";
 import { WAJIB_LOGIN } from "../../lib/auth";
-import { ulangSorot } from "../components/PetunjukSorot";
+import { BUKU, bukuPanduan, ulangSorot } from "../components/PetunjukSorot";
 import KepalaSub, { TombolTutup } from "../components/KepalaSub";
 import RailKategori from "../components/RailKategori";
 import AkunSheet from "../components/AkunSheet";
@@ -105,6 +105,11 @@ export default function Pengaturan({
   const [tesCetak, setTesCetak] = useState(false);
   const [tagihanOpen, setTagihanOpen] = useState(false);
   const [panduanOpen, setPanduanOpen] = useState(false);
+  useEffect(() => {
+    const f = () => { if (bukuPanduan.buka) { bukuPanduan.buka = false; setPanduanOpen(true); } };
+    f(); window.addEventListener(BUKU, f);
+    return () => window.removeEventListener(BUKU, f);
+  }, []);
   /* Uang per bulan (tab Kantin): bulan yang dilihat + bulan sebelumnya (terlihat saat kartu diusap); disimpan per bulan selama layar terbuka */
   const nowWib = new Date(Date.now() + 7 * 3_600_000);
   const kini: Ym = { y: nowWib.getUTCFullYear(), m: nowWib.getUTCMonth() };
@@ -845,7 +850,7 @@ export default function Pengaturan({
             {barisAkun(Store, "Kantin", settings.namaKantin || "Nama dan nomor WA", () => setProfilOpen(true))}
             {barisAkun(UserRound, WAJIB_LOGIN ? "Masuk sebagai" : "Pengguna", nama || "belum dipilih", () => { if (WAJIB_LOGIN) setAkunOpen(true); else setGantiNama(true); })}
             {barisAkun(Printer, "Printer", "", () => setPrinterOpen(true))}
-            {barisAkun(BookOpen, "Panduan", "", () => setPanduanOpen(true))}
+            {barisAkun(BookOpen, "Panduan", "", () => { setLembar(null); ulangSorot(); })}
             {barisAkun(Sparkles, "Pembaruan", "", () => setLembar("baru"))}
           </div>
         </Lembar>
