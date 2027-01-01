@@ -81,10 +81,9 @@ export const GERIGI = "conic-gradient(from -45deg at bottom,#0000,#000 1deg 89de
 const GERIGI_ATAS = GERIGI.replace("50%/16px 100%", "50% 0/16px 100% repeat-x");
 export const PUTUS: React.CSSProperties = { borderTop: `1.5px dashed ${t.borderStrong}`, margin: "14px 0" };
 
-const angka = (n: number) => rupiah(n).replace(/^Rp\s?/, "");
-/** Satu baris struk: nama, keterangan abu di sebelahnya, angka rata kanan. */
-const Baris = ({ nama, ket, nilai }: { nama: string; ket?: string; nilai: string }) => (
-  <div aria-label={nama} className="flex justify-between" style={{ gap: 10, fontSize: 15.5, lineHeight: "27px", whiteSpace: "nowrap" }}><span>{nama}{ket && <span style={{ color: t.text2 }}> · {ket}</span>}</span><span style={{ fontWeight: 600 }}>{nilai}</span></div>
+/** Satu baris struk: nama, angka rata kanan. */
+const Baris = ({ nama, nilai }: { nama: string; nilai: string }) => (
+  <div aria-label={nama} className="flex justify-between" style={{ gap: 10, fontSize: 15.5, lineHeight: "27px", whiteSpace: "nowrap" }}><span>{nama}</span><span style={{ fontWeight: 600 }}>{nilai}</span></div>
 );
 /** "3/4"; "-" = belum ada datanya, "…" = masih dimuat */
 const per = (n: number | null | undefined, semua: number | undefined) => (semua === undefined ? "…" : n == null || !semua ? "-" : `${n}/${semua}`);
@@ -112,7 +111,7 @@ export function RincianBulan({ ym, kini, awal, jadwal, ambilBawaan, onClose }: {
   }, [kunci, coba]);
   /* Selama masa baru dimuat, struk lama tetap di tempat (redup) supaya tidak berkedip */
   const terakhir = useRef<IsiMasa | null>(null); if (u) terakhir.current = u;
-  const x = u ?? terakhir.current, rp = (n: number | undefined) => (n == null ? "…" : angka(n));
+  const x = u ?? terakhir.current, org = (n: number | undefined) => (n == null ? "…" : `${n} orang`);
   const tepat = x && hitungTepat(x.kemas, jadwal, ambilBawaan);
   const unduhYm: Ym = { y, m: m ?? ym.m };
   const unduh = async (jenis: "pdf" | "xlsx") => {
@@ -147,9 +146,9 @@ export function RincianBulan({ ym, kini, awal, jadwal, ambilBawaan, onClose }: {
           <div aria-hidden style={{ position: "relative", zIndex: 1, height: 7, margin: "0 -8px", borderRadius: 4, background: "#D3C8B2" }} />
           <div data-struk key={u ? kunci : "muat"} className={u ? "kantin-keluar" : undefined} style={{ background: t.surface, marginTop: -4, padding: "14px 18px 20px", WebkitMask: GERIGI_ATAS, mask: GERIGI_ATAS, opacity: u ? 1 : 0.55 }}>
             <div aria-label="Uang masuk" style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-.025em", lineHeight: "40px" }}>{x ? rupiah(x.po + x.pj) : "…"}</div>
-            <Baris nama="Pre-order" nilai={rp(x?.po)} /><Baris nama="Penjualan" nilai={rp(x?.pj)} />
+            <Baris nama="Sudah dibayar" nilai={org(x?.orangLunas)} /><Baris nama="Belum dibayar" nilai={org(x?.orangUtang)} />
             <div style={{ ...PUTUS, margin: "9px 0" }} />
-            <Baris nama="Belum ditagih" ket={x?.orangBelum ? `${x.orangBelum} orang` : ""} nilai={rp(x?.belumDitagih)} /><Baris nama="Sudah ditagih" ket={x?.orangDitagih ? `${x.orangDitagih} orang` : ""} nilai={rp(x?.ditagih)} />
+            <Baris nama="Pre-order" nilai={org(x?.orangPo)} /><Baris nama="Penjualan" nilai={org(x?.orangPj)} />
             <div style={{ ...PUTUS, margin: "9px 0" }} />
             <Baris nama="Dikemas tepat waktu" nilai={per(tepat?.[0], tepat?.[1])} /><Baris nama="Pelanggan kembali" nilai={per(x?.pernah, x?.orang)} />
           </div>
