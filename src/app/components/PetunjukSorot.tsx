@@ -56,18 +56,21 @@ type Tampil = { tempat: Tempat; i: number; k: Kotak };
 export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id: string) => void }) {
   const [v, setV] = useState<Tampil | null>(null);
   const [putar, setPutar] = useState(0);
+  /** Pesan penutup sesudah halaman terakhir: di mana mencari Panduan lagi, tombol OK (pemilik 1 Jan). Tidak muncul bila dimulai dari Panduan: Buku yang terbuka. */
+  const [penutup, setPenutup] = useState<{ k: Kotak | null } | null>(null);
+  const bukaPenutup = () => { if (bukuPanduan.sesudah) { bukaBuku(); return; } window.scrollTo(0, 0); setTimeout(() => setPenutup({ k: ukur({ nama: "", teks: "", cari: "[aria-label^=Akun]" }) }), 250); };
   const mulai = useRef<{ id: string; i: number; mundur?: boolean }>({ id: "", i: 0 });
   const loncat = useRef(false), jari = useRef<{ x: number; y: number; d: number } | null>(null), habisGeser = useRef(false);
   const [geser, setGeser] = useState(0);
   const cek = useRef<(langsung?: boolean) => void>(() => {});
-  useEffect(() => { const f = () => { loncat.current = true; mulai.current = { id: "", i: 0 }; setPutar((n) => n + 1); onTab(TEMPAT[0].id); }; window.addEventListener(ULANG, f); return () => window.removeEventListener(ULANG, f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const f = () => { loncat.current = true; mulai.current = { id: "", i: 0 }; setPenutup(null); setPutar((n) => n + 1); onTab(TEMPAT[0].id); }; window.addEventListener(ULANG, f); return () => window.removeEventListener(ULANG, f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** Tab berikutnya yang belum dijelaskan: petunjuk berjalan SENDIRI dari tab ke tab (pemilik 29 Des: "jangan harus kubuka dulu baru tahu ada panduan"). */
   const berikut = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada || keranjangAsli.isi > 0 ? undefined : TEMPAT.slice(n + 1).find((x) => !x.ada && sorotMenunggu(x.id)); };
   const sebelum = (id: string) => { const n = TEMPAT.findIndex((x) => x.id === id); return n < 0 || TEMPAT[n].ada || keranjangAsli.isi > 0 ? undefined : TEMPAT.slice(0, n).reverse().find((x) => !x.ada); };
   const bukaBuku = () => { if (!bukuPanduan.sesudah) return; bukuPanduan.sesudah = false; bukuPanduan.buka = true; onTab("kantin"); window.dispatchEvent(new Event(BUKU)); };
   /** Lewati = HALAMAN INI saja, lalu lanjut ke tab berikutnya (pemilik 1 Jan); di halaman terakhir = selesai. */
   const lewati = () => { if (v) selesai(v.tempat.id); };
-  const selesai = (id: string) => { simulasi(null); const lagi = berikut(id), a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); if (lagi) onTab(lagi.id); else if (!TEMPAT.find((x) => x.id === id)?.ada) bukaBuku(); };
+  const selesai = (id: string) => { simulasi(null); const lagi = berikut(id), a = baca(); if (!a.sudah.includes(id)) simpan({ ...a, sudah: [...a.sudah, id] }); if (id === "tagihan") sudahBisa("utang"); setV(null); if (lagi) onTab(lagi.id); else if (id === "kantin") bukaPenutup(); else if (!TEMPAT.find((x) => x.id === id)?.ada) bukaBuku(); };
 
   /* Tampil sesudah barangnya diam di dua pengukuran berturut-turut; ikut bergerak bila isi layar berubah. */
   useEffect(() => {
@@ -105,6 +108,19 @@ export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id:
     return () => window.removeEventListener("click", f, true);
   }, [usap]);
 
+  if (!v && penutup) {
+    const p = penutup.k;
+    return (
+      <div data-petunjuk role="dialog" aria-label="Panduan selesai" style={{ position: "fixed", inset: 0, zIndex: 120, overflow: "hidden", background: p ? undefined : "rgba(42,40,32,.45)" }}>
+        {p && <div style={{ position: "absolute", left: p.x - 4, top: p.y - 4, width: p.w + 8, height: p.h + 8, borderRadius: 14, boxShadow: "0 0 0 2000px rgba(42,40,32,.45)" }} />}
+        {p && <span aria-hidden style={{ position: "absolute", left: p.x + p.w / 2 - 7, top: p.y + p.h + 11, width: 14, height: 14, borderRadius: 3, background: t.surface, transform: "rotate(45deg)" }} />}
+        <div style={{ position: "absolute", right: 14, top: p ? p.y + p.h + 17 : "40%", width: Math.min(300, window.innerWidth - 28), boxSizing: "border-box", background: t.surface, borderRadius: 14, padding: "14px 16px" }}>
+          <div style={{ fontSize: 15.5, fontWeight: 500, lineHeight: 1.42, color: t.text }}><b style={{ fontWeight: 700 }}>Panduan selesai.</b> Mau lihat lagi? Di Kantin, ketuk ikon orang ini, lalu <b style={{ fontWeight: 700 }}>Panduan</b>.</div>
+          <button onClick={() => setPenutup(null)} style={{ width: "100%", height: 46, marginTop: 12, borderRadius: 12, border: "none", background: t.primary, color: t.onPrimary, fontSize: 15.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>OK</button>
+        </div>
+      </div>
+    );
+  }
   if (!v) return null;
   const { tempat, i, k } = v, l = tempat.langkah[i], akhir = i === tempat.langkah.length - 1, lagi = akhir ? berikut(tempat.id) : undefined;
   const lanjut = () => {

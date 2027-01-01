@@ -721,7 +721,7 @@ export default function Pengaturan({
     return (
       <div style={{ background: t.bg, color: t.text, minHeight: "100%" }}>
         <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 60px" }}>
-          <KepalaSub judul="Draf Tagihan WhatsApp" onBack={() => setTagihanOpen(false)} />
+          <KepalaSub judul="Draf WA" onBack={() => setTagihanOpen(false)} />
           <div style={{ padding: "0 20px" }}>
             {/* Satu kertas pesan (pemilik 1 Nov, pilihan P2): semua bagian diketik langsung di tempat; rincian & total diisi otomatis. */}
             <div>

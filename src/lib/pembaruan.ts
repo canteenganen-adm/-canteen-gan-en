@@ -8,7 +8,8 @@ export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2027-01-01", butir: [
     "Semua layar: panduan tombol mulai dari awal lagi di semua HP.",
     "Kantin: ketuk Panduan, langsung ditunjukkan di layar. Bacaannya terbuka setelah selesai.",
-    "Panduan: Lewati hanya melewati halaman itu, lalu lanjut ke halaman berikutnya.",
+    "Panduan: Lewati hanya melewati halaman itu, lalu lanjut ke halaman berikutnya. Di akhir, ditunjukkan di mana mencari Panduan lagi.",
+    "Kantin: judul halaman Draf WA sekarang sama dengan nama tombolnya.",
   ] },
   { tgl: "2026-12-30", butir: [
     "Semua layar: mulai 1 Januari, panduan tombol berjalan sekali dari Pre-order sampai Kantin. Geser kiri untuk lanjut, kanan untuk kembali.",
