@@ -412,7 +412,7 @@ export async function fetchTransactionsMonth(year: number, month: number): Promi
 
 /** Satu masa (tanggal WIB, inklusif) untuk struk Rincian: uang masuk per sumber, yang belum bayar dipisah sudah/belum ditagih (uang + jumlah ORANG, tanpa nama di layar), pengemasan, dan pelanggan. */
 export interface Kemas { packedAt: string; tanggal: string; ambil: string | null; tingkat: string }
-export interface IsiMasa { po: number; pj: number; belumDitagih: number; orangBelum: number; ditagih: number; orangDitagih: number; kemas: Kemas[]; /** orang bernama yang pesan, dan berapa di antaranya sudah pernah pesan dalam 30 hari sebelumnya; null = belum ada data sebelum masa ini */ orang: number; pernah: number | null }
+export interface IsiMasa { po: number; pj: number; /** semua pesanan, lunas maupun belum */ semuaPo: number; semuaPj: number; orangPo: number; orangPj: number; /** orang yang semua pesanannya di masa ini sudah lunas / masih ada yang belum */ orangLunas: number; orangUtang: number; belumDitagih: number; orangBelum: number; ditagih: number; orangDitagih: number; kemas: Kemas[]; /** orang bernama yang pesan, dan berapa di antaranya sudah pernah pesan dalam 30 hari sebelumnya; null = belum ada data sebelum masa ini */ orang: number; pernah: number | null }
 export async function fetchIsiMasa(dari: string, sampai: string): Promise<IsiMasa> {
   const HARIAN = 86_400_000, mulai = Date.parse(`${dari}T00:00:00+07:00`), iso = (x: number) => new Date(x).toISOString();
   const bersih = (nama: string | null) => (nama ?? "").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
@@ -431,16 +431,18 @@ export async function fetchIsiMasa(dari: string, sampai: string): Promise<IsiMas
     ambilSemua<Baris>("id, total, source, paid, billed_at, packed_at, service_date, waktu_ambil, nama:customer->>nama, tingkat:customer->>tingkat", iso(mulai), iso(Date.parse(`${sampai}T00:00:00+07:00`) + HARIAN)),
     ambilSemua<{ nama: string | null }>("nama:customer->>nama", iso(mulai - 30 * HARIAN), iso(mulai)),
   ]);
-  const u = { po: 0, pj: 0, belumDitagih: 0, ditagih: 0 }, belum = new Set<string>(), sudah = new Set<string>(), semua = new Set<string>(), kemas: Kemas[] = [];
+  const u = { po: 0, pj: 0, semuaPo: 0, semuaPj: 0, belumDitagih: 0, ditagih: 0 }, orangPo = new Set<string>(), orangPj = new Set<string>(), belum = new Set<string>(), sudah = new Set<string>(), semua = new Set<string>(), kemas: Kemas[] = [];
   for (const r of ini) {
     const nama = bersih(r.nama);
     if (nama) semua.add(nama);
+    if (r.source === "preorder") { u.semuaPo += r.total; orangPo.add(nama || r.id); } else { u.semuaPj += r.total; orangPj.add(nama || r.id); }
     if (r.source === "preorder" && r.packed_at && r.service_date) kemas.push({ packedAt: r.packed_at, tanggal: r.service_date, ambil: r.waktu_ambil, tingkat: r.tingkat ?? "" });
     if (r.paid) { if (r.source === "preorder") u.po += r.total; else u.pj += r.total; }
     else if (r.billed_at) { u.ditagih += r.total; sudah.add(nama || r.id); } else { u.belumDitagih += r.total; belum.add(nama || r.id); }
   }
   const lama = new Set(dulu.map((r) => bersih(r.nama)));
-  return { ...u, orangBelum: belum.size, orangDitagih: sudah.size, kemas, orang: semua.size, pernah: !dulu.length ? null : [...semua].filter((x) => lama.has(x)).length };
+  const utang = new Set([...belum, ...sudah]), orangLunas = [...new Set([...orangPo, ...orangPj])].filter((o) => !utang.has(o)).length;
+  return { ...u, orangPo: orangPo.size, orangPj: orangPj.size, orangLunas, orangUtang: utang.size, orangBelum: belum.size, orangDitagih: sudah.size, kemas, orang: semua.size, pernah: !dulu.length ? null : [...semua].filter((x) => lama.has(x)).length };
 }
 
 /** Ringkasan ringan satu bulan (hanya total Lunas) — untuk perbandingan "dibanding bulan lalu".

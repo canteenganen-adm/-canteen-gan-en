@@ -978,6 +978,8 @@ function MainShell({ store }: { store: CanteenStore }) {
             schedules={store.pickupSchedules}
             transactions={store.transactions}
             onTogglePacked={store.togglePacked}
+            riwayatLamaStatus={store.riwayatLamaStatus}
+            onMuatRiwayatLama={store.muatRiwayatLama}
             onLihatMenu={lihatMenu}
             viewDatePilihan={tglLihatPO}
             onViewDatePilihan={setTglLihatPO}

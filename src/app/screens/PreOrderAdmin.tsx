@@ -10,6 +10,7 @@ import RailKategori from "../components/RailKategori";
 import RekapMasak from "../components/RekapMasak";
 import LembarCetakPO from "../components/LembarCetakPO";
 import { PIL_KEMBALI, SUDUT, t, STRUK_MONO, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
+import { liveCutoffISO } from "../../lib/canteenApi";
 import { jamAmbil, telatDikemas } from "../../lib/tepatWaktu";
 import { rupiah, itemsText, serviceDateLabel, nextSchoolDayISO, hhmm, autoClosedNow, wibTimeHHMM, wibTodayISO, reopenActiveNow, wibClock, toTitleCase } from "../../lib/format";
 import { tingkatColor } from "../../lib/constants";
@@ -140,6 +141,8 @@ export default function PreOrderAdmin({
   schedules,
   transactions,
   onTogglePacked,
+  riwayatLamaStatus,
+  onMuatRiwayatLama,
   onLihatMenu,
   menuBelumDisimpan,
   onOpenSettings,
@@ -158,6 +161,8 @@ export default function PreOrderAdmin({
   schedules: PickupSchedule[];
   transactions: Transaction[];
   onTogglePacked: (id: string) => void;
+  riwayatLamaStatus: "idle" | "memuat" | "gagal" | "selesai";
+  onMuatRiwayatLama: () => void;
   onLihatMenu: () => void;
   /** true = tanggal sesi belum punya snapshot menu_harian — halaman ortu
    * kosong sampai admin menekan Simpan di tab Menu (kertas PO). */
@@ -261,6 +266,14 @@ export default function PreOrderAdmin({
   };
   const lihatSesi = viewDate === serviceDate;
   const tanggalLewat = viewDate < wibTodayISO();
+  /* Pemuatan harian hanya 30 hari + yang belum dibayar; pesanan lama yang LUNAS ditarik saat tanggal atau bulan kalendernya dilihat (1 Jan: 2 Nov tampil 1 pesanan, aslinya ±54).
+     Ditambah 3 hari: pesanan masuk beberapa hari sebelum hari layanannya. */
+  const batasLama = new Date(Date.parse(liveCutoffISO()) + 7 * 3_600_000 + 3 * 86_400_000).toISOString().slice(0, 10);
+  const [bulanKal, setBulanKal] = useState("");
+  const tglLama = viewDate <= batasLama;
+  const perluLama = tglLama || (sheet === "gantiTanggal" && !!bulanKal && bulanKal <= batasLama);
+  useEffect(() => { if (perluLama && riwayatLamaStatus === "idle") onMuatRiwayatLama(); }, [perluLama, riwayatLamaStatus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const belumLengkap = tglLama && riwayatLamaStatus !== "selesai";
   const jumlahPerHari = useMemo(() => {
     const m = new Map<string, number>();
     transactions.forEach((tx) => { if (tx.source === "preorder" && tx.serviceDate && !tx.cancelledAt) m.set(tx.serviceDate, (m.get(tx.serviceDate) ?? 0) + 1); });
@@ -432,7 +445,7 @@ export default function PreOrderAdmin({
               return (
                 <button key={id} onClick={() => setPackedFilter(on ? "semua" : id)} aria-pressed={on}
                   style={{ flex: 1, minHeight: 46, padding: "4px 0 5px", border: "none", borderRadius: 13, background: on ? t.surface : "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "center" }}>
-                  <span style={{ display: "block", fontSize: 19, fontWeight: 800, lineHeight: 1.15, letterSpacing: "-.02em", color: w }}>{n}</span>
+                  <span style={{ display: "block", fontSize: 19, fontWeight: 800, lineHeight: 1.15, letterSpacing: "-.02em", color: w }}>{belumLengkap ? "…" : n}</span>
                   <span style={{ display: "block", fontSize: 13.5, fontWeight: on ? 700 : 500, lineHeight: 1.25, color: t.text }}>{l}</span>
                 </button>
               );
@@ -488,7 +501,10 @@ export default function PreOrderAdmin({
           )}
 
           </div>
-          {utama.length === 0 ? (
+          {belumLengkap ? (riwayatLamaStatus === "gagal"
+            ? <button onClick={onMuatRiwayatLama} style={{ width: "100%", minHeight: 48, border: "none", background: "transparent", color: t.error, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Gagal memuat. Ketuk untuk coba lagi.</button>
+            : <div style={{ textAlign: "center", padding: "24px 0", color: t.text2, fontSize: 14 }}>Memuat…</div>
+          ) : utama.length === 0 ? (
             <div style={{ textAlign: "center", padding: "24px 0", color: t.text2, fontSize: 14 }}>{q ? "Tidak ada yang cocok." : "Belum ada pesanan."}</div>
           ) : utama.map((g, i) => (
             <MergedOrderCard key={g.key} alt={i % 2 === 1} g={g} onTap={() => handleGroupTap(g)} isLate={isGroupLate(g)} packedLate={isPackedLate(g)} lateTime={jamAmbilFor(g)} />
@@ -518,7 +534,7 @@ export default function PreOrderAdmin({
           ) : (
             <>
               {/* Kalender bulan: ketuk tanggal = LIHAT pesanan hari itu (hanya melihat). Warna = banyaknya pesanan. */}
-              <KalenderPO viewDate={viewDate} offset={kalOffset} onOffset={setKalOffset} jumlah={jumlahPerHari}
+              <KalenderPO viewDate={viewDate} offset={kalOffset} onOffset={setKalOffset} onBulan={setBulanKal} jumlah={jumlahPerHari}
                 onPilih={(d) => { if (pilihPindah && d >= wibTodayISO() && d !== serviceDate) { setPendingDate(d); return; } setViewDate(d); setSheet(null); }} />
               {/* Dua tombol sama tinggi, sejajar tepi kalender. Tanggal lain: ketuk di kalender, lalu saklar di kepala. */}
               <div className="flex" style={{ gap: 8, marginTop: 16 }}>
@@ -771,8 +787,8 @@ function Sheet({ title, children, onClose }: { title: React.ReactNode; children:
 const BULAN_PANJANG_PO = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 /** Kalender bulan untuk melihat pesanan hari lain. Rapi = satu kisi 7 kolom: panah bulan di kolom pertama dan terakhir, bulan di tengah,
  * hari yang ada pesanannya = kuning pucat (tanpa angka). Terpilih = ubin kuning tanpa bingkai; hari ini = bingkai tipis. */
-function KalenderPO({ viewDate, offset, onOffset, jumlah, onPilih }: {
-  viewDate: string; offset: number; onOffset: (n: number) => void; jumlah: Map<string, number>; onPilih: (d: string) => void;
+function KalenderPO({ viewDate, offset, onOffset, onBulan, jumlah, onPilih }: {
+  viewDate: string; offset: number; onOffset: (n: number) => void; /** tanggal 1 dari bulan yang sedang tampil */ onBulan: (d: string) => void; jumlah: Map<string, number>; onPilih: (d: string) => void;
 }) {
   const [vy, vm] = viewDate.split("-").map(Number);
   const tot = vy * 12 + (vm - 1) + offset;
@@ -780,7 +796,8 @@ function KalenderPO({ viewDate, offset, onOffset, jumlah, onPilih }: {
   const hari = new Date(y, m + 1, 0).getDate();
   const awal = (new Date(y, m, 1).getDay() + 6) % 7;
   const ymd = (d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-  const hariIni = wibTodayISO();
+  const hariIni = wibTodayISO(), tgl1 = ymd(1);
+  useEffect(() => onBulan(tgl1), [tgl1]); // eslint-disable-line react-hooks/exhaustive-deps
   const panah: React.CSSProperties = { height: 44, border: "none", background: "transparent", color: t.text, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 };
   return (
     <div>
