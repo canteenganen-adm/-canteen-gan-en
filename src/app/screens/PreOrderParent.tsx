@@ -3,8 +3,8 @@ import {
   Plus, Minus, ChevronRight, ChevronDown, ArrowLeft, Check, Clock, Trash2,
   Copy, Calendar, StickyNote, ShoppingBag, AlertCircle, X, Search, HelpCircle,
 } from "lucide-react";
-import { t } from "../../lib/theme";
-import { rupiah, orderNo, serviceDateLabel, toTitleCase, wibClock } from "../../lib/format";
+import { t, BAR_BAWAH } from "../../lib/theme";
+import { rupiah, orderNo, serviceDateLabel, toTitleCase, wibClock, wibTodayISO } from "../../lib/format";
 import { fetchAppState, fetchMenuHarian } from "../../lib/canteenApi";
 import { TINGKAT_LIST, NO_KELAS_TINGKAT, KATEGORI_ORTU_EMOJI, KATEGORI_ORTU_ORDER } from "../../lib/constants";
 import type { MenuItem, Variant, Kelas, Transaction } from "../../types";
@@ -25,6 +25,8 @@ import type { MenuItem, Variant, Kelas, Transaction } from "../../types";
    disembunyikan); "Paket" tampil sebagai banner khusus, bukan tile. */
 const KAT_EMOJI = KATEGORI_ORTU_EMOJI;
 const KAT_ORDER = KATEGORI_ORTU_ORDER;
+/** Nama kategori di bawah emoji: satu baris saja */
+const KAT_PENDEK: Record<string, string> = { "Makanan Utama": "Utama", "Camilan Sehat": "Camilan" };
 const katOf = (m: MenuItem) => m.kategoriOrtu || "Lainnya";
 
 /** Banner "Paket Spesial Hari Ini" — sedang DITUTUP atas permintaan pemilik.
@@ -99,6 +101,8 @@ export default function PreOrderParent({
   const [showKelasSheet, setShowKelasSheet] = useState(false);
   const [form, setForm] = useState({ nama: "", tingkat: "", kelas: "", wa: "", ambil: defaultPickup });
   const [tried, setTried] = useState(false);
+  const [isiForm, setIsiForm] = useState(false);
+  const [catatanUntuk, setCatatanUntuk] = useState<string | null>(null);
 
   /* "Akun" tanpa akun: data pemesan yang berhasil dipakai DISIMPAN DI HP INI
      (localStorage) — kunjungan berikutnya form terisi otomatis, dan kalau
@@ -187,6 +191,7 @@ export default function PreOrderParent({
     if (batas !== undefined && Object.values(cart).filter((l) => l.menu.id === menu.id).reduce((s, l) => s + l.qty, 0) >= batas) return;
     setCart((c) => ({ ...c, [key]: { menu, variant: variant || null, qty: (c[key]?.qty || 0) + 1, note: c[key]?.note || "" } }));
   };
+  const ubahCatatan = (key: string, note: string) => setCart((c) => (c[key] ? { ...c, [key]: { ...c[key], note } } : c));
   const dec = (key: string) => setCart((c) => {
     const n = { ...c };
     if (!n[key]) return n;
@@ -212,7 +217,7 @@ export default function PreOrderParent({
   };
 
   const submit = async () => {
-    if (invalid()) { setTried(true); return; }
+    if (invalid()) { setTried(true); setIsiForm(true); document.getElementById("data-pemesan")?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -267,6 +272,7 @@ export default function PreOrderParent({
       const confirmed = await onSubmit(r);
       if (!coba) simpanAnak({ nama: form.nama.trim(), tingkat: form.tingkat, kelas: kelasNeeded ? form.kelas : "", wa: waDigits });
       setReceipt({ ...r, serviceDate: confirmed.serviceDate ? serviceDateLabel(confirmed.serviceDate) : serviceDate });
+      setIsiForm(false);
       setStep("done");
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : "Gagal mengirim pesanan. Coba lagi.");
@@ -277,9 +283,23 @@ export default function PreOrderParent({
   };
 
   const resetAll = () => {
-    setCart({}); setForm({ nama: "", tingkat: "", kelas: "", wa: "", ambil: defaultPickup });
+    setCart({}); setForm({ ...(savedAnak[0] ?? { nama: "", tingkat: "", kelas: "", wa: "" }), ambil: defaultPickup }); setIsiForm(false);
     setTried(false); setSubmitError(null); setMenuQ(""); setMenuCat("Semua"); setStep("landing");
   };
+
+  /* Hitung mundur ke jam tutup (WIB), tiap 30 detik (pemilik 1 Jan: "malam ini apa besok pagi?") */
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(id); }, []);
+  const bukaLagi = reopenUntil && new Date(reopenUntil).getTime() > now ? new Date(reopenUntil).getTime() : NaN;
+  const tutupMs = bukaLagi || (serviceISO && autoCloseTime ? Date.parse(`${serviceISO}T${autoCloseTime.slice(0, 5)}:00+07:00`) : NaN);
+  const sisaMenit = Math.floor((tutupMs - now) / 60000);
+  const sisaTeks = isNaN(tutupMs) ? "" : sisaMenit < 0 ? "Sudah ditutup" : "buka";
+  const kapanTutup = (() => {
+    if (isNaN(tutupMs) || sisaMenit < 0) return "";
+    const w = new Date(tutupMs + 7 * 3600_000), iso = w.toISOString();
+    const beda = Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(wibTodayISO())) / 86_400_000);
+    return `Tutup ${beda === 0 ? "hari ini" : beda === 1 ? "besok" : ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][w.getUTCDay()]} ${iso.slice(11, 16)}`;
+  })();
 
   /* ---------- LANDING ---------- */
   if (step === "landing") {
@@ -381,134 +401,117 @@ export default function PreOrderParent({
       <Screen showHelp={showHelp} onCloseHelp={() => setShowHelp(false)} unavailNotice={unavailNotice}>
         <Top title="Konfirmasi Pesanan" onBack={() => setStep("menu")} />
         <div style={{ padding: "4px 20px 20px" }}>
-          <SectionLabel>Pesanan</SectionLabel>
           {count === 0 ? (
-            <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, padding: 20, textAlign: "center", color: t.text2, marginBottom: 18 }}>
+            <div style={{ background: t.surface, borderRadius: 18, padding: 20, textAlign: "center", color: t.text2, marginBottom: 18 }}>
               Belum ada item. <button onClick={() => setStep("menu")} style={{ border: "none", background: "transparent", color: t.amberText, fontWeight: 700, cursor: "pointer" }}>Tambah menu</button>
             </div>
           ) : (
-            <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 16, padding: "4px 14px", marginBottom: 18 }}>
-              {lines.map((l) => (
-                <div key={keyOf(l)} className="flex items-center gap-3" style={{ padding: "12px 0", borderBottom: `1px solid ${t.divider}` }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 15, fontWeight: 700 }}>{toTitleCase(l.menu.name)}{l.variant ? ` (${l.variant.name})` : ""}</div>
-                    <div style={{ fontSize: 13, color: t.text2, marginTop: 2 }}>{rupiah((l.variant ? l.variant.price : l.menu.price ?? 0) * l.qty)}</div>
+            <div style={{ background: t.surface, borderRadius: 18, padding: "2px 14px 2px 16px", marginBottom: 22 }}>
+              {lines.map((l) => {
+                const key = keyOf(l);
+                return (
+                  <div key={key} style={{ padding: "12px 0", borderBottom: `1px solid ${t.divider}` }}>
+                    <div className="flex items-center" style={{ gap: 12 }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 15.5, fontWeight: 600, lineHeight: 1.3, overflowWrap: "anywhere" }}>{toTitleCase(l.menu.name)}{l.variant ? ` (${l.variant.name})` : ""}</div>
+                        <div style={{ fontSize: 13.5, color: t.text2, marginTop: 2 }}>{rupiah((l.variant ? l.variant.price : l.menu.price ?? 0) * l.qty)}</div>
+                      </div>
+                      <div style={{ width: 116, flex: "none" }}><Stepper val={l.qty} hapus onMinus={() => dec(key)} onPlus={() => add(l.menu, l.variant || undefined)} /></div>
+                    </div>
+                    {noteFor === key ? (
+                      <input autoFocus value={l.note} placeholder="Catatan, misalnya tidak pedas" aria-label="Catatan" onBlur={() => setNoteFor(null)}
+                        onChange={(e) => { const note = e.target.value; setCart((c) => (c[key] ? { ...c, [key]: { ...c[key], note } } : c)); }}
+                        style={{ ...inp(false), marginTop: 10, height: 44, background: t.divider }} />
+                    ) : (
+                      <button onClick={() => setNoteFor(key)} className="flex items-center" style={{ minHeight: 36, marginBottom: -8, gap: 5, padding: 0, border: "none", background: "transparent", color: t.text2, fontSize: 13.5, fontWeight: 500, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
+                        <StickyNote size={14} style={{ flex: "none" }} /> {l.note || "Tambah catatan"}
+                      </button>
+                    )}
                   </div>
-                  <div className="flex items-center gap-2" style={{ background: t.surfaceSoft, border: `1px solid ${t.border}`, borderRadius: 999, padding: 3 }}>
-                    <button onClick={() => dec(keyOf(l))} style={stepBtn} aria-label={l.qty <= 1 ? "Hapus" : "Kurangi"}>
-                      {l.qty <= 1 ? <Trash2 size={16} color={t.error} /> : <Minus size={18} />}
-                    </button>
-                    <span style={{ minWidth: 20, textAlign: "center", fontWeight: 800, fontSize: 15 }}>{l.qty}</span>
-                    <button onClick={() => add(l.menu, l.variant || undefined)} style={stepBtn} aria-label="Tambah"><Plus size={18} /></button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
               <button onClick={() => setStep("menu")} className="flex items-center gap-1" style={{ padding: "12px 0", background: "transparent", border: "none", color: t.amberText, fontWeight: 700, fontSize: 13.5, cursor: "pointer" }}>
                 <Plus size={16} /> Tambah menu lain
               </button>
             </div>
           )}
 
-          <SectionLabel>Data Pemesan</SectionLabel>
-          {savedAnak.length > 0 && (
-            <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 700, color: t.text2, marginBottom: 6 }}>
-                Pernah pesan di HP ini — ketuk untuk isi otomatis:
-              </div>
-              <div className="flex gap-2" style={{ flexWrap: "wrap" }}>
-                {savedAnak.map((a) => {
-                  const on = form.nama === a.nama && form.kelas === a.kelas;
-                  return (
-                    <button key={`${a.nama}|${a.kelas}`} onClick={() => pilihAnak(a)}
-                      style={{ height: 44, padding: "0 16px", borderRadius: 999, fontSize: 14, fontWeight: 700, cursor: "pointer",
-                        border: `1.5px solid ${on ? t.primaryLine : t.border}`, background: on ? t.primary : t.surface, color: on ? t.onPrimary : t.text }}>
-                      {a.nama}{a.kelas ? ` · ${a.kelas}` : ""}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          <Field label="Nama" req err={tried && !form.nama.trim()}>
-            <input value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} placeholder="Nama lengkap" style={inp(tried && !form.nama.trim())} />
-          </Field>
-
-          <Field label="Tingkat" req err={tried && !form.tingkat}>
-            <div className="flex gap-2" style={{ flexWrap: "wrap" }}>
-              {TINGKAT_LIST.map((tg) => {
-                const on = tg === form.tingkat;
-                return (
-                  <button key={tg} onClick={() => pickTingkat(tg)}
-                    style={{ height: 44, padding: "0 14px", borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: "pointer",
-                      border: `1.5px solid ${on ? t.primaryLine : t.border}`, background: on ? t.primary : t.surface, color: on ? t.onPrimary : t.text2 }}>
-                    {tg}
+          <SectionLabel>Data pemesan</SectionLabel>
+          <div id="data-pemesan" style={{ background: t.surface, borderRadius: 18, padding: 6, marginBottom: 22 }}>
+            {/* Nama yang pernah dipakai di HP ini: satu baris per orang, isian hanya dibuka bila perlu (pemilik 1 Jan) */}
+            {savedAnak.map((a) => {
+              const on = !isiForm && form.nama === a.nama && form.kelas === a.kelas;
+              return (
+                <div key={`${a.nama}|${a.kelas}`} className="flex items-center" style={{ borderRadius: 13, background: on ? t.primaryLight : "transparent" }}>
+                  <button onClick={() => { pilihAnak(a); setIsiForm(false); }} aria-pressed={on} className="flex items-center" style={{ flex: 1, minWidth: 0, minHeight: 60, gap: 12, padding: "8px 12px", border: "none", background: "transparent", color: t.text, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
+                    <span style={{ width: 22, height: 22, flex: "none", boxSizing: "border-box", borderRadius: 999, border: on ? "none" : `2px solid ${t.borderStrong}`, background: on ? t.text : "transparent", color: t.surface, display: "grid", placeItems: "center" }}>{on && <Check size={14} strokeWidth={3} />}</span>
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: "block", fontSize: 16, fontWeight: 600, lineHeight: 1.3, overflowWrap: "anywhere" }}>{a.nama}</span>
+                      <span style={{ display: "block", fontSize: 13.5, color: t.text2 }}>{[a.tingkat, a.kelas].filter(Boolean).join(" ")} · {a.wa}</span>
+                    </span>
                   </button>
-                );
-              })}
-            </div>
-          </Field>
-
-          {kelasNeeded && (
-            <Field label="Kelas" req err={tried && !form.kelas}>
-              <button onClick={() => setShowKelasSheet(true)} className="flex items-center justify-between"
-                style={{ ...inp(tried && !form.kelas), cursor: "pointer", textAlign: "left" }}>
-                <span style={{ color: form.kelas ? t.text : t.textDis }}>{form.kelas || "Pilih kelas"}</span>
-                <ChevronDown size={18} color={t.text2} />
+                  {on && <button onClick={() => setIsiForm(true)} style={{ flex: "none", height: 44, padding: "0 14px", border: "none", background: "transparent", color: t.text, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Ubah</button>}
+                </div>
+              );
+            })}
+            {savedAnak.length > 0 && !isiForm && (
+              <button onClick={() => { setForm({ ...form, nama: "", tingkat: "", kelas: "" }); setTried(false); setIsiForm(true); }} className="flex items-center" style={{ width: "100%", minHeight: 50, gap: 12, padding: "0 12px", border: "none", background: "transparent", color: t.text, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+                <Plus size={22} strokeWidth={2} /> Nama lain
               </button>
-            </Field>
-          )}
-
-          <Field label="Nomor WhatsApp" req err={tried && waDigits.length < MIN_WA_DIGITS}>
-            <input value={form.wa} onChange={(e) => setForm({ ...form, wa: e.target.value.replace(/\D/g, "") })}
-              placeholder="08…" inputMode="numeric" style={inp(tried && waDigits.length < MIN_WA_DIGITS)} />
-          </Field>
-
-          <Field label="Waktu Ambil">
-            <div className="flex gap-2" style={{ flexWrap: "wrap" }}>
-              {pickupOptions.map((p) => {
-                const on = p === form.ambil;
-                return (
-                  <button key={p} onClick={() => setForm({ ...form, ambil: p })} className="flex items-center gap-1"
-                    style={{ height: 46, padding: "0 14px", borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: "pointer",
-                      border: `1.5px solid ${on ? t.primaryLine : t.border}`, background: on ? t.primaryLight : t.surface, color: on ? t.amberText : t.text2 }}>
-                    <Clock size={14} /> {p}
+            )}
+            {(isiForm || !savedAnak.length) && (
+              <div style={{ padding: "8px 10px 10px", borderTop: savedAnak.length ? `1px solid ${t.divider}` : undefined, marginTop: savedAnak.length ? 6 : 0 }}>
+                <Isian label="Nama" salah={tried && !form.nama.trim() ? "Wajib diisi" : ""}>
+                  <input value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} placeholder="Nama lengkap" aria-label="Nama" style={isian} />
+                </Isian>
+                <Isian label="Kelas" salah={tried && (!form.tingkat || (kelasNeeded && !form.kelas)) ? "Wajib dipilih" : ""}>
+                  <button onClick={() => setShowKelasSheet(true)} aria-label="Pilih kelas" className="flex items-center justify-between" style={{ ...isian, cursor: "pointer" }}>
+                    <span style={{ color: form.tingkat ? t.text : "#757575" }}>{form.tingkat ? [form.tingkat, form.kelas].filter(Boolean).join(" ") : "Pilih kelas"}</span>
+                    <ChevronDown size={18} color={t.text2} style={{ flex: "none" }} />
                   </button>
-                );
-              })}
-            </div>
-          </Field>
-
-          <div className="flex items-center justify-between" style={{ background: t.surfaceSoft, border: `1px solid ${t.border}`, borderRadius: 14, padding: "14px 16px", margin: "8px 0 16px" }}>
-            <span style={{ color: t.text2, fontSize: 14 }}>{count} item</span>
-            <span style={{ fontWeight: 800, fontSize: 20 }}>{rupiah(total)}</span>
+                </Isian>
+                <Isian label="Nomor WhatsApp" salah={tried && waDigits.length < MIN_WA_DIGITS ? `Minimal ${MIN_WA_DIGITS} angka` : ""}>
+                  <input value={form.wa} onChange={(e) => setForm({ ...form, wa: e.target.value.replace(/\D/g, "") })} placeholder="08…" inputMode="numeric" aria-label="WhatsApp" style={isian} />
+                </Isian>
+              </div>
+            )}
           </div>
 
-          {submitError && (
-            <div className="flex items-center gap-2" style={{ background: t.errorBg, border: `1.5px solid #F3C9C9`, borderRadius: 12, padding: "12px 14px", color: t.error, fontSize: 13.5, marginBottom: 14 }}>
-              <AlertCircle size={16} style={{ flex: "none" }} /> {submitError}
-            </div>
-          )}
+          <SectionLabel>Waktu ambil</SectionLabel>
+          <div className="flex" style={{ flexWrap: "wrap", gap: 8 }}>
+            {pickupOptions.map((p) => <button key={p} onClick={() => setForm({ ...form, ambil: p })} style={chip(p === form.ambil)}>{p}</button>)}
+          </div>
+          <div style={{ height: submitError ? 90 : 20 }} />
+        </div>
 
-          <button onClick={submit} disabled={submitting} className="flex items-center justify-center gap-2"
-            style={{ width: "100%", height: 56, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: submitting ? "default" : "pointer", opacity: submitting ? 0.6 : 1 }}>
-            <Check size={20} /> {submitting ? "Mengirim…" : "Kirim Pesanan"}
-          </button>
+        {/* Kirim: satu-satunya kuning terang, totalnya di tombol */}
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 6, padding: "26px 20px calc(16px + env(safe-area-inset-bottom, 0px))", background: `linear-gradient(rgba(250,246,238,0), ${t.bg} 30%)`, pointerEvents: "none" }}>
+          <div style={{ maxWidth: 420, margin: "0 auto", pointerEvents: "auto" }}>
+            {submitError && (
+              <div className="flex items-center gap-2" role="alert" style={{ background: t.errorBg, borderRadius: 14, padding: "12px 14px", color: t.error, fontSize: 14, lineHeight: 1.4, marginBottom: 10 }}>
+                <AlertCircle size={16} style={{ flex: "none" }} /> {submitError}
+              </div>
+            )}
+            <button onClick={submit} disabled={submitting}
+              style={{ width: "100%", height: 56, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontFamily: "inherit", fontWeight: 700, fontSize: 16.5, cursor: submitting ? "default" : "pointer", opacity: submitting ? 0.6 : 1 }}>
+              {submitting ? "Mengirim…" : `Kirim Pesanan · ${rupiah(total)}`}
+            </button>
+          </div>
         </div>
 
         {showKelasSheet && (
-          <BottomSheet title={`Pilih Kelas · ${form.tingkat}`} onClose={() => setShowKelasSheet(false)}>
-            {availableKelas.length === 0 ? (
-              <div style={{ color: t.text2, fontSize: 14, padding: "8px 0" }}>Belum ada kelas untuk tingkat ini. Hubungi kantin.</div>
-            ) : availableKelas.map((k) => {
-              const on = k.nama === form.kelas;
-              return (
-                <button key={k.id} onClick={() => { setForm({ ...form, kelas: k.nama }); setShowKelasSheet(false); }} className="flex items-center justify-between"
-                  style={{ width: "100%", height: 54, marginBottom: 8, borderRadius: 12, border: `1.5px solid ${on ? t.primaryLine : t.border}`, background: on ? t.primaryLight : t.surface, padding: "0 16px", cursor: "pointer" }}>
-                  <span style={{ fontSize: 16, fontWeight: 700, color: on ? t.amberText : t.text }}>{k.nama}</span>
-                  {on && <Check size={18} color={t.amberText} />}
-                </button>
-              );
-            })}
+          <BottomSheet title="Kelas" onClose={() => setShowKelasSheet(false)}>
+            <div className="flex" style={{ flexWrap: "wrap", gap: 8 }}>
+              {TINGKAT_LIST.map((tg) => <button key={tg} onClick={() => { if (tg !== form.tingkat) pickTingkat(tg); if (tg === NO_KELAS_TINGKAT) setShowKelasSheet(false); }} style={chip(tg === form.tingkat)}>{tg}</button>)}
+            </div>
+            {kelasNeeded && (
+              <div style={{ borderTop: `1px solid ${t.divider}`, marginTop: 16, paddingTop: 16 }}>
+                {availableKelas.length === 0
+                  ? <div style={{ color: t.text2, fontSize: 14 }}>Belum ada kelas untuk {form.tingkat}. Hubungi kantin.</div>
+                  : <div className="flex" style={{ flexWrap: "wrap", gap: 8 }}>{availableKelas.map((k) => <button key={k.id} onClick={() => { setForm({ ...form, kelas: k.nama }); setShowKelasSheet(false); }} style={chip(k.nama === form.kelas)}>{k.nama}</button>)}</div>}
+              </div>
+            )}
+            <div style={{ height: 12 }} />
           </BottomSheet>
         )}
       </Screen>
@@ -531,29 +534,23 @@ export default function PreOrderParent({
     <Screen showHelp={showHelp} onCloseHelp={() => setShowHelp(false)} unavailNotice={unavailNotice}>
       <style>{`.catscroll::-webkit-scrollbar{display:none}`}</style>
 
-      {/* Header sticky: brand + tombol bantuan; tanggal teks polos tanpa chip */}
-      <div style={{ position: "sticky", top: 0, background: t.bg, zIndex: 5, padding: "18px 16px 14px", borderBottom: `1px solid ${t.border}` }}>
-        <div className="flex items-center justify-between" style={{ marginBottom: 6 }}>
-          <div className="flex items-center gap-2" style={{ minWidth: 0 }}>
-            <button onClick={() => setStep("landing")} aria-label="Kembali"
-              style={{ width: 34, height: 34, borderRadius: 10, border: `1px solid ${t.border}`, background: t.surface, cursor: "pointer", display: "grid", placeItems: "center", color: t.text, flex: "none" }}>
-              <ArrowLeft size={17} />
-            </button>
-            <span style={{ fontSize: 22 }}>🪷</span>
-            <span style={{ fontSize: 16, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{kantin}</span>
-          </div>
-          {/* tombol bantuan (?) DITUTUP sementara (pemilik 7 Nov: panduan ditutup kecuali panduan kasir) */}
+      {/* Kepala: kuning lembut memudar ke krem, koki panda memudar di bawah, TANPA panah kembali. Kecil, BESAR, kecil: nama kantin, tanggal layanan, lalu SATU baris waktu tutup + hitung mundur. Tanpa kotak, tanpa huruf tebal di baris ketiga (pemilik 1 Jan: "badgenya jelek", "too noisy", "tgl haruse gede") */}
+      <div className="flex items-center justify-between" style={{ padding: "18px 20px 8px", gap: 8, background: `linear-gradient(${t.primaryLight}, ${t.bg})` }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 14.5, fontWeight: 600, color: t.text2 }}>{kantin}</div>
+          <div style={{ margin: "2px 0 5px", fontSize: 21, fontWeight: 800, letterSpacing: "-.025em", lineHeight: 1.25 }}>{serviceDate.replace(/ \d{4}$/, "")}</div>
+          {sisaTeks && <div style={{ fontSize: 14.5, color: t.text2, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{sisaMenit < 0 ? sisaTeks : <>{kapanTutup} · <HitungMundur sampai={tutupMs} /></>}</div>}
         </div>
-        <div style={{ fontSize: 12.5, color: t.text2, paddingLeft: 2 }}>{serviceDate}</div>
+        <img src="/brand/panda.webp" alt="" style={{ height: 132, width: "auto", flex: "none", marginRight: -4, WebkitMaskImage: "linear-gradient(#000 66%, transparent 98%)", maskImage: "linear-gradient(#000 66%, transparent 98%)" }} />
       </div>
 
-      {/* Cari — full width, di luar kategori */}
-      <div style={{ padding: "14px 16px 0" }}>
-        <div className="flex items-center gap-2" style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, padding: "0 14px", height: 46 }}>
-          <Search size={18} color={t.text2} />
-          <input value={menuQ} onChange={(e) => setMenuQ(e.target.value)} placeholder="Cari menu…"
-            style={{ border: "none", outline: "none", background: "transparent", fontSize: 14.5, width: "100%", color: t.text, fontFamily: "inherit" }} />
-          {menuQ && <X size={17} color={t.text2} style={{ cursor: "pointer" }} onClick={() => setMenuQ("")} />}
+      {/* Cari: menempel di atas saat menu digulir */}
+      <div style={{ position: "sticky", top: 0, zIndex: 5, background: t.bg, padding: "8px 20px" }}>
+        <div className="flex items-center gap-2" style={{ background: t.surface, borderRadius: 14, padding: "0 14px", height: 46 }}>
+          <Search size={18} color={t.text2} style={{ flex: "none" }} />
+          <input value={menuQ} onChange={(e) => setMenuQ(e.target.value)} placeholder="Cari menu…" aria-label="Cari menu"
+            style={{ border: "none", outline: "none", background: "transparent", fontSize: 16, width: "100%", minWidth: 0, color: t.text, fontFamily: "inherit" }} />
+          {menuQ && <button onClick={() => setMenuQ("")} aria-label="Hapus pencarian" style={{ flex: "none", width: 44, height: 44, marginRight: -14, border: "none", background: "transparent", color: t.text2, display: "grid", placeItems: "center", cursor: "pointer" }}><X size={17} /></button>}
         </div>
       </div>
 
@@ -572,19 +569,18 @@ export default function PreOrderParent({
         </button>
       )}
 
-      {/* Tile kategori — scroll-snap horizontal, scrollbar tersembunyi.
-          Ketuk tile aktif sekali lagi = kembali ke Semua. */}
-      <div className="catscroll" style={{ display: "flex", gap: 10, overflowX: "auto", padding: "14px 16px 4px", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}>
+      {/* Kategori: emoji di petak putih tanpa garis; ketuk yang aktif = kembali ke Semua */}
+      <div className="catscroll" style={{ display: "flex", justifyContent: "space-between", gap: 4, overflowX: "auto", padding: "10px 20px 2px", scrollbarWidth: "none" }}>
         {tileCats.map((c) => {
           const on = c === menuCat;
           return (
-            <button key={c} onClick={() => setMenuCat(on ? "Semua" : c)}
+            <button key={c} onClick={() => setMenuCat(on ? "Semua" : c)} aria-label={c} aria-pressed={on}
               className="flex flex-col items-center"
-              style={{ flex: "none", scrollSnapAlign: "start", width: 64, gap: 5, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
-              <span style={{ width: 52, height: 52, borderRadius: 16, background: on ? t.primaryLight : t.surface, border: `1.5px solid ${on ? t.primaryLine : t.border}`, display: "grid", placeItems: "center", fontSize: 24 }}>
+              style={{ flex: "none", width: 60, gap: 6, background: "transparent", border: "none", cursor: "pointer", padding: 0, fontFamily: "inherit" }}>
+              <span style={{ width: 56, height: 56, borderRadius: 18, background: on ? t.primaryLight : t.surface, display: "grid", placeItems: "center", fontSize: 26 }}>
                 {KAT_EMOJI[c]}
               </span>
-              <span style={{ fontSize: 11, fontWeight: 700, color: on ? t.amberText : t.text2, textAlign: "center", lineHeight: 1.2 }}>{c}</span>
+              <span style={{ fontSize: 12, fontWeight: on ? 700 : 500, color: on ? t.text : t.text2, textAlign: "center", lineHeight: 1.2, whiteSpace: "nowrap" }}>{KAT_PENDEK[c] ?? c}</span>
             </button>
           );
         })}
@@ -594,66 +590,39 @@ export default function PreOrderParent({
         <div style={{ textAlign: "center", color: t.text2, fontSize: 14.5, padding: "36px 16px" }}>Tidak ada menu yang cocok.</div>
       )}
 
-      {/* Section per kategori — judul emoji + nama uppercase, grid 2 kolom */}
+      {/* Petak dua kolom (pemilik 30 Des: "nggak balance"): tanpa garis; tombol krem, jadi kuning begitu dipilih, ukurannya sama; catatan ada di Konfirmasi */}
       {KAT_ORDER.filter((k) => byCatMap[k]).map((k) => (
-        <div key={k} style={{ padding: "18px 16px 4px" }}>
-          <div className="flex items-center" style={{ gap: 6, fontSize: 13, fontWeight: 800, color: t.amberText, textTransform: "uppercase", letterSpacing: ".03em", marginBottom: 10 }}>
-            {KAT_EMOJI[k]} {k}
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div key={k} style={{ padding: "20px 20px 0" }}>
+          <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 10 }}>{k}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
             {byCatMap[k].map((m) => {
               const inCart = qtyOf(m.id);
               const sisa = stokMap?.[m.id]?.sisa;
               const habis = sisa !== undefined && sisa <= 0;
-              const penuh = sisa !== undefined && !habis && inCart >= sisa;
+              const hs = m.variants.map((v) => v.price), a = Math.min(...hs), z = Math.max(...hs);
               return (
-                <div key={m.id} style={{ background: t.surface, border: `1px solid ${inCart ? t.primaryLine : t.border}`, borderRadius: 16, padding: 14 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.3, marginBottom: 5, minHeight: 34 }}>{toTitleCase(m.name)}</div>
-                  <div style={{ fontSize: 12, color: t.text2, marginBottom: 10 }}>
-                    {m.variants.length
-                      ? `mulai ${rupiah(Math.min(...m.variants.map((v) => v.price)))}`
-                      : rupiah(m.price)}
+                <div key={m.id} className="flex flex-col" style={{ position: "relative", background: t.surface, borderRadius: 18, padding: 14, minWidth: 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.3, overflowWrap: "anywhere", color: habis ? t.text2 : t.text }}>{toTitleCase(m.name)}</div>
+                  <div style={{ position: "relative", fontSize: 13.5, color: t.text2, margin: "3px 0 12px", lineHeight: 1.4 }}>
+                    {hs.length ? (a === z ? rupiah(a) : `${rupiah(a)}–${z.toLocaleString("id-ID")}`) : rupiah(m.price)}
+                    {sisa !== undefined && !habis && <span style={{ display: "block", fontWeight: 600, color: sisa <= 5 ? t.error : t.text2 }}>Sisa {sisa}</span>}
                   </div>
-                  {sisa !== undefined && (
-                    <div style={{ fontSize: 12.5, fontWeight: 800, marginTop: -6, marginBottom: 8, color: habis ? t.error : sisa <= 5 ? t.amberText : t.text2 }}>
-                      {habis ? "Habis" : "Sisa " + sisa}
-                    </div>
-                  )}
-                  {habis ? (
-                    <button disabled
-                      style={{ width: "100%", height: 34, borderRadius: 9, background: t.divider, border: "none", fontWeight: 800, fontSize: 12, color: t.textDis, cursor: "default" }}>
-                      Habis
-                    </button>
-                  ) : inCart > 0 && !m.variants.length ? (
-                    <div className="flex" style={{ justifyContent: "center" }}>
+                  <div style={{ marginTop: "auto" }}>
+                    {habis ? (
+                      <div style={{ ...tombolPetak, background: "transparent", color: t.error, cursor: "default" }}>Habis</div>
+                    ) : inCart > 0 && !m.variants.length ? (
                       <Stepper val={inCart} onMinus={() => dec(m.id)} onPlus={() => add(m)} />
-                    </div>
-                  ) : (
-                    <button onClick={() => tap(m)} disabled={penuh}
-                      style={{ width: "100%", height: 34, borderRadius: 9, background: penuh ? t.divider : t.primary, border: "none", fontWeight: 800, fontSize: 12, color: penuh ? t.textDis : t.onPrimary, cursor: penuh ? "default" : "pointer" }}>
-                      {m.variants.length ? "Pilih" : "+ Tambah"}
-                    </button>
-                  )}
-                  {Object.values(cart).filter((l) => l.menu.id === m.id && l.variant).map((l) => (
-                    <div key={l.variant!.id} style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${t.divider}` }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>{l.variant!.name} · {rupiah(l.variant!.price)}</div>
-                      <div className="flex" style={{ justifyContent: "center" }}>
-                        <Stepper val={l.qty} onMinus={() => dec(m.id + ":" + l.variant!.id)} onPlus={() => add(m, l.variant!)} />
-                      </div>
-                    </div>
-                  ))}
-                  {inCart > 0 && (
-                    noteFor === m.id ? (
-                      <input autoFocus placeholder="Catatan (cth. tidak pedas)" onBlur={() => setNoteFor(null)}
-                        onChange={(e) => setCart((c) => { const n = { ...c }; Object.keys(n).forEach((key) => { if (n[key].menu.id === m.id) n[key] = { ...n[key], note: e.target.value }; }); return n; })}
-                        style={{ ...inp(false), marginTop: 10, height: 40, fontSize: 13 }} />
                     ) : (
-                      <button onClick={() => setNoteFor(m.id)} className="flex items-center gap-1"
-                        style={{ marginTop: 10, background: "transparent", border: "none", color: t.amberText, fontSize: 12, fontWeight: 700, cursor: "pointer", padding: 0 }}>
-                        <StickyNote size={13} /> {Object.values(cart).find((l) => l.menu.id === m.id)?.note ? "Edit catatan" : "Catatan"}
+                      <button onClick={() => tap(m)} style={{ ...tombolPetak, ...(inCart ? { background: t.primaryLight, fontWeight: 700 } : {}) }}>
+                        {m.variants.length ? (inCart ? `${inCart} dipilih` : "Pilih ukuran") : "Tambah"}
                       </button>
-                    )
-                  )}
+                    )}
+                    {inCart > 0 && !habis && (
+                      <button onClick={() => (m.variants.length ? setVariantFor(m) : setCatatanUntuk(m.id))} className="flex items-center justify-center" style={{ width: "100%", height: 44, margin: "4px 0 -8px", gap: 6, padding: 0, border: "none", background: "transparent", color: t.text2, fontSize: 13.5, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
+                        <StickyNote size={15} style={{ flex: "none" }} /><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lines.find((l) => l.menu.id === m.id && l.note)?.note || "Catatan"}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -663,30 +632,59 @@ export default function PreOrderParent({
       <div style={{ height: 16 }} />
 
       {variantFor && (
-        <BottomSheet title={variantFor.name} onClose={() => setVariantFor(null)}>
-          {variantFor.variants.map((v) => (
-            <button key={v.id} onClick={() => { add(variantFor, v); setVariantFor(null); }} className="flex items-center justify-between"
-              style={{ width: "100%", height: 56, marginBottom: 10, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, padding: "0 16px", cursor: "pointer" }}>
-              <span style={{ fontSize: 16, fontWeight: 700 }}>{v.name}</span>
-              <span className="flex items-center gap-2" style={{ fontWeight: 700 }}>{rupiah(v.price)} <Plus size={18} color={t.amberText} /></span>
-            </button>
-          ))}
+        <BottomSheet title={toTitleCase(variantFor.name)} onClose={() => setVariantFor(null)}>
+          <div style={{ background: t.surface, borderRadius: 18, padding: "2px 14px 2px 16px" }}>
+            {variantFor.variants.map((v, i) => {
+              const n = cart[variantFor.id + ":" + v.id]?.qty ?? 0;
+              return (
+                <div key={v.id} style={{ borderTop: i ? `1px solid ${t.divider}` : undefined }}>
+                <div className="flex items-center justify-between" style={{ minHeight: 68, gap: 12 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 16, fontWeight: 600, overflowWrap: "anywhere" }}>{v.name}</div>
+                    <div style={{ fontSize: 13.5, color: t.text2 }}>{rupiah(v.price)}</div>
+                  </div>
+                  <div style={{ width: 124, flex: "none" }}>
+                    {n ? <Stepper val={n} onMinus={() => dec(variantFor.id + ":" + v.id)} onPlus={() => add(variantFor, v)} />
+                      : <button onClick={() => add(variantFor, v)} aria-label={`Tambah ${v.name}`} style={tombolPetak}>Tambah</button>}
+                  </div>
+                </div>
+                {n > 0 && <input value={cart[variantFor.id + ":" + v.id].note} onChange={(e) => ubahCatatan(variantFor.id + ":" + v.id, e.target.value)} placeholder="Catatan, misalnya tidak pedas" aria-label={`Catatan ${v.name}`} style={{ ...isian, height: 46, marginBottom: 14 }} />}
+                </div>
+              );
+            })}
+          </div>
+          <button onClick={() => setVariantFor(null)} style={{ width: "100%", height: 54, marginTop: 16, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Selesai</button>
         </BottomSheet>
       )}
 
-      {count > 0 && !variantFor && (
-        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "12px 20px 18px", background: `linear-gradient(transparent,${t.bg} 22%)` }}>
-          <div style={{ maxWidth: 460, margin: "0 auto" }}>
+      {catatanUntuk && cart[catatanUntuk] && (
+        <BottomSheet title={toTitleCase(cart[catatanUntuk].menu.name)} onClose={() => setCatatanUntuk(null)}>
+          <input autoFocus value={cart[catatanUntuk].note} onChange={(e) => ubahCatatan(catatanUntuk, e.target.value)} placeholder="Catatan, misalnya tidak pedas" aria-label="Catatan" style={{ ...isian, height: 54, background: t.surface }} />
+          <button onClick={() => setCatatanUntuk(null)} style={{ width: "100%", height: 54, marginTop: 16, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Selesai</button>
+        </BottomSheet>
+      )}
+
+      {count > 0 && !variantFor && !catatanUntuk && (
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 6, padding: "0 20px calc(14px + env(safe-area-inset-bottom, 0px))", pointerEvents: "none" }}>
+          <div style={{ maxWidth: 420, margin: "0 auto" }}>
             <button onClick={() => setStep("checkout")} className="flex items-center justify-between"
-              style={{ width: "100%", height: 58, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, padding: "0 18px", cursor: "pointer", boxShadow: "0 6px 20px rgba(42,40,32,.4)" }}>
-              <span style={{ fontWeight: 700 }}>{count} item · {rupiah(total)}</span>
-              <span className="flex items-center gap-1" style={{ fontWeight: 800 }}>Lanjut <ChevronRight size={20} /></span>
+              style={{ width: "100%", ...BAR_BAWAH, height: 58, border: "none", padding: "0 14px 0 20px", pointerEvents: "auto", fontSize: 16, fontWeight: 700, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "inherit" }}>
+              <span>{count} item · {rupiah(total)}</span>
+              <span className="flex items-center" style={{ gap: 2 }}>Lanjut <ChevronRight size={20} /></span>
             </button>
           </div>
         </div>
       )}
     </Screen>
   );
+}
+
+/** Hitung mundur yang berdetik, punya pewaktu sendiri supaya daftar menu tidak ikut digambar ulang tiap detik. Lebih dari sehari = "2 hari 5 jam". */
+function HitungMundur({ sampai }: { sampai: number }) {
+  const [kini, setKini] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setKini(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const d = Math.max(0, Math.floor((sampai - kini) / 1000)), jam = Math.floor(d / 3600);
+  return <span role="timer" style={{ color: d < 3600 ? t.error : undefined }}>{jam >= 24 ? `${Math.floor(jam / 24)} hari ${jam % 24} jam` : [jam, Math.floor(d / 60) % 60, d % 60].map((n) => String(n).padStart(2, "0")).join(":")}</span>;
 }
 
 /* ---- shared sub-components ---- */
@@ -809,16 +807,16 @@ function HelpModal({ onClose }: { onClose: () => void }) {
 }
 function Top({ title, onBack }: { title: string; onBack: () => void }) {
   return (
-    <div className="flex items-center gap-3" style={{ padding: "18px 20px 10px", position: "sticky", top: 0, background: t.bg, zIndex: 5 }}>
-      <button onClick={onBack} style={{ width: 40, height: 40, borderRadius: 11, border: `1px solid ${t.border}`, background: t.surface, cursor: "pointer", display: "grid", placeItems: "center", color: t.text }}>
-        <ArrowLeft size={20} />
+    <div className="flex items-center" style={{ gap: 4, padding: "14px 20px 8px", position: "sticky", top: 0, background: t.bg, zIndex: 5 }}>
+      <button onClick={onBack} aria-label="Kembali" style={{ width: 44, height: 44, marginLeft: -12, border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center", color: t.text }}>
+        <ArrowLeft size={22} />
       </button>
-      <div style={{ fontSize: 19, fontWeight: 800 }}>{title}</div>
+      <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>{title}</div>
     </div>
   );
 }
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: t.text2, margin: "4px 2px 10px" }}>{children}</div>;
+  return <div style={{ fontSize: 16, fontWeight: 700, color: t.text, margin: "4px 0 10px" }}>{children}</div>;
 }
 function Row({ k, v }: { k: string; v: string }) {
   return (
@@ -827,12 +825,12 @@ function Row({ k, v }: { k: string; v: string }) {
     </div>
   );
 }
-function Stepper({ val, onMinus, onPlus }: { val: number; onMinus: () => void; onPlus: () => void }) {
+function Stepper({ val, onMinus, onPlus, hapus }: { val: number; onMinus: () => void; onPlus: () => void; /** jumlah 1: tong sampah, bukan minus */ hapus?: boolean }) {
   return (
-    <div className="flex items-center gap-2" style={{ background: t.surfaceSoft, border: `1px solid ${t.border}`, borderRadius: 999, padding: 3 }}>
-      <button onClick={onMinus} style={stepBtn}><Minus size={18} /></button>
-      <span style={{ minWidth: 22, textAlign: "center", fontWeight: 800, fontSize: 16 }}>{val}</span>
-      <button onClick={onPlus} style={stepBtn}><Plus size={18} /></button>
+    <div className="flex items-center justify-between" style={{ height: 42, borderRadius: 12, background: t.primaryLight }}>
+      <button onClick={onMinus} aria-label={hapus && val <= 1 ? "Hapus" : "Kurangi"} style={stepBtn}>{hapus && val <= 1 ? <Trash2 size={17} /> : <Minus size={18} />}</button>
+      <span style={{ minWidth: 22, textAlign: "center", fontWeight: 700, fontSize: 16 }}>{val}</span>
+      <button onClick={onPlus} aria-label="Tambah" style={stepBtn}><Plus size={18} /></button>
     </div>
   );
 }
@@ -840,18 +838,31 @@ function BottomSheet({ title, children, onClose }: { title: string; children: Re
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-      <div style={{ position: "relative", background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "80vh", overflowY: "auto", padding: 20 }}>
+      <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, boxSizing: "border-box", maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "75vh", overflowY: "auto", padding: 20 }}>
         <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 18, fontWeight: 800 }}>{title}</div>
-          <button onClick={onClose} aria-label="Tutup" style={{ border: `1.5px solid ${t.border}`, background: t.surface, cursor: "pointer", color: t.text, width: 34, height: 34, borderRadius: "50%", display: "grid", placeItems: "center" }}><X size={17} /></button>
+          <div style={{ fontSize: 20, fontWeight: 800 }}>{title}</div>
+          <button onClick={onClose} aria-label="Tutup" style={{ flex: "none", border: "none", background: "transparent", cursor: "pointer", color: t.text2, width: 44, height: 44, marginRight: -12, padding: 0, display: "grid", placeItems: "center" }}><X size={20} /></button>
         </div>
         {children}
       </div>
     </div>
   );
 }
-const stepBtn: React.CSSProperties = { width: 40, height: 40, borderRadius: 999, border: "none", background: t.primaryLight, color: t.text, cursor: "pointer", display: "grid", placeItems: "center" };
-const inp = (err: boolean): React.CSSProperties => ({ width: "100%", height: 52, fontSize: 16, color: t.text, background: t.surface, border: `1.5px solid ${err ? t.error : t.border}`, borderRadius: 12, padding: "0 14px", outline: "none", fontFamily: "inherit" });
+const stepBtn: React.CSSProperties = { width: 44, height: 42, flex: "none", padding: 0, border: "none", background: "transparent", color: t.text, cursor: "pointer", display: "grid", placeItems: "center" };
+/** Pilihan: krem-putih = belum, kuning lembut = terpilih */
+const chip = (on: boolean): React.CSSProperties => ({ minHeight: 44, padding: "0 16px", borderRadius: 12, border: "none", background: on ? t.primaryLight : t.surface, color: t.text, fontSize: 14.5, fontWeight: on ? 700 : 500, cursor: "pointer", fontFamily: "inherit" });
+const isian: React.CSSProperties = { width: "100%", height: 50, padding: "0 14px", border: "none", outline: "none", borderRadius: 12, background: t.bg, color: t.text, fontSize: 16, textAlign: "left", fontFamily: "inherit" };
+/** Satu isian: nama kolom di atas, salahnya di sebelahnya */
+function Isian({ label, salah, children }: { label: string; salah: string; children: React.ReactNode }) {
+  return (
+    <div style={{ padding: "6px 0" }}>
+      <div className="flex justify-between" style={{ fontSize: 13.5, fontWeight: 600, color: t.text2, margin: "0 2px 6px" }}><span>{label}</span>{salah && <span style={{ color: t.error }}>{salah}</span>}</div>
+      {children}
+    </div>
+  );
+}
+const tombolPetak: React.CSSProperties = { width: "100%", height: 42, borderRadius: 12, border: "none", background: t.divider, color: t.text, fontSize: 14.5, fontWeight: 600, display: "grid", placeItems: "center", cursor: "pointer", fontFamily: "inherit" };
+const inp = (err: boolean): React.CSSProperties => ({ width: "100%", height: 52, fontSize: 16, color: t.text, background: t.surface, border: `1.5px solid ${err ? t.error : "transparent"}`, borderRadius: 14, padding: "0 14px", outline: "none", fontFamily: "inherit" });
 function Field({ label, children, req, err }: { label: string; children: React.ReactNode; req?: boolean; err?: boolean }) {
   return (
     <div style={{ marginBottom: 16 }}>

@@ -10,6 +10,7 @@ export const PEMBARUAN: Pembaruan[] = [
     "Semua layar: panduan tombol mulai dari awal lagi di semua HP.",
     "Kantin: ketuk Panduan, langsung ditunjukkan di layar. Bacaannya terbuka setelah selesai.",
     "Panduan: Lewati hanya melewati halaman itu, lalu lanjut ke halaman berikutnya. Di akhir, ditunjukkan di mana mencari Panduan lagi.",
+    "Halaman orang tua: tampilan baru. Tanggal besar di atas, ada hitung mundur sampai tutup, catatan di bawah tiap makanan, dan nama yang pernah dipakai tinggal diketuk.",
     "Kantin: Rincian menulis berapa orang yang sudah dan belum dibayar, dan berapa orang Pre-order dan Penjualan.",
     "Kantin: judul halaman Draf WA sekarang sama dengan nama tombolnya.",
   ] },
