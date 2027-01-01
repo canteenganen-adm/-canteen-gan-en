@@ -115,7 +115,7 @@ export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id:
         {p && <div style={{ position: "absolute", left: p.x - 4, top: p.y - 4, width: p.w + 8, height: p.h + 8, borderRadius: 14, boxShadow: "0 0 0 2000px rgba(42,40,32,.45)" }} />}
         {p && <span aria-hidden style={{ position: "absolute", left: p.x + p.w / 2 - 7, top: p.y + p.h + 11, width: 14, height: 14, borderRadius: 3, background: t.surface, transform: "rotate(45deg)" }} />}
         <div style={{ position: "absolute", right: 14, top: p ? p.y + p.h + 17 : "40%", width: Math.min(300, window.innerWidth - 28), boxSizing: "border-box", background: t.surface, borderRadius: 14, padding: "14px 16px" }}>
-          <div style={{ fontSize: 15.5, fontWeight: 500, lineHeight: 1.42, color: t.text }}><b style={{ fontWeight: 700 }}>Panduan selesai.</b> Mau lihat lagi? Di Kantin, ketuk ikon orang ini, lalu <b style={{ fontWeight: 700 }}>Panduan</b>.</div>
+          <div style={{ fontSize: 15.5, fontWeight: 500, lineHeight: 1.42, color: t.text }}><b style={{ fontWeight: 700 }}>Panduan selesai.</b> Jika lupa, bisa cek lagi di ikon ini, bagian <b style={{ fontWeight: 700 }}>Panduan</b>.</div>
           <button onClick={() => setPenutup(null)} style={{ width: "100%", height: 46, marginTop: 12, borderRadius: 12, border: "none", background: t.primary, color: t.onPrimary, fontSize: 15.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>OK</button>
         </div>
       </div>

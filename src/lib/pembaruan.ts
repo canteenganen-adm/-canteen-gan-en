@@ -45,7 +45,7 @@ export const PEMBARUAN: Pembaruan[] = [
     "Pre-order: di Rekap Masak, ketuk nama menu untuk lihat siapa yang pesan.",
     "Penjualan: uang yang masuk hari ini terlihat di bawah judul.",
     "Penjualan: lembar Pesanan menulis tanggal dan jam. Total dan Tunai selalu terlihat.",
-    "Transaksi: bayar sebagian? Geser anak ke kiri, tekan Lunas, lepas centang tanggal yang belum dibayar.",
+    "Transaksi: jika bayar sebagian, geser anak ke kiri, tekan Lunas, lalu lepas centang tanggal yang belum dibayar.",
     "Transaksi: ketuk satu tanggal untuk lihat struknya, dengan cap LUNAS atau BATAL.",
     "Transaksi: uang masuk di Lunas sekarang sama dengan angka di Kantin.",
     "Transaksi: kalau teks tagihan terlalu panjang, tertulis caranya: salin dulu, lalu tempel di WA.",
