@@ -15,6 +15,7 @@ export const PEMBARUAN: Pembaruan[] = [
     "Kantin: Sampah pindah ke ikon orang di kanan atas. Printer dihapus dari sana karena sudah ada Cetak di Pre-order.",
     "Kantin: Edit sekarang bisa menemukan pesanan lama, termasuk yang sudah lunas.",
     "Kantin: Rincian, PDF, dan Excel menghitung pre-order menurut hari makannya, jadi jumlahnya sama dengan layar Pre-order.",
+    "Kantin: pilih bulan dengan mengetuk nama bulannya di kartu uang.",
     "Halaman orang tua: gambar baru Mama dan Papa panda, ikon makanan cat air, dan warna yang lebih lembut.",
     "Halaman orang tua: bukti pesanan muat dalam satu tangkapan layar, dan info kotak bekal dibaca sebelum pesanan dikirim.",
   ] },

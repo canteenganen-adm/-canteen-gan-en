@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { rupiah } from "../../lib/format";
 import { t } from "../../lib/theme";
 import "./kantin.css";
@@ -74,7 +74,7 @@ export default function KantinAtas({ koin, ym, kini, awal, angkaDari, onYm, onPi
     const d = angkaDari(a);
     /* Urutan baca (pemilik 29 Des): bulan, angka besar, naik/turun, lalu Pre-order, Penjualan, Belum: SEMUA rata kiri, satu di bawah yang lain; empat tombol di bawah tetap terlihat tanpa digulir. Polos, TANPA gambar. */
     const bulan = <button onClick={onPilihBulan} aria-label={`Pilih bulan, sekarang ${BULAN[a.m]} ${a.y}`} className="flex items-center"
-      style={{ ...tekan, gap: 4, height: 44, margin: "-12px 0", fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>{BULAN[a.m]} {a.y}<ChevronDown size={16} strokeWidth={2.2} color={t.text2} /></button>;
+      style={{ ...tekan, gap: 4, height: 44, margin: "-12px 0", fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>{BULAN[a.m]} {a.y}</button>;
     const angka = (n: number) => rupiah(n).replace(/^Rp\s?/, "");
     const baris = ([["Pre-order", d?.po], ["Penjualan", d && d.sudah - d.po], ["Belum", d?.belum]] as const).map(([nama, n]) => (
       <div key={nama} aria-label={nama === "Belum" ? "Belum dibayar" : nama} style={{ whiteSpace: "nowrap" }}>

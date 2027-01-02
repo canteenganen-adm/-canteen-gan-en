@@ -1,3 +1,4 @@
+import Senyum from "../components/Senyum";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Store, MessageCircle, Send, Info, X, Check, Plus, Trash2, Pencil,
@@ -36,10 +37,6 @@ const KELAS_TINGKAT = TINGKAT_LIST.filter((tg) => tg !== NO_KELAS_TINGKAT);
 const MIN_WA = 10;
 /** Bulan pertama yang bisa dibuka (data aplikasi mulai 2026). */
 const AWAL_DATA: Ym = { y: 2026, m: 0 };
-/** Senyum sapaan: dua titik dan garis lengkung, seperti tanda di akhir tagihan WA pemilik (bukan emoji HP). */
-const Senyum = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden style={{ flex: "none" }}><circle cx="9" cy="6.6" r="1.15" fill="currentColor" /><circle cx="15" cy="6.6" r="1.15" fill="currentColor" /><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-);
 const BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 const BLN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
