@@ -269,8 +269,8 @@ export default function PreOrderAdmin({
   const lihatSesi = viewDate === serviceDate;
   const tanggalLewat = viewDate < wibTodayISO();
   /* Pemuatan harian hanya 30 hari + yang belum dibayar; pesanan lama yang LUNAS ditarik saat tanggal atau bulan kalendernya dilihat (1 Jan: 2 Nov tampil 1 pesanan, aslinya ±54).
-     Ditambah 3 hari: pesanan masuk beberapa hari sebelum hari layanannya. */
-  const batasLama = new Date(Date.parse(liveCutoffISO()) + 7 * 3_600_000 + 3 * 86_400_000).toISOString().slice(0, 10);
+     Ditambah 10 hari: pesanan bisa masuk jauh sebelum hari layanannya (libur). */
+  const batasLama = new Date(Date.parse(liveCutoffISO()) + 7 * 3_600_000 + 10 * 86_400_000).toISOString().slice(0, 10);
   const [bulanKal, setBulanKal] = useState("");
   const tglLama = viewDate <= batasLama;
   const perluLama = tglLama || (sheet === "gantiTanggal" && !!bulanKal && bulanKal <= batasLama);

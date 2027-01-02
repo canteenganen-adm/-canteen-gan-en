@@ -31,7 +31,8 @@ import PreOrderParentBaru from "./screens/PreOrderParentBaru";
 const PreOrderParent = import.meta.env.VITE_PO_BARU === "1" ? PreOrderParentBaru : PreOrderParentLama;
 import Pengaturan from "./screens/Pengaturan";
 import BackToTop from "./components/BackToTop";
-import PetunjukSorot from "./components/PetunjukSorot";
+import PetunjukSorot, { keranjangAsli } from "./components/PetunjukSorot";
+import { pantauVersi } from "../lib/versi";
 import PilihNama from "./components/PilihNama";
 import { useAktif } from "../lib/aktif";
 import { bacaSiapa } from "../lib/siapa";
@@ -893,6 +894,9 @@ function MainShell({ store }: { store: CanteenStore }) {
   const [menuView, setMenuView] = useState<MenuView>("menu");
   const contentRef = useRef<HTMLDivElement>(null);
 
+  /* Versi baru dipakai sendiri saat aplikasi dibuka lagi (lib/versi.ts) */
+  useEffect(() => pantauVersi(() => keranjangAsli.isi > 0), []);
+
   /* Double-tap ikon tab yang sedang aktif = scroll ke atas + refresh data
      (ambil ulang semua dari server) + kapsul kecil di atas (berputar, lalu "Sudah terbaru"). */
   const lastNavTap = useRef<{ id: Tab; at: number }>({ id: "preorder", at: 0 });
@@ -1023,6 +1027,8 @@ function MainShell({ store }: { store: CanteenStore }) {
         {tab === "kantin" && (
           <Pengaturan
             offlineSejak={store.offlineSejak}
+            riwayatLamaStatus={store.riwayatLamaStatus}
+            onMuatRiwayatLama={store.muatRiwayatLama}
             aktif={aktif}
             settings={store.settings}
             onChange={store.patchSettings}

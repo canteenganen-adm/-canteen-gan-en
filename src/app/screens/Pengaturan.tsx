@@ -48,6 +48,8 @@ const sisaHari = (deletedAt: string) => Math.max(0, Math.ceil(30 - (Date.now() -
 
 export default function Pengaturan({
   offlineSejak,
+  riwayatLamaStatus,
+  onMuatRiwayatLama,
   settings,
   onChange,
   kelasList,
@@ -72,6 +74,8 @@ export default function Pengaturan({
   aktif,
 }: {
   offlineSejak?: string | null;
+  riwayatLamaStatus: "idle" | "memuat" | "gagal" | "selesai";
+  onMuatRiwayatLama: () => void;
   aktif: Aktif[];
   settings: CanteenSettings;
   onChange: (patch: Partial<CanteenSettings>) => void;
@@ -254,6 +258,9 @@ export default function Pengaturan({
     setEditingKelasId(null);
   };
 
+  /* Edit Pesanan mencari di SEMUA pesanan: pemuatan harian hanya 30 hari + yang belum dibayar (2 Jan: pesanan November yang lunas tidak ketemu) */
+  const mencariPesanan = editPesananOpen && !!searchQ.trim();
+  useEffect(() => { if (mencariPesanan && riwayatLamaStatus === "idle") onMuatRiwayatLama(); }, [mencariPesanan, riwayatLamaStatus]); // eslint-disable-line react-hooks/exhaustive-deps
   // Edit Pesanan search
   const searchResults = useMemo(() => {
     const q = searchQ.trim().toLowerCase();
@@ -533,7 +540,13 @@ export default function Pengaturan({
                 Masukkan nama atau nomor WhatsApp untuk mencari pesanan.
               </div>
             )}
-            {searchQ.trim() && searchResults.length === 0 && (
+            {searchQ.trim() && (riwayatLamaStatus === "memuat" || riwayatLamaStatus === "gagal") && (
+              <button onClick={onMuatRiwayatLama} disabled={riwayatLamaStatus === "memuat"}
+                style={{ width: "100%", minHeight: 48, border: "none", background: "transparent", color: riwayatLamaStatus === "gagal" ? t.error : t.text2, fontSize: 14.5, fontFamily: "inherit", cursor: riwayatLamaStatus === "gagal" ? "pointer" : "default" }}>
+                {riwayatLamaStatus === "gagal" ? "Pesanan lama gagal dimuat. Ketuk untuk coba lagi." : "Memuat pesanan lama…"}
+              </button>
+            )}
+            {searchQ.trim() && searchResults.length === 0 && riwayatLamaStatus === "selesai" && (
               <div style={{ textAlign: "center", color: t.text2, fontSize: 14.5, padding: "48px 10px" }}>
                 Tidak ada pesanan yang cocok.
               </div>

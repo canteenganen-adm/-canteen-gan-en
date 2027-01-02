@@ -1,3 +1,4 @@
+import { hariTransaksi } from "./format";
 import { supabase } from "./supabase";
 import { WA_TRANSFER_STANDAR, WA_AKHIR_STANDAR } from "./waTemplate";
 import type {
@@ -350,6 +351,7 @@ export async function fetchTransactions(): Promise<Transaction[]> {
       .select("*")
       .or(`created_at.gte.${cutoff},and(paid.eq.false,cancelled_at.is.null)`)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     rows.push(...(data as TransaksiRow[]));
@@ -377,6 +379,7 @@ export async function fetchRiwayatLama(): Promise<Transaction[]> {
       .is("deleted_at", null)
       .or("paid.eq.true,cancelled_at.not.is.null")
       .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     rows.push(...(data as TransaksiRow[]));
@@ -385,23 +388,31 @@ export async function fetchRiwayatLama(): Promise<Transaction[]> {
   return rows.map(txRowToTransaction);
 }
 
+/** Saringan "hari transaksi" dari dari..sampai (YYYY-MM-DD, inklusif): menurut service_date; baris tanpa service_date memakai created_at (WIB). Sama dengan `hariTransaksi` (format.ts).
+ * Dulu menurut created_at: pesanan Senin yang masuk Minggu malam terhitung Minggu, jadi jumlah per hari tidak sama dengan layar Pre-order. */
+const masaHari = (dari: string, sampai: string) => {
+  const iso = (x: number) => new Date(x).toISOString();
+  return `and(service_date.gte.${dari},service_date.lte.${sampai}),and(service_date.is.null,created_at.gte.${iso(Date.parse(`${dari}T00:00:00+07:00`))},created_at.lt.${iso(Date.parse(`${sampai}T00:00:00+07:00`) + 86_400_000)})`;
+};
+const masaBulan = (y: number, m: number, sampaiHari?: number) => {
+  const tgl = (d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`, akhir = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return masaHari(tgl(1), tgl(Math.min(sampaiHari ?? akhir, akhir)));
+};
+
 /** Semua transaksi satu BULAN (batas bulan menurut WIB, UTC+7) — dipakai Laporan.
  * Hanya dibaca saat Laporan dibuka; tidak ikut pemuatan harian. Yang ada di
  * Tong Sampah tidak dihitung. month: 0–11. */
 export async function fetchTransactionsMonth(year: number, month: number): Promise<Transaction[]> {
-  const WIB = 7 * 3_600_000;
-  const start = new Date(Date.UTC(year, month, 1) - WIB).toISOString();
-  const end = new Date(Date.UTC(year, month + 1, 1) - WIB).toISOString();
   const PAGE_SIZE = 1000;
   const rows: TransaksiRow[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from("transaksi")
       .select("*")
-      .gte("created_at", start)
-      .lt("created_at", end)
+      .or(masaBulan(year, month))
       .is("deleted_at", null)
       .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     rows.push(...(data as TransaksiRow[]));
@@ -414,12 +425,12 @@ export async function fetchTransactionsMonth(year: number, month: number): Promi
 export interface Kemas { packedAt: string; tanggal: string; ambil: string | null; tingkat: string }
 export interface IsiMasa { po: number; pj: number; /** semua pesanan, lunas maupun belum */ semuaPo: number; semuaPj: number; orangPo: number; orangPj: number; /** orang yang semua pesanannya di masa ini sudah lunas / masih ada yang belum */ orangLunas: number; orangUtang: number; belumDitagih: number; orangBelum: number; ditagih: number; orangDitagih: number; kemas: Kemas[]; /** orang bernama yang pesan, dan berapa di antaranya sudah pernah pesan dalam 30 hari sebelumnya; null = belum ada data sebelum masa ini */ orang: number; pernah: number | null }
 export async function fetchIsiMasa(dari: string, sampai: string): Promise<IsiMasa> {
-  const HARIAN = 86_400_000, mulai = Date.parse(`${dari}T00:00:00+07:00`), iso = (x: number) => new Date(x).toISOString();
+  const geser = (n: number) => new Date(Date.parse(`${dari}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
   const bersih = (nama: string | null) => (nama ?? "").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
   const ambilSemua = async <T,>(kolom: string, a: string, b: string): Promise<T[]> => {
     const hasil: T[] = [];
     for (let n = 0; ; n += 1000) {
-      const { data, error } = await supabase.from("transaksi").select(kolom).gte("created_at", a).lt("created_at", b)
+      const { data, error } = await supabase.from("transaksi").select(kolom).or(masaHari(a, b))
         .is("cancelled_at", null).is("deleted_at", null).order("created_at", { ascending: true }).order("id", { ascending: true }).range(n, n + 999);
       if (error) throw error;
       hasil.push(...(data as unknown as T[]));
@@ -428,8 +439,8 @@ export async function fetchIsiMasa(dari: string, sampai: string): Promise<IsiMas
   };
   type Baris = { id: string; total: number; source: string; paid: boolean; billed_at: string | null; packed_at: string | null; service_date: string | null; waktu_ambil: string | null; nama: string | null; tingkat: string | null };
   const [ini, dulu] = await Promise.all([
-    ambilSemua<Baris>("id, total, source, paid, billed_at, packed_at, service_date, waktu_ambil, nama:customer->>nama, tingkat:customer->>tingkat", iso(mulai), iso(Date.parse(`${sampai}T00:00:00+07:00`) + HARIAN)),
-    ambilSemua<{ nama: string | null }>("nama:customer->>nama", iso(mulai - 30 * HARIAN), iso(mulai)),
+    ambilSemua<Baris>("id, total, source, paid, billed_at, packed_at, service_date, waktu_ambil, nama:customer->>nama, tingkat:customer->>tingkat", dari, sampai),
+    ambilSemua<{ nama: string | null }>("nama:customer->>nama", geser(-30), geser(-1)),
   ]);
   const u = { po: 0, pj: 0, semuaPo: 0, semuaPj: 0, belumDitagih: 0, ditagih: 0 }, orangPo = new Set<string>(), orangPj = new Set<string>(), belum = new Set<string>(), sudah = new Set<string>(), semua = new Set<string>(), kemas: Kemas[] = [];
   for (const r of ini) {
@@ -449,21 +460,18 @@ export async function fetchIsiMasa(dari: string, sampai: string): Promise<IsiMas
  * Hanya mengambil 3 kolom kecil, bukan seluruh baris transaksi. month: 0–11. */
 /** sampaiHari (opsional): hanya sampai tanggal itu (inklusif) — untuk membandingkan periode yang sama dengan bulan berjalan. */
 export async function fetchMasukBulan(year: number, month: number, sampaiHari?: number): Promise<{ masuk: number; n: number; po: number; pj: number }> {
-  const WIB = 7 * 3_600_000;
-  const start = new Date(Date.UTC(year, month, 1) - WIB).toISOString();
-  const end = new Date(Math.min(Date.UTC(year, month + 1, 1), sampaiHari ? Date.UTC(year, month, sampaiHari + 1) : Infinity) - WIB).toISOString();
   const PAGE_SIZE = 1000;
   let masuk = 0, n = 0, po = 0, pj = 0;
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from("transaksi")
       .select("total, source")
-      .gte("created_at", start)
-      .lt("created_at", end)
+      .or(masaBulan(year, month, sampaiHari))
       .eq("paid", true)
       .is("cancelled_at", null)
       .is("deleted_at", null)
       .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     for (const r of data as { total: number; source: string }[]) { masuk += r.total; n++; if (r.source === "preorder") po += r.total; else pj += r.total; }
@@ -475,26 +483,23 @@ export async function fetchMasukBulan(year: number, month: number, sampaiHari?: 
 /** Angka satu bulan (WIB) untuk tab Kantin: uang masuk (Lunas) per hari dan per sumber + yang belum dibayar. Hanya kolom yang perlu; Dibatalkan tidak dihitung. */
 export interface RingkasBulan { po: number; pj: number; belum: number; hari: { tgl: string; po: number; pj: number }[] }
 export async function fetchRingkasBulan(year: number, month: number): Promise<RingkasBulan> {
-  const WIB = 7 * 3_600_000;
-  const start = new Date(Date.UTC(year, month, 1) - WIB).toISOString();
-  const end = new Date(Date.UTC(year, month + 1, 1) - WIB).toISOString();
   const PAGE_SIZE = 1000;
   let po = 0, pj = 0, belum = 0;
   const hari = new Map<string, { po: number; pj: number }>();
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from("transaksi")
-      .select("total, source, paid, created_at")
-      .gte("created_at", start)
-      .lt("created_at", end)
+      .select("total, source, paid, created_at, service_date")
+      .or(masaBulan(year, month))
       .is("cancelled_at", null)
       .is("deleted_at", null)
       .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
-    for (const r of (data ?? []) as { total: number; source: string; paid: boolean; created_at: string }[]) {
+    for (const r of (data ?? []) as { total: number; source: string; paid: boolean; created_at: string; service_date: string | null }[]) {
       if (!r.paid) { belum += r.total; continue; }
-      const tgl = new Date(new Date(r.created_at).getTime() + WIB).toISOString().slice(0, 10);
+      const tgl = hariTransaksi({ serviceDate: r.service_date, createdAt: r.created_at });
       const h = hari.get(tgl) ?? { po: 0, pj: 0 };
       if (r.source === "preorder") { po += r.total; h.po += r.total; } else { pj += r.total; h.pj += r.total; }
       hari.set(tgl, h);

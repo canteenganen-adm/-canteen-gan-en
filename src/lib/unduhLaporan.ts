@@ -1,4 +1,4 @@
-import { rupiah, toTitleCase } from "./format";
+import { hariTransaksi, rupiah, toTitleCase } from "./format";
 import { fetchIsiMasa, fetchTransactionsMonth, fetchMasukBulan } from "./canteenApi";
 import { fetchCatatanBulan, type Catatan } from "./catatan";
 import { JENIS_PANJANG, isiCatatan, ringkas } from "./bacaCatatan";
@@ -14,8 +14,6 @@ const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus
 const HARI = ["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
 const BLN_PENDEK = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 
-/* Tanggal kejadian selalu dalam waktu kantin (WIB), bukan zona HP/laptop pengunduh. */
-const wibTanggal = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
 const tglPendek = (ymd: string) => { const [, m, d] = ymd.split("-").map(Number); return `${d} ${BLN_PENDEK[m - 1]}`; };
 const hariApa = (ymd: string) => HARI[new Date(`${ymd}T00:00:00Z`).getUTCDay()];
 
@@ -34,7 +32,7 @@ function hitung(txs: Transaction[]) {
   for (const tx of txs) {
     const st = statusOf(tx);
     if (st === "Dibatalkan") { batal++; continue; }
-    const d = wibTanggal(tx.createdAt), h = hari.get(d) ?? { n: 0, po: 0, pj: 0, belum: 0 };
+    const d = hariTransaksi(tx), h = hari.get(d) ?? { n: 0, po: 0, pj: 0, belum: 0 };
     h.n++;
     if (st !== "Lunas") h.belum += tx.total;
     else if (tx.source === "preorder") { h.po += tx.total; po += tx.total; } else { h.pj += tx.total; pj += tx.total; }
@@ -54,7 +52,7 @@ function hitung(txs: Transaction[]) {
 function orangBelum(txs: Transaction[]): Orang[] {
   const m = new Map<string, Orang>();
   for (const tx of txs) {
-    const nama = toTitleCase((tx.customer.nama ?? "").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim()) || "Tanpa nama", kelas = kelasPendek(tx.customer.kelas), d = wibTanggal(tx.createdAt);
+    const nama = toTitleCase((tx.customer.nama ?? "").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim()) || "Tanpa nama", kelas = kelasPendek(tx.customer.kelas), d = hariTransaksi(tx);
     const k = `${nama.toLowerCase()}|${kelas.toLowerCase()}`, o = m.get(k) ?? { nama, kelas, jumlah: 0, n: 0, wa: "", tgl: [], ditagih: 0 };
     o.jumlah += tx.total; o.n++; if (tx.billedAt) o.ditagih += tx.total;
     if (!o.tgl.includes(d)) o.tgl.push(d);
@@ -203,7 +201,7 @@ export async function unduhExcelBulan(year: number, month: number, jadwal: Picku
   ], txs.map((tx) => {
     const st = statusOf(tx), coret = st === "Dibatalkan" ? { textColor: REDUP, textDecoration: { strikethrough: true } } : {};
     return [
-      teks(tx.customer.nama || "Tanpa nama", TEBAL), teks(kelasPendek(tx.customer.kelas)), tanggal(serialTgl(wibTanggal(tx.createdAt))), teks(tx.items.map((it) => `${it.qty}x ${itemLabel(it)}`).join("\n"), { wrap: true, ...coret }), nilai(tx.total, "#,##0", { ...TEBAL, ...coret }),
+      teks(tx.customer.nama || "Tanpa nama", TEBAL), teks(kelasPendek(tx.customer.kelas)), tanggal(serialTgl(hariTransaksi(tx))), teks(tx.items.map((it) => `${it.qty}x ${itemLabel(it)}`).join("\n"), { wrap: true, ...coret }), nilai(tx.total, "#,##0", { ...TEBAL, ...coret }),
       teks(st, warna[st]), teks(tx.source === "preorder" ? "Pre-order" : "Penjualan"), teks(tx.waktuAmbil), tanggal(tx.serviceDate ? serialTgl(tx.serviceDate) : null),
       waktu(tx.createdAt), waktu(tx.packed ? tx.packedAt : null), waktu(tx.billedAt), waktu(tx.paid ? tx.paidAt : null), waktu(tx.cancelledAt), teks(tx.customer.wa), teks(tx.customer.tingkat), teks(tx.orderNo),
     ];
@@ -214,7 +212,7 @@ export async function unduhExcelBulan(year: number, month: number, jadwal: Picku
   const barang = lembar("Barang", [
     { nama: "Makanan", lebar: 40 }, { nama: "Ukuran", lebar: 13 }, { nama: "Porsi", lebar: 13, kanan: true, jumlah: jumlah(sah.map((x) => x.it.qty)) }, { nama: "Harga", lebar: 15, kanan: true }, { nama: "Jumlah", lebar: 18, kanan: true, jumlah: jumlah(sah.map((x) => x.it.qty * x.it.price)) },
     { nama: "Tanggal", lebar: 15 }, { nama: "Nama", lebar: 42 }, { nama: "Kelas", lebar: 11 }, { nama: "Tingkat", lebar: 17 }, { nama: "Status", lebar: 18 }, { nama: "Dari", lebar: 14 }, { nama: "No. pesanan", lebar: 18 },
-  ], mentah.map(({ tx, it, st }) => [teks(toTitleCase(it.name.trim().replace(/ +/g, " ")), TEBAL), teks(it.variant), nilai(it.qty), nilai(it.price), nilai(it.qty * it.price, "#,##0", TEBAL), tanggal(serialTgl(wibTanggal(tx.createdAt))), teks(tx.customer.nama || "Tanpa nama"), teks(kelasPendek(tx.customer.kelas)), teks(tx.customer.tingkat), teks(st, warna[st]), teks(tx.source === "preorder" ? "Pre-order" : "Penjualan"), teks(tx.orderNo)]), "Belum ada pesanan.");
+  ], mentah.map(({ tx, it, st }) => [teks(toTitleCase(it.name.trim().replace(/ +/g, " ")), TEBAL), teks(it.variant), nilai(it.qty), nilai(it.price), nilai(it.qty * it.price, "#,##0", TEBAL), tanggal(serialTgl(hariTransaksi(tx))), teks(tx.customer.nama || "Tanpa nama"), teks(kelasPendek(tx.customer.kelas)), teks(tx.customer.tingkat), teks(st, warna[st]), teks(tx.source === "preorder" ? "Pre-order" : "Penjualan"), teks(tx.orderNo)]), "Belum ada pesanan.");
 
   /* Pelanggan: satu baris per orang bernama, yang paling banyak belanja dulu */
   const langganan = new Map<string, Transaction[]>();

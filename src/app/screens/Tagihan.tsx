@@ -7,7 +7,7 @@ import KotakPesan from "../components/KotakPesan";
 import { KapsulAnak, KartuTagihan } from "../components/KartuTagihan";
 import { IkonKeranjang } from "../components/IkonKeranjang";
 import { TINGGI_CARI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
-import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel } from "../../lib/format";
+import { tglBulan, hariWIB, rupiah, fmtWaDate, todayISO, serviceDateLabel, hariTransaksi } from "../../lib/format";
 import { mondayOf, sudahDitagih, labelPekan, bulanPekan, labelBulan, pekanBerjalan, isAkhirPekan, namaHari, rentangPendek } from "../../lib/pekan";
 import RailGeser from "../components/RailGeser";
 import PaperTabs from "../components/PaperTabs";
@@ -40,7 +40,7 @@ const ZIGZAG = "polygon(0 4px, 4% 0, 8% 4px, 12% 0, 16% 4px, 20% 0, 24% 4px, 28%
  * tanggal input — transaksi susulan tgl 14 yang diketik tgl 16 tampil
  * "14 Jul · dicatat 16 Jul", bukan "16 Jul". */
 const fmtTxOp = (tx: Transaction) => {
-  const op = tx.serviceDate || tx.createdAt.slice(0, 10);
+  const op = hariTransaksi(tx);
   const od = new Date(op + "T00:00:00");
   const base = `${od.getDate()} ${BLN[od.getMonth()]}`;
   const created = hariWIB(tx.createdAt);
@@ -120,7 +120,7 @@ function sortGroups<G extends { customer: Transaction["customer"]; newestAt: str
 
 /** Tanggal operasional transaksi: Tanggal Layanan bila ada (pre-order &
  * penjualan susulan), jatuh ke tanggal input untuk transaksi lama. */
-const opDate = (tx: Transaction) => tx.serviceDate || tx.createdAt.slice(0, 10);
+const opDate = (tx: Transaction) => hariTransaksi(tx);
 /** Kartu Belum Dibayar satu anak. */
 type Grup = { customer: Transaction["customer"]; txs: Transaction[]; newestAt: string; total: number };
 const buatGrup = (txs: Transaction[]): Grup[] =>
@@ -449,13 +449,13 @@ export default function Tagihan({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, transactions, sourceFilter, q, dateFilter, pickDate, pickDateEnd, riwayatFilter, sortMode]);
 
-  // Total header tab Lunas: tanpa cari/filter = "Des · Masuk" bulan ini, menurut tanggal PESAN (WIB) seperti kartu Kantin supaya angkanya sama (seluruh riwayat bisa ratusan juta dan membingungkan);
+  // Total header tab Lunas: tanpa cari/filter = "Des · Masuk" bulan ini, menurut hari makan (`hariTransaksi`) seperti kartu Kantin supaya angkanya sama (seluruh riwayat bisa ratusan juta dan membingungkan);
   // dengan cari/filter = jumlah Lunas dari hasil yang tampil.
   const lunasTanpaFilter = !q.trim() && dateFilter === "semua" && sourceFilter === "semua";
   const historyMasuk = useMemo(
     () => tab !== "riwayat" ? 0 : transactions
       .filter((x) => x.paid && !x.cancelledAt && bySource(x) && byDate(x) && matchQuery(x.customer.nama, x.customer.kelas, x.customer.wa)
-        && (!lunasTanpaFilter || new Date(new Date(x.createdAt).getTime() + 7 * 3_600_000).toISOString().startsWith(todayISO().slice(0, 7))))
+        && (!lunasTanpaFilter || hariTransaksi(x).startsWith(todayISO().slice(0, 7))))
       .reduce((s, x) => s + x.total, 0),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tab, transactions, sourceFilter, q, dateFilter, pickDate, pickDateEnd]
