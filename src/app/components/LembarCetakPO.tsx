@@ -178,9 +178,10 @@ export default function LembarCetakPO({ kirim, dataSejak, tanggal, kunci, grup: 
           </div>
         </div>
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-          <div style={{ maxWidth: 560, margin: "0 auto", padding: "14px 14px 10px", display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ maxWidth: 560, margin: "0 auto", padding: "14px 18px 10px", display: "flex", flexDirection: "column", gap: 10 }}>
             {baru > 0 && (
-              <div data-sorot="tanya-baru" style={{ alignSelf: "flex-start", width: "82%", borderRadius: "3px 14px 14px 14px", background: t.surface, boxShadow: "0 1px 1px rgba(60,48,20,.12)", overflow: "hidden" }}>
+              <div data-sorot="tanya-baru" style={{ alignSelf: "flex-start", position: "relative", width: "82%", borderRadius: "0 14px 14px 14px", background: t.surface, boxShadow: "0 1px 1px rgba(60,48,20,.12)" }}>
+                <Ekor kiri warna={t.surface} />
                 <div style={{ padding: "11px 14px 12px", fontSize: 15.5, lineHeight: 1.45 }}>Ada <b style={{ fontWeight: 700 }}>{baru} pesanan baru</b> sejak {jamWA}. Mau kirim yang mana?</div>
                 {([[true, "Yang baru saja"], [false, "Semua pesanan"]] as const).map(([v, teks]) => (
                   <button key={teks} onClick={() => setHanyaYangBaru(v)} aria-pressed={baruSaja === v} className="flex items-center justify-center"
@@ -313,9 +314,15 @@ function Label({ f, children }: { f: number; children: React.ReactNode }) {
 }
 
 /** Balon pesan WhatsApp: *tebal* dan _miring_ dibaca seperti di WhatsApp. */
+/** Ekor balon seperti WhatsApp (pemilik 2 Jan): pesan keluar di kanan atas, pesan masuk di kiri atas. */
+const Ekor = ({ kiri, warna }: { kiri?: boolean; warna: string }) => (
+  <svg data-ekor aria-hidden width="10" height="14" viewBox="0 0 10 14" style={{ position: "absolute", top: 0, [kiri ? "left" : "right"]: -9, transform: kiri ? "scaleX(-1)" : undefined }}><path d="M0 0H8C9.6 0 10.2 1.5 9.2 2.7L1 12.6V14H0Z" fill={warna} /></svg>
+);
+
 function Balon({ teks, jam, terkirim }: { teks: string; jam: string; terkirim?: boolean }) {
   return (
-    <div style={{ alignSelf: "flex-end", position: "relative", width: "88%", boxSizing: "border-box", padding: "11px 14px 8px", borderRadius: "14px 3px 14px 14px", background: WA.balon, boxShadow: "0 1px 1px rgba(60,48,20,.12)", fontSize: 15.5, lineHeight: 1.45, overflowWrap: "anywhere" }}>
+    <div style={{ alignSelf: "flex-end", position: "relative", width: "88%", boxSizing: "border-box", padding: "11px 14px 8px", borderRadius: "14px 0 14px 14px", background: WA.balon, boxShadow: "0 1px 1px rgba(60,48,20,.12)", fontSize: 15.5, lineHeight: 1.45, overflowWrap: "anywhere" }}>
+      <Ekor warna={WA.balon} />
       {teks.split("\n").map((b, n) => b ? <div key={n} style={b.startsWith("_") ? { fontStyle: "italic", fontSize: 14 } : undefined}>{b.replace(/^_|_$/g, "").split("*").map((x, k) => (k % 2 ? <b key={k} style={{ fontWeight: 700 }}>{x}</b> : x))}</div> : <div key={n} style={{ height: 11 }} />)}
       <div className="flex items-center justify-end" style={{ gap: 4, marginTop: 3, fontSize: 12, color: t.text2 }}>{jam}{terkirim && <CheckCheck size={16} color={WA.centang} aria-label="Sudah dikirim" />}</div>
     </div>
