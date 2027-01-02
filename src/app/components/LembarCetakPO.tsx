@@ -1,3 +1,5 @@
+import FotoProfil from "./FotoProfil";
+import { namaUntukHeader } from "../../lib/siapa";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Check, CheckCheck, ChevronDown, Send } from "lucide-react";
@@ -167,7 +169,7 @@ export default function LembarCetakPO({ kirim, dataSejak, tanggal, kunci, grup: 
         <div style={{ flex: "none", background: t.surface }}>
           <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 16px 8px 8px", display: "flex", alignItems: "center" }}>
             <button onClick={onClose} aria-label="Tutup" style={{ width: 44, height: 48, border: "none", background: "transparent", color: t.text, cursor: "pointer", display: "grid", placeItems: "center", flex: "none" }}><ArrowLeft size={22} /></button>
-            <img src="/brand/mama.webp" alt="" style={{ width: 42, height: 42, borderRadius: 21, background: t.primaryLight, objectFit: "contain", padding: 3, boxSizing: "border-box", flex: "none" }} />
+            <FotoProfil nama={namaUntukHeader()} ukuran={42} />
             <div style={{ marginLeft: 12, minWidth: 0, lineHeight: 1.3 }}>
               <div style={{ fontSize: 17, fontWeight: 700 }}>Daftar Pesanan</div>
               <div data-sorot="terakhir-kirim" style={{ fontSize: 13.5, color: t.text2 }}>{waTerakhir ? `terakhir dikirim ${jamWA}` : "belum dikirim"}</div>

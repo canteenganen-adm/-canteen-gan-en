@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Eye, EyeOff, CircleAlert } from "lucide-react";
 import { t } from "../../lib/theme";
+import FotoProfil from "./FotoProfil";
 import { masuk, baruDikeluarkan } from "../../lib/auth";
 
 /* Laman masuk kasir "Log in ke dapur" (pemilik 5 Nov, perintah-laman-masuk.md bagian 3). Semua akun sama, tanpa daftar nama.
@@ -32,9 +33,7 @@ export default function MasukKasir() {
     <div style={{ minHeight: "100dvh", background: t.bg, color: t.text, display: "flex", justifyContent: "center", padding: "72px 24px 70px", boxSizing: "border-box", position: "relative", WebkitFontSmoothing: "antialiased" }}>
       <form onSubmit={kirim} style={{ width: "100%", maxWidth: 380 }}>
         <style>{`.masuk-isian::placeholder{color:${t.textDis}}.masuk-isian:-webkit-autofill,.masuk-isian:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 60px ${t.surface} inset;-webkit-text-fill-color:${t.text};caret-color:${t.text}}`}</style>
-        <div style={{ width: 76, height: 76, borderRadius: 999, background: t.primaryLight, overflow: "hidden", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-          <img src="/brand/panda.webp" alt="" width={80} height={80} loading="eager" decoding="async" style={{ height: 80, width: "auto" }} />
-        </div>
+        <FotoProfil nama={nama} />
         <div style={{ marginTop: 14, fontSize: 14, color: t.text2 }}>Canteen Gan En</div>
         <div style={{ marginTop: 10, fontSize: 30, fontWeight: 800, letterSpacing: "-.6px", lineHeight: 1.1 }}>Log in ke dapur</div>
         <div style={{ marginTop: 6, fontSize: 14, color: t.text2 }}>{baruDikeluarkan() ? "Tahun baru, masuk lagi. Cukup sekali." : "Masakan sehangat pelukan Ibu"}</div>
