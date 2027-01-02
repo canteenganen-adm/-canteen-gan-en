@@ -33,7 +33,8 @@ const terlihat = (e: Element) => { const r = e.getBoundingClientRect(); return r
 const tempatKini = (tab: string): Tempat | undefined => {
   if (simJalan) return simJalan;
   const popup = TEMPAT.filter((x) => x.ada && [...document.querySelectorAll(x.ada)].some(terlihat));
-  if (popup.length) return popup.find((x) => sorotMenunggu(x.id)) ?? popup[0];
+  const layar = popup.find((x) => sorotMenunggu(x.id)) ?? popup.find((x) => !x.hal);
+  if (layar) return layar;
   return document.querySelector("[role=dialog]:not([data-petunjuk])") ? undefined : TEMPAT.find((x) => x.id === tab);
 };
 /** Kotak barang yang benar-benar terlihat (tidak tertutup popup, tidak terpotong tepi layar). */
@@ -50,6 +51,8 @@ const cariBarang = (l: Langkah): { el: HTMLElement; k: Kotak } | null => {
   return null;
 };
 const ukur = (l: Langkah) => cariBarang(l)?.k ?? null;
+/** Di HALAMAN (bukan popup) barang di bawah layar digulir dulu supaya ikut dijelaskan. */
+const ukurGulir = (l: Langkah, hal?: boolean) => { const k = ukur(l); if (k || !hal || !l.cari) return k; const e = [...document.querySelectorAll(l.cari)].find(terlihat); if (!e) return null; e.scrollIntoView({ block: "center" }); return ukur(l); };
 const sama = (a: Kotak, b: Kotak) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h) < 1;
 type Tampil = { tempat: Tempat; i: number; k: Kotak };
 
@@ -93,8 +96,8 @@ export default function PetunjukSorot({ tab, onTab }: { tab: string; onTab: (id:
       if (!tempat || !sorotMenunggu(tempat.id)) { lalu = null; setV(null); return; }
       if (mulai.current.id !== tempat.id) mulai.current = { id: tempat.id, i: 0 };
       let i = mulai.current.i, k: Kotak | null = null;
-      if (mulai.current.mundur) { while (i > 0 && !(k = ukur(tempat.langkah[i]))) i--; if (k) mulai.current = { id: tempat.id, i }; }
-      for (; i < tempat.langkah.length && !(k = ukur(tempat.langkah[i])); i++);
+      if (mulai.current.mundur) { while (i > 0 && !(k = ukurGulir(tempat.langkah[i], tempat.hal))) i--; if (k) mulai.current = { id: tempat.id, i }; }
+      for (; i < tempat.langkah.length && !(k = ukurGulir(tempat.langkah[i], tempat.hal)); i++);
       if (!k) { lalu = null; if (mulai.current.i > 0) selesai(tempat.id); else setV(null); return; }
       const kini = { tempat, i, k };
       if (langsung || (lalu && lalu.tempat === tempat && lalu.i === i && sama(lalu.k, k))) setV((s) => (s && s.tempat === tempat && s.i === i && sama(s.k, k!) ? s : kini));

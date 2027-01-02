@@ -7,11 +7,12 @@ export type Pembaruan = { tgl: string; butir: string[] };
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2027-01-02", butir: [
     "Semua layar: aplikasi kasir memakai versi terbaru sendiri saat dibuka lagi.",
+    "Semua layar: panduan muncul saat sebuah layar pertama kali dibuka, termasuk Tagih dan Draf WA.",
     "Masuk dan keluar: Mama dan Papa punya foto profil panda masing-masing.",
     "Pre-order: Cetak lebih jelas, tanggal satu baris, catatan ditulis tebal, dan A4 jadi dua kolom.",
     "Penjualan: tombol Tagihan sekarang bernama Utang.",
-    "Transaksi: panduan di layar sekarang ikut menjelaskan isi Tagih.",
     "Kantin: Daftar Pesanan baru, untuk mengirim pesanan hari itu ke WhatsApp. Jika ada pesanan baru, bisa pilih kirim yang baru saja atau semuanya.",
+    "Kantin: Draf WA baru, tampil seperti pesan yang dikirim dan bisa langsung diketik.",
     "Kantin: Sampah pindah ke ikon orang di kanan atas. Printer dihapus dari sana karena sudah ada Cetak di Pre-order.",
     "Kantin: Edit sekarang bisa menemukan pesanan lama, termasuk yang sudah lunas.",
     "Kantin: Rincian, PDF, dan Excel menghitung pre-order menurut hari makannya, jadi jumlahnya sama dengan layar Pre-order.",

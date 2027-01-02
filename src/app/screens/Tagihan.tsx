@@ -736,7 +736,7 @@ export default function Tagihan({
                     ["Urutan", ([["az", "A–Z"], ["newest", "Terbaru"]] as const).map(([v, l]) => ({ key: v, label: l, on: sortMode === v, pilih: () => setSortMode(v) }))],
                     ["Tanggal", ([["semua", "Semua"], ["hari", "Hari ini"], ["tanggal", "Rentang…"]] as const).map(([v, l]) => ({ key: v, label: l, on: dateFilter === v, pilih: () => setDateFilter(v) }))],
                   ] as const).map(([judul, baris], gi) => (
-                    <div key={judul} style={{ padding: "8px 0" }}>
+                    <div key={judul} data-sorot={`filter-${judul}`} style={{ padding: "8px 0" }}>
                       <div style={{ fontSize: 13.5, fontWeight: 600, color: t.text2, marginBottom: 6 }}>{judul}</div>
                       <div className="flex" style={{ gap: 6, flexWrap: "wrap" }}>
                         {baris.map((o) => (

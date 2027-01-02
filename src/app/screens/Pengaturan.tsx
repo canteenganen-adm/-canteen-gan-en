@@ -329,7 +329,7 @@ export default function Pengaturan({
                   return (
                     <button key={tg} onClick={() => { setETingkat(tg); setEKelas(""); }}
                       style={{ height: 44, padding: "0 14px", borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: "pointer",
-                        border: `1.5px solid ${on ? t.primaryLine : t.border}`, background: on ? t.primary : t.surface, color: on ? t.onPrimary : t.text2 }}>
+                        border: "none", fontFamily: "inherit", background: on ? t.primary : t.divider, color: t.text }}>
                       {tg}
                     </button>
                   );
@@ -366,8 +366,8 @@ export default function Pengaturan({
                       <button key={p} onClick={() => setEAmbil(p)}
                         className="flex items-center gap-1"
                         style={{ height: 46, padding: "0 14px", borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: "pointer",
-                          border: `1.5px solid ${on ? t.primaryLine : t.border}`, background: on ? t.primaryLight : t.surface, color: on ? t.amberText : t.text2 }}>
-                        <Clock size={14} /> {p}
+                          border: "none", fontFamily: "inherit", background: on ? t.primary : t.divider, color: t.text }}>
+                        {p}
                       </button>
                     );
                   })}
@@ -377,7 +377,7 @@ export default function Pengaturan({
 
             <button onClick={saveEdit}
               style={{ width: "100%", height: 54, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", marginTop: 8 }}>
-              Simpan Perubahan
+              Simpan
             </button>
           </div>
         </div>
@@ -627,7 +627,7 @@ export default function Pengaturan({
                 onKeyDown={(e) => e.key === "Enter" && addKelas()}
                 placeholder={`Kelas baru untuk ${tingkatFilter}…`}
                 style={{ ...inp, flex: 1, height: 48 }} />
-              <button onClick={addKelas} style={iconBtn(t.primary, t.onPrimary)}><Plus size={17} /></button>
+              <button onClick={addKelas} aria-label="Tambah kelas" style={iconBtn(t.primary, t.onPrimary)}><Plus size={17} /></button>
             </div>
           </div>
         </div>
@@ -728,61 +728,48 @@ export default function Pengaturan({
         <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 0 60px" }}>
           <KepalaSub judul="Draf WA" onBack={() => setTagihanOpen(false)} />
           <div style={{ padding: "0 20px" }}>
-            {/* Satu kertas pesan (pemilik 1 Nov, pilihan P2): semua bagian diketik langsung di tempat; rincian & total diisi otomatis. */}
-            <div>
-              <div style={{ background: t.surface, borderRadius: 22, padding: "20px 20px 4px" }}>
-                <BagianWa label="Pembuka" first>
-                  <AutoTa value={settings.waOpening} onChange={(v) => onChange({ waOpening: v })} />
-                </BagianWa>
-                <div className="flex items-center gap-2.5" style={{ fontSize: 13.5, color: t.text2, fontStyle: "italic", margin: "2px 0" }}>
-                  <span style={{ flex: 1, borderTop: `1.5px dashed ${t.border}` }} />rincian pesanan dan total<span style={{ flex: 1, borderTop: `1.5px dashed ${t.border}` }} />
+            {/* Draf WA = SATU balon pesan (pemilik 2 Jan: "revisi, tombol masih versi lama"): warnanya sama dengan balon di Tagih, diketik langsung di tempat, tanpa garis kotak; tersimpan sendiri. */}
+            <div data-sorot="draf-wa" style={{ background: t.successBg, borderRadius: "18px 18px 4px 18px", padding: "18px 16px 20px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
+              <BagianWa label="Pembuka"><AutoTa value={settings.waOpening} onChange={(v) => onChange({ waOpening: v })} /></BagianWa>
+              <div data-sorot="draf-otomatis" style={{ background: PUTIH_DRAF, borderRadius: SUDUT.tombol, padding: "12px 14px", textAlign: "center", fontSize: 14.5, color: t.text2 }}>Pesanan dan total terisi sendiri</div>
+              <BagianWa label="Cara Bayar"><AutoTa value={settings.waClosing} onChange={(v) => onChange({ waClosing: v })} /></BagianWa>
+              <BagianWa label="Rekening">
+                <div data-sorot="draf-rekening" style={{ background: PUTIH_DRAF, borderRadius: SUDUT.tombol, padding: "0 14px" }}>
+                  {([["Bank", "namaBank", "BCA"], ["Nomor", "noRekening", "Nomor rekening"], ["Atas nama", "namaRekening", "Nama pemilik"]] as const).map(([label, k, contoh], i) => (
+                    <label key={k} className="flex items-center" style={{ minHeight: 50, gap: 10, borderTop: i ? `1px solid ${t.bandAlt}` : undefined }}>
+                      <span style={{ flex: "none", width: 82, fontSize: 14.5, color: t.text2 }}>{label}</span>
+                      <input value={settings[k]} onChange={(e) => onChange({ [k]: e.target.value })} placeholder={contoh} inputMode={k === "noRekening" ? "numeric" : undefined}
+                        style={{ flex: 1, minWidth: 0, height: 48, padding: 0, border: "none", outline: "none", background: "transparent", color: t.text, fontFamily: "inherit", fontSize: 16, fontWeight: 600 }} />
+                    </label>
+                  ))}
                 </div>
-                <BagianWa label="Cara Bayar">
-                  <AutoTa value={settings.waClosing} onChange={(v) => onChange({ waClosing: v })} />
-                </BagianWa>
-                <BagianWa label="Rekening">
-                  <div className="flex gap-2.5">
-                    <div style={{ width: 92 }}>
-                      <div style={fLabel}>Bank</div>
-                      <input value={settings.namaBank} onChange={(e) => onChange({ namaBank: e.target.value })} placeholder="BCA" style={{ ...inp, height: 48 }} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={fLabel}>Nomor Rekening</div>
-                      <input value={settings.noRekening} onChange={(e) => onChange({ noRekening: e.target.value })} placeholder="Nomor rekening" inputMode="numeric" style={{ ...inp, height: 48 }} />
-                    </div>
-                  </div>
-                  <div style={{ ...fLabel, marginTop: 12 }}>Atas Nama</div>
-                  <input value={settings.namaRekening} onChange={(e) => onChange({ namaRekening: e.target.value })} placeholder="Nama pemilik rekening" style={{ ...inp, height: 48 }} />
-                </BagianWa>
-                <BagianWa label="Berita Transfer">
-                  {(() => {
-                    const b = uraiBerita(settings.waTransfer);
-                    const ubah = (p: Partial<typeof b>) => onChange({ waTransfer: rakitBerita({ ...b, ...p }) });
-                    return (
-                      <>
-                        <AutoTa value={b.judul} onChange={(v) => ubah({ judul: v.split("\n").join(" ") })} />
-                        <div className="flex flex-wrap gap-2" style={{ margin: "8px 0 10px" }}>
-                          {BERITA_KUNCI.map((k) => {
-                            const on = b.kunci.includes(k.kunci);
-                            return (
-                              <button key={k.kunci} onClick={() => ubah({ kunci: BERITA_KUNCI.filter((x) => (x.kunci === k.kunci ? !on : b.kunci.includes(x.kunci))).map((x) => x.kunci) })}
-                                aria-pressed={on} className="flex items-center gap-1.5"
-                                style={{ height: 48, padding: "0 13px", borderRadius: 999, fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer",
-                                  background: on ? t.primaryLight : "transparent", border: `1.5px solid ${on ? t.primaryLine : t.border}`, color: on ? t.text : t.text2 }}>
-                                {on && <Check size={16} strokeWidth={3} />}{k.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <AutoTa value={b.bukti} onChange={(v) => ubah({ bukti: v })} />
-                      </>
-                    );
-                  })()}
-                </BagianWa>
-                <BagianWa label="Penutup">
-                  <AutoTa value={settings.waAkhir} onChange={(v) => onChange({ waAkhir: v })} placeholder="Gan En" />
-                </BagianWa>
-              </div>
+              </BagianWa>
+              <BagianWa label="Berita Transfer">
+                {(() => {
+                  const b = uraiBerita(settings.waTransfer);
+                  const ubah = (p: Partial<typeof b>) => onChange({ waTransfer: rakitBerita({ ...b, ...p }) });
+                  return (
+                    <>
+                      <AutoTa value={b.judul} onChange={(v) => ubah({ judul: v.split("\n").join(" ") })} />
+                      <div data-sorot="draf-berita" className="flex" style={{ gap: 8, margin: "10px 0 12px" }}>
+                        {BERITA_KUNCI.map((k) => {
+                          const on = b.kunci.includes(k.kunci);
+                          return (
+                            <button key={k.kunci} onClick={() => ubah({ kunci: BERITA_KUNCI.filter((x) => (x.kunci === k.kunci ? !on : b.kunci.includes(x.kunci))).map((x) => x.kunci) })}
+                              aria-pressed={on} className="flex items-center justify-center"
+                              style={{ flex: 1, minWidth: 0, height: 46, gap: 6, padding: 0, border: "none", borderRadius: SUDUT.tombol, fontFamily: "inherit", fontSize: 15, fontWeight: on ? 700 : 500, cursor: "pointer",
+                                background: on ? t.surface : "rgba(255,252,247,.4)", color: on ? t.text : t.text2 }}>
+                              {on && <Check size={16} strokeWidth={2.6} color={t.successText} />}{k.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <AutoTa value={b.bukti} onChange={(v) => ubah({ bukti: v })} />
+                    </>
+                  );
+                })()}
+              </BagianWa>
+              <BagianWa label="Penutup"><AutoTa value={settings.waAkhir} onChange={(v) => onChange({ waAkhir: v })} placeholder="Gan En" /></BagianWa>
             </div>
           </div>
         </div>
@@ -867,15 +854,15 @@ export default function Pengaturan({
       {profilOpen && (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
           <div onClick={() => setProfilOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
+          <div role="dialog" aria-label="Data Kantin" style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Profil Kantin</div>
+              <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Data Kantin</div>
               <TombolTutup onClick={() => setProfilOpen(false)} />
             </div>
             <div style={{ fontSize: 13, fontWeight: 700, color: t.text2, marginBottom: 6 }}>Nama Kantin</div>
-            <input value={settings.namaKantin} onChange={(e) => onChange({ namaKantin: e.target.value })} style={{ ...inp, marginBottom: 14 }} />
+            <input aria-label="Nama Kantin" value={settings.namaKantin} onChange={(e) => onChange({ namaKantin: e.target.value })} style={{ ...inp, marginBottom: 14 }} />
             <div style={{ fontSize: 13, fontWeight: 700, color: t.text2, marginBottom: 6 }}>Nomor WhatsApp</div>
-            <input value={settings.whatsapp} onChange={(e) => onChange({ whatsapp: e.target.value.replace(/\D/g, "") })} placeholder="08…" inputMode="numeric" style={{ ...inp, marginBottom: 18 }} />
+            <input aria-label="Nomor WhatsApp kantin" value={settings.whatsapp} onChange={(e) => onChange({ whatsapp: e.target.value.replace(/\D/g, "") })} placeholder="08…" inputMode="numeric" style={{ ...inp, marginBottom: 18 }} />
             <button onClick={() => setProfilOpen(false)}
               style={{ width: "100%", height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15.5, cursor: "pointer" }}>
               Selesai
@@ -897,8 +884,8 @@ const ic: React.CSSProperties = {
   display: "grid", placeItems: "center", flex: "none",
 };
 const inp: React.CSSProperties = {
-  width: "100%", height: 46, fontSize: 16, color: t.text, background: t.surface,
-  border: `1.5px solid ${t.border}`, borderRadius: 10, padding: "0 12px", outline: "none", fontFamily: "inherit",
+  width: "100%", height: 48, fontSize: 16, color: t.text, background: t.surface,
+  border: "none", borderRadius: SUDUT.tombol, padding: "0 14px", outline: "none", fontFamily: "inherit",
 };
 const tarea: React.CSSProperties = {
   width: "100%", fontSize: 14.5, lineHeight: 1.65, color: t.text, background: t.surface,
@@ -906,7 +893,7 @@ const tarea: React.CSSProperties = {
 };
 const eInp = (err: boolean): React.CSSProperties => ({
   width: "100%", height: 52, fontSize: 16, color: t.text, background: t.surface,
-  border: `1.5px solid ${err ? t.error : t.border}`, borderRadius: 12, padding: "0 14px", outline: "none", fontFamily: "inherit",
+  border: `1.5px solid ${err ? t.error : "transparent"}`, borderRadius: SUDUT.tombol, padding: "0 14px", outline: "none", fontFamily: "inherit",
   display: "flex", alignItems: "center",
 });
 const rowBtn: React.CSSProperties = {
@@ -916,21 +903,18 @@ const ikonPolos = (color: string): React.CSSProperties => ({
   width: 44, height: 44, border: "none", background: "transparent", color, cursor: "pointer", display: "grid", placeItems: "center", flex: "none", padding: 0,
 });
 const iconBtn = (bg: string, color: string): React.CSSProperties => ({
-  width: 42, height: 42, borderRadius: 10, border: "none", background: bg, color,
+  width: 48, height: 48, borderRadius: SUDUT.tombol, border: "none", background: bg, color,
   cursor: "pointer", display: "grid", placeItems: "center", flex: "none",
 });
 
 /* ---- sub-components ---- */
 const fLabel: React.CSSProperties = { fontSize: 13, fontWeight: 800, color: t.text2, margin: "0 0 6px" };
 
-/** Satu bagian di kertas pesan Tagihan: judul kecil + isi, dipisah garis tipis. */
-function BagianWa({ label, first, children }: { label: string; first?: boolean; children: React.ReactNode }) {
-  return (
-    <div style={{ padding: first ? "0 0 16px" : "16px 0", borderTop: first ? "none" : `1px solid ${t.divider}` }}>
-      <div style={{ fontSize: 14.5, fontWeight: 600, color: t.text2, marginBottom: 6 }}>{label}</div>
-      {children}
-    </div>
-  );
+/** Isian di dalam balon Draf WA: putih tembus, tanpa garis. */
+const PUTIH_DRAF = "rgba(255,252,247,.72)";
+/** Satu bagian di balon Draf WA: judul kecil + isi. */
+function BagianWa({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div data-draf={label}><div style={{ fontSize: 14, fontWeight: 600, color: t.successText, marginBottom: 4 }}>{label}</div>{children}</div>;
 }
 
 /** Kolom ketik tanpa bingkai yang tingginya mengikuti isi (diketik langsung di kertas). */
@@ -949,7 +933,7 @@ function AutoTa({ value, onChange, placeholder }: { value: string; onChange: (v:
       style={{
         display: "block", width: "100%", border: "none", outline: "none", resize: "none", overflow: "hidden", fontFamily: "inherit",
         fontSize: 16.5, lineHeight: 1.6, color: t.text, padding: 0, borderRadius: 8,
-        background: fokus ? t.surfaceSoft : "transparent", boxShadow: fokus ? `0 0 0 6px ${t.surfaceSoft}` : "none",
+        background: fokus ? PUTIH_DRAF : "transparent", boxShadow: fokus ? `0 0 0 6px ${PUTIH_DRAF}` : "none",
       }} />
   );
 }

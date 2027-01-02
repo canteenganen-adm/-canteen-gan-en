@@ -529,7 +529,7 @@ export default function PreOrderAdmin({
                 </button>
               )}
               <button onClick={() => confirmPendingDate(false)}
-                style={{ width: "100%", height: 52, borderRadius: 16, border: "none", background: t.bg, color: t.text, fontWeight: 600, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ width: "100%", height: 52, borderRadius: 16, border: "none", background: t.divider, color: t.text, fontWeight: 600, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
                 Pindah, tetap tutup
               </button>
             </div>
@@ -541,7 +541,7 @@ export default function PreOrderAdmin({
               {/* Dua tombol sama tinggi, sejajar tepi kalender. Tanggal lain: ketuk di kalender, lalu saklar di kepala. */}
               <div className="flex" style={{ gap: 8, marginTop: 16 }}>
                 <button onClick={() => { setJamAtur(diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)); setSheet(diperpanjang ? "sesiTutup" : "jamTutup"); }} aria-label={`${diperpanjang ? "Buka sampai " + wibClock(reopenUntil!) : "Jam tutup " + hhmm(autoCloseTime)}, ketuk untuk mengubah`}
-                  style={{ flex: "0 0 auto", height: 54, padding: "0 20px", borderRadius: 16, border: "none", background: t.bg, color: t.text, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", textAlign: "center" }}>
+                  style={{ flex: "0 0 auto", height: 54, padding: "0 20px", borderRadius: 16, border: "none", background: t.divider, color: t.text, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", textAlign: "center" }}>
                   <span style={{ display: "block", fontSize: 13, fontWeight: 500, color: t.text2, lineHeight: 1.3 }}>{diperpanjang ? "Buka sampai" : "Jam tutup"}</span>
                   <span style={{ display: "block", fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{diperpanjang ? wibClock(reopenUntil!) : hhmm(autoCloseTime)}</span>
                 </button>
@@ -559,12 +559,12 @@ export default function PreOrderAdmin({
           <div className="flex flex-col gap-2">
             {[...(hariIniBisa ? [wibTodayISO()] : []), nextSchoolDayISO()].map((d, i) => (
               <button key={d} onClick={() => bukaTanggal(d)}
-                style={{ width: "100%", height: 56, borderRadius: 14, border: i ? `1.5px solid ${t.primaryLine}` : "none", background: i ? t.primaryLight : t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ width: "100%", height: 56, borderRadius: 14, border: "none", background: i ? t.primaryLight : t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
                 Buka {d === wibTodayISO() ? "hari ini" : tglKepala(d)}
               </button>
             ))}
             <button onClick={() => { setKalOffset(0); setPilihPindah(true); setSheet("gantiTanggal"); }}
-              style={{ width: "100%", height: 56, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ width: "100%", height: 56, borderRadius: 14, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
               Tanggal lain
             </button>
           </div>
@@ -576,7 +576,7 @@ export default function PreOrderAdmin({
         <Sheet title={`${diperpanjang ? "Buka" : "Buka lagi"} hingga ${tglKepala(serviceDate).replace(",", "")}`} onClose={() => setSheet(null)}>
           <RodaJam jam={jamAtur} onUbah={setJamAtur} />
           <button onClick={() => { if (!lewat) bukaSampai(jamAtur); }} aria-disabled={lewat}
-            style={{ width: "100%", height: 56, marginTop: 18, borderRadius: 16, border: "none", background: lewat ? t.bg : t.primary, color: lewat ? t.text2 : t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+            style={{ width: "100%", height: 56, marginTop: 18, borderRadius: 16, border: "none", background: lewat ? t.divider : t.primary, color: lewat ? t.text2 : t.onPrimary, fontWeight: 700, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
             {lewat ? "Jam sudah lewat" : "Buka"}
           </button>
         </Sheet>
@@ -590,7 +590,7 @@ export default function PreOrderAdmin({
               Buka PO
             </button>
             <button onClick={() => { setKalOffset(0); setPilihPindah(true); setSheet("gantiTanggal"); }}
-              style={{ width: "100%", height: 52, borderRadius: 16, border: "none", background: t.bg, color: t.text, fontWeight: 600, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ width: "100%", height: 52, borderRadius: 16, border: "none", background: t.divider, color: t.text, fontWeight: 600, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
               Pindah hari
             </button>
           </div>
@@ -610,15 +610,15 @@ export default function PreOrderAdmin({
           <div style={{ fontSize: 14, color: t.text2, marginBottom: 12 }}>
             Link untuk {serviceDateLabel(serviceDate)}.
           </div>
-          <div style={{ background: t.surfaceSoft, border: `1px solid ${t.border}`, borderRadius: 10, padding: "12px 14px", fontSize: 14, color: t.text2, wordBreak: "break-all", marginBottom: 14 }}>{poLink}</div>
+          <div style={{ background: t.divider, borderRadius: SUDUT.tombol, padding: "14px", fontSize: 14, color: t.text2, wordBreak: "break-all", marginBottom: 14 }}>{poLink}</div>
           <div className="flex gap-2">
             <button onClick={handleCopyLink} className="flex items-center justify-center gap-2"
-              style={{ flex: 1, height: 52, borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
-              {linkCopied ? <Check size={18} /> : <Copy size={18} />} {linkCopied ? "Tersalin!" : "Salin Link"}
+              style={{ flex: 1, height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+              {linkCopied ? "Tersalin" : "Salin Link"}
             </button>
             <button onClick={handleShareLinkWA} className="flex items-center justify-center gap-2"
-              style={{ flex: 1, height: 52, borderRadius: 12, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
-              <Share2 size={18} /> WhatsApp
+              style={{ flex: 1, height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
+              WhatsApp
             </button>
           </div>
           {/* Melihat halaman orang tua TANPA membuka PO (pemilik 30 Des) */}
@@ -771,10 +771,10 @@ function Sheet({ title, children, onClose }: { title: React.ReactNode; children:
     return () => clearTimeout(id);
   }, []);
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end", pointerEvents: ready ? "auto" : "none" }}>
+    <div data-sheet={typeof title === "string" ? title : ""} style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", justifyContent: "flex-end", pointerEvents: ready ? "auto" : "none" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
       <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
-        {title && <div style={{ position: "sticky", top: 0, background: t.surface, zIndex: 1, padding: "16px 20px 6px" }} className="flex items-center justify-between">
+        {title && <div style={{ position: "sticky", top: 0, background: t.bg, zIndex: 1, padding: "16px 20px 6px" }} className="flex items-center justify-between">
           <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>{title}</div>
           <TombolTutup onClick={onClose} />
         </div>}

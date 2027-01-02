@@ -47,7 +47,7 @@ export default function RodaTanggal({ nilai, awal, akhir, onGanti }: { nilai: Pi
   const { d, m, y } = nilai, hari = new Date(Date.UTC(y, (m ?? 0) + 1, 0)).getUTCDate();
   const pas = (p: Pilihan): Pilihan => ({ ...p, d: p.d && Math.min(p.d, new Date(Date.UTC(p.y, (p.m ?? 0) + 1, 0)).getUTCDate()) });
   return (
-    <div className="flex" style={{ position: "relative" }}>
+    <div data-roda className="flex" style={{ position: "relative" }}>
       <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: T, height: T, borderRadius: SUDUT.tombol, background: t.divider }} />
       <div className="flex" style={{ position: "relative", flex: 1, minWidth: 0 }}>
         <Roda nama="Tanggal" putar mati={m == null} isi={["Sebulan", ...Array.from({ length: hari }, (_, i) => String(i + 1))]} ke={d ?? 0} onKe={(i) => onGanti({ ...nilai, d: i || null })} />

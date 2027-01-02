@@ -4,7 +4,7 @@ import { t } from "../../lib/theme";
 /** Kepala layar anak (Kantin → …): panah kembali POLOS tanpa bingkai/latar + judul 22/800, sama untuk semua layar. */
 export default function KepalaSub({ judul, onBack, sub }: { judul: string; onBack: () => void; sub?: string }) {
   return (
-    <div className="flex items-center" style={{ gap: 4, padding: "10px 20px 8px 9px", minHeight: 62, boxSizing: "border-box" }}>
+    <div data-hal={sub ? `${judul} isi` : judul} className="flex items-center" style={{ gap: 4, padding: "10px 20px 8px 9px", minHeight: 62, boxSizing: "border-box" }}>
       <button onClick={onBack} aria-label="Kembali"
         style={{ width: 44, height: 44, border: "none", background: "transparent", color: t.text, cursor: "pointer", display: "grid", placeItems: "center", flex: "none", padding: 0 }}>
         <ArrowLeft size={23} />

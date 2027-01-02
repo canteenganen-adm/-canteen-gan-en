@@ -137,7 +137,8 @@ export default function LembarCetakPO({ kirim, dataSejak, tanggal, kunci, grup: 
       for (const it of g.items) { const k = labelItem(it), x = m.get(k) ?? m.set(k, { q: 0, cat: [] }).get(k)!; x.q += it.qty; if (it.note) x.cat.push(it.note); }
       baris.push("", `*${g.nama.trim()}* · ${g.kelas || g.tingkat || "-"} · ${waktuSingkat(g.ambil)}`, ...[...m.entries()].map(([k, x]) => `${x.q}× ${k}${x.cat.length ? ` (${x.cat.join("; ")})` : ""}`));
     }
-    baris.push("", "_Terakhir diperbarui_", `_${waktuLengkap(dataSejak || dibaca)}_`);
+    /* garis putus (pemilik 2 Jan); tanda pisah panjang, karena "- " di awal baris dijadikan daftar oleh WhatsApp */
+    baris.push("", "– – – – – – – – – – – –", "_Terakhir diperbarui_", `_${waktuLengkap(dataSejak || dibaca)}_`);
     return baris.join("\n");
   };
   const baru = waTerakhir ? grupSemua.flatMap((x) => x.pesanan ?? []).filter((p) => p.masuk > waTerakhir).length : 0;
@@ -207,7 +208,7 @@ export default function LembarCetakPO({ kirim, dataSejak, tanggal, kunci, grup: 
   /* Struk: JANGAN menulis "size: 58mm auto" di @page (CSS tidak sah, diabaikan browser). Ukuran kertas diserahkan ke printer;
      isi dikunci 48 mm di tengah = lebar cetak kepala printer 58 mm, jadi tepi tidak terpotong dan PDF/A4 tidak melebar. */
   const isi = (
-    <div id="lembar-cetak-akar" style={{ position: "fixed", inset: 0, zIndex: 200, background: t.bg, overflowY: "auto", fontFamily: "inherit", color: "#000" }}>
+    <div id="lembar-cetak-akar" style={{ position: "fixed", inset: 0, zIndex: 90 /* di bawah petunjuk sorot (120) */, background: t.bg, overflowY: "auto", fontFamily: "inherit", color: "#000" }}>
       <style>{`
         @page { ${struk ? "margin: 0;" : "size: A4; margin: 10mm;"} }
         @media print {
@@ -324,7 +325,7 @@ function Balon({ teks, jam, terkirim }: { teks: string; jam: string; terkirim?: 
 /** Pilihan kecil berupa tulisan dan panah; ketuk = daftar pilihan bawaan HP. */
 function Pilih({ label, nilai, pilihan, onPilih }: { label: string; nilai: string; pilihan: [string, string][]; onPilih: (v: string) => void }) {
   return (
-    <label style={{ position: "relative", display: "flex", alignItems: "center", gap: 5, minHeight: 44, fontSize: 15.5, fontWeight: 600, color: t.text, cursor: "pointer" }}>
+    <label data-pilih={label} style={{ position: "relative", display: "flex", alignItems: "center", gap: 5, minHeight: 44, fontSize: 15.5, fontWeight: 600, color: t.text, cursor: "pointer" }}>
       {pilihan.find(([v]) => v === nilai)?.[1]}<ChevronDown size={17} aria-hidden />
       <select aria-label={label} value={nilai} onChange={(e) => onPilih(e.target.value)} style={{ position: "absolute", inset: 0, width: "100%", opacity: 0, fontSize: 16, cursor: "pointer" }}>
         {pilihan.map(([v, teks]) => <option key={v} value={v}>{teks}</option>)}

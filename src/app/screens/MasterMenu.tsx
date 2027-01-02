@@ -960,7 +960,7 @@ const BARU = "__baru";
 /** Pilihan memakai daftar bawaan HP, jadi tidak memenuhi layar. */
 function Pilihan({ label, nilai, isi, onPilih, baru, gaya }: { label: string; nilai: string; isi: readonly string[]; onPilih: (v: string) => void; baru?: boolean; gaya?: React.CSSProperties }) {
   return (
-    <span style={{ ...isian, position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, color: nilai ? t.text : t.text2, ...gaya }}>
+    <span data-pilihan={label} style={{ ...isian, position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, color: nilai ? t.text : t.text2, ...gaya }}>
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nilai || "Pilih"}</span><ChevronDown size={17} color={t.text2} style={{ flex: "none" }} />
       <select value={nilai} onChange={(e) => onPilih(e.target.value)} aria-label={label} style={{ position: "absolute", inset: 0, width: "100%", opacity: 0, fontSize: 16, cursor: "pointer" }}>
         <option value="" disabled>Pilih</option>

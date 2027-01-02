@@ -327,7 +327,7 @@ export default function Penjualan({
             <div style={{ fontSize: 14.5, color: t.text2, fontWeight: 500 }}>Hari ini {labelHariTgl(todayIso)}</div>
             <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.2, margin: "4px 0 18px" }}>Catat untuk<br />{labelHariTgl(hariKerjaSebelum(todayIso, 1)[0])}?</div>
             <div className="flex gap-2">
-              <div style={{ position: "relative", flex: 1, minWidth: 0, height: 56, borderRadius: SUDUT.tombol, background: t.divider, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: t.text, fontWeight: 700, fontSize: 15.5 }}>
+              <div data-tanggal-lain style={{ position: "relative", flex: 1, minWidth: 0, height: 56, borderRadius: SUDUT.tombol, background: t.divider, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: t.text, fontWeight: 700, fontSize: 15.5 }}>
                 <Calendar size={18} /> Tanggal lain
                 <input type="date" max={todayIso} aria-label="Pilih tanggal lain"
                   onChange={(e) => e.target.value && jawabTgl(e.target.value)}
