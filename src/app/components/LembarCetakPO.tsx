@@ -300,7 +300,8 @@ export default function LembarCetakPO({ kirim, dataSejak, tanggal, kunci, grup: 
 const tombol: React.CSSProperties = { height: 54, borderRadius: 16, border: "none", fontWeight: 700, fontSize: 16.5, cursor: "pointer", fontFamily: "inherit" };
 
 /** Warna obrolan WhatsApp (hanya untuk layar Daftar Pesanan). */
-const WA = { latar: "#EFE7DB", balon: "#DCF6CF", hijau: "#1FA855", centang: "#3B9FD6", jawab: "#137A3E" };
+/* Warna persis WhatsApp (pemilik 2 Jan: "ijo ikut WA") */
+const WA = { latar: "#EFEAE2", balon: "#D9FDD3", hijau: "#1DAA61", centang: "#53BDEB", jawab: "#1B8755" };
 /** Tepi bawah bergerigi seperti struk yang disobek. */
 const gigi = "conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%";
 const GERIGI: React.CSSProperties = { WebkitMask: gigi, mask: gigi };
