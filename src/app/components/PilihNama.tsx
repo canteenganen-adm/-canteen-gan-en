@@ -34,7 +34,7 @@ export default function PilihNama({ onDone, bisaTutup }: { onDone: () => void; b
         <div style={{ fontSize: 13, fontWeight: 700, color: t.text2, marginBottom: 6 }}>Nama lain</div>
         <div className="flex gap-2">
           <input value={lain} onChange={(e) => setLain(e.target.value)} placeholder="Ketik nama" maxLength={30}
-            style={{ flex: 1, minWidth: 0, height: 48, fontSize: 16, color: t.text, background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: SUDUT.tombol, padding: "0 12px", fontFamily: "inherit", outline: "none" }} />
+            style={{ flex: 1, minWidth: 0, height: 48, fontSize: 16, color: t.text, background: t.surface, border: "1.5px solid transparent", borderRadius: SUDUT.tombol, padding: "0 12px", fontFamily: "inherit", outline: "none" }} />
           <button onClick={() => lainOk && pilih(lain)} disabled={!lainOk}
             style={{ flex: "none", height: 48, padding: "0 20px", borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15.5, cursor: lainOk ? "pointer" : "default", opacity: lainOk ? 1 : 0.45, fontFamily: "inherit" }}>
             Simpan

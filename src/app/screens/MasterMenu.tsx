@@ -650,7 +650,7 @@ export default function MasterMenu({
               <input type="number" inputMode="numeric" min={0} value={stokVal} autoFocus
                 onChange={(e) => setStokVal(e.target.value.replace(/[^0-9]/g, ""))}
                 placeholder="Contoh: 20"
-                style={{ width: "100%", height: 60, borderRadius: SUDUT.tombol, border: `1.5px solid ${t.border}`, background: t.surface, fontSize: 28, fontWeight: 800, textAlign: "center", color: t.text, fontFamily: "inherit", outline: "none" }} />
+                style={{ width: "100%", height: 60, borderRadius: SUDUT.tombol, border: "1.5px solid transparent", background: t.surface, fontSize: 28, fontWeight: 800, textAlign: "center", color: t.text, fontFamily: "inherit", outline: "none" }} />
               {stokMap?.[stokFor.id] && stokVal !== "" && parseInt(stokVal, 10) < stokMap[stokFor.id].terpakai && (
                 <div style={{ fontSize: 13.5, color: t.error, marginTop: 10, lineHeight: 1.5 }}>
                   Sudah dipesan {stokMap[stokFor.id].terpakai}, lebih banyak dari angka ini. Menu langsung tampil Habis untuk ortu.
@@ -684,7 +684,7 @@ export default function MasterMenu({
                 Lanjutkan edit
               </button>
               <button onClick={() => { const d = tujuanTgl; setTujuanTgl(null); setDraft({ ...seedRef.current }); aturTanggal(d); }}
-                style={{ width: "100%", height: 50, borderRadius: SUDUT.tombol, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 15.5, cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ width: "100%", height: 50, borderRadius: SUDUT.tombol, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 15.5, cursor: "pointer", fontFamily: "inherit" }}>
                 Buang perubahan, pindah ke {serviceDateLabel(tujuanTgl)}
               </button>
             </div>
@@ -977,11 +977,11 @@ function Rupiah({ nilai, onUbah, gaya }: { nilai: number | null | undefined; onU
       style={{ ...isian, fontWeight: 700, ...gaya }} />
   );
 }
-const isian: React.CSSProperties = { width: "100%", minWidth: 0, height: 48, boxSizing: "border-box", padding: "0 14px", borderRadius: SUDUT.tombol, fontSize: 16, fontWeight: 600, color: t.text, background: t.surface, border: `1.5px solid ${t.border}`, outline: "none", fontFamily: "inherit" };
+const isian: React.CSSProperties = { width: "100%", minWidth: 0, height: 48, boxSizing: "border-box", padding: "0 14px", borderRadius: SUDUT.tombol, fontSize: 16, fontWeight: 600, color: t.text, background: t.surface, border: "1.5px solid transparent", outline: "none", fontFamily: "inherit" };
 
 const inputStyle: React.CSSProperties = {
   width: "100%", height: 50, fontSize: 16, color: t.text, background: t.surface,
-  border: `1.5px solid ${t.border}`, borderRadius: SUDUT.tombol, padding: "0 14px", outline: "none",
+  border: "1.5px solid transparent", borderRadius: SUDUT.tombol, padding: "0 14px", outline: "none",
   fontFamily: "inherit",
 };
 

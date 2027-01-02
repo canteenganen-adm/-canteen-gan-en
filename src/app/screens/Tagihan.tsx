@@ -818,7 +818,7 @@ export default function Tagihan({
                       ].filter(Boolean).join(" · ")}
                     </span>
                     <button onClick={() => { setDateFilter("semua"); setPickDate(""); setPickDateEnd(""); setOnlyUnbilled(false); }}
-                      style={{ flex: "none", height: 44, padding: "0 14px", borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 800, fontSize: 14.5, cursor: "pointer" }}>
+                      style={{ flex: "none", height: 44, padding: "0 14px", borderRadius: 12, border: "none", background: t.divider, color: t.text, fontWeight: 800, fontSize: 14.5, cursor: "pointer" }}>
                       Hapus filter
                     </button>
                   </div>
@@ -856,7 +856,7 @@ export default function Tagihan({
               <div style={{ fontSize: 13.5, color: t.text2, margin: "2px 2px 12px" }}>Memuat riwayat lama…</div>
             )}
             {riwayatLamaStatus === "gagal" && (
-              <button onClick={onMuatRiwayatLama} style={{ width: "100%", minHeight: 48, margin: "2px 0 12px", borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.error, fontFamily: "inherit", fontSize: 14.5, fontWeight: 700, cursor: "pointer" }}>
+              <button onClick={onMuatRiwayatLama} style={{ width: "100%", minHeight: 48, margin: "2px 0 12px", borderRadius: 12, border: "none", background: t.divider, color: t.error, fontFamily: "inherit", fontSize: 14.5, fontWeight: 700, cursor: "pointer" }}>
                 Riwayat lama belum termuat. Ketuk untuk coba lagi
               </button>
             )}
@@ -913,7 +913,7 @@ export default function Tagihan({
             </>)}
             {riwayatGroups.length > (q ? Math.max(batasRiwayat, 60) : batasRiwayat) && (
               <button onClick={() => setBatasRiwayat((n) => n + 30)}
-                style={{ width: "100%", height: 52, borderRadius: 14, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer", margin: "2px 0 12px" }}>
+                style={{ width: "100%", height: 52, borderRadius: 14, border: "none", background: t.divider, color: t.text, fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer", margin: "2px 0 12px" }}>
                 Tampilkan lagi ({riwayatGroups.length - (q ? Math.max(batasRiwayat, 60) : batasRiwayat)})
               </button>
             )}
@@ -1039,9 +1039,9 @@ export default function Tagihan({
               <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 999, background: t.border, margin: "0 auto" }} />
               <button onClick={() => setWaDraft(null)} aria-label="Tutup" style={{ position: "absolute", top: 10, right: 16, width: 44, height: 44, border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={22} /></button>
 
-              {/* Sama dengan Tagih sekaligus (KartuTagihan), tanpa kartu karena lembarnya sudah putih. */}
+              {/* Sama dengan Tagih sekaligus (KartuTagihan), kartu putih yang sama. */}
               <div style={{ marginTop: 18, flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column" }}>
-                <KartuTagihan polos
+                <KartuTagihan
                   anak={anak.map((g) => ({ nama: g.customer.nama, kelas: g.customer.kelas || g.customer.tingkat || "-", total: g.total }))}
                   hari={hari}
                   total={gabung}
@@ -1097,7 +1097,7 @@ function StatusDot({ cancelled, unpaid }: { cancelled?: boolean; unpaid?: boolea
   );
 }
 function Empty({ q, lain, bukaTab }: { q: string; lain?: { lunas: number; batal: number } | null; bukaTab?: (tab: Tab) => void }) {
-  const tombol: React.CSSProperties = { height: 48, padding: "0 16px", borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: t.text, fontWeight: 700, fontSize: 15, cursor: "pointer" };
+  const tombol: React.CSSProperties = { height: 48, padding: "0 16px", borderRadius: 12, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 15, cursor: "pointer" };
   return (
     <div style={{ textAlign: "center", padding: "56px 20px" }}>
       <div style={{ width: 60, height: 60, borderRadius: 16, background: t.successBg, color: t.successText, display: "grid", placeItems: "center", margin: "0 auto 14px" }}>

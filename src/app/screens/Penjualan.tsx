@@ -263,7 +263,7 @@ export default function Penjualan({
     };
     const inserted = Promise.resolve(onTransaction(tx)).catch(() => {});
     setCart([]); setBilling(null); setForm({ nama: "", tingkat: "", kelas: "", wa: "" }); setTried(false);
-    const utk = isBackdate ? ` untuk ${serviceDateLabel(txDate)}` : "";
+    const utk = isBackdate ? ` untuk ${serviceDateLabel(txDate).replace(/ \d{4}$/, "")}` : "";
     /* Urungkan = BATAL (pemilik 30 Des): transaksinya ditandai Dibatalkan sesudah simpan selesai, keranjang TETAP kosong, tidak ada lembar atau bar pesanan yang muncul lagi. Salah urungkan = Pulihkan di Transaksi. */
     const undo = () => {
       inserted.then(() => onCancelTransaction(tx.id));

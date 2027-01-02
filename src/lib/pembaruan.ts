@@ -8,6 +8,7 @@ export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2027-01-02", butir: [
     "Semua layar: aplikasi kasir memakai versi terbaru sendiri saat dibuka lagi.",
     "Semua layar: panduan muncul saat sebuah layar pertama kali dibuka, termasuk Tagih dan Draf WA.",
+    "Semua layar: tombol dan kotak isian lebih rapi, tanpa garis.",
     "Masuk dan keluar: Mama dan Papa punya foto profil panda masing-masing.",
     "Pre-order: Cetak lebih jelas, tanggal satu baris, catatan ditulis tebal, dan A4 jadi dua kolom.",
     "Penjualan: tombol Tagihan sekarang bernama Utang.",
