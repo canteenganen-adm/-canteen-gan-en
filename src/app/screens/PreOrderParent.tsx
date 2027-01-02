@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Plus, Minus, ChevronRight, ChevronDown, ArrowLeft, Check, Clock, Trash2,
-  Copy, Utensils, Calendar, StickyNote, ShoppingBag, AlertCircle, X, Search, HelpCircle,
+  Files, Utensils, Calendar, StickyNote, ShoppingBag, AlertCircle, X, Search, HelpCircle,
 } from "lucide-react";
 import { t, BAR_BAWAH } from "../../lib/theme";
 import { rupiah, orderNo, serviceDateLabel, toTitleCase, wibClock, wibTodayISO } from "../../lib/format";
@@ -337,10 +337,11 @@ export default function PreOrderParent({
   if (step === "done" && receipt) {
     return (
       <Screen>
-        <div style={{ position: "relative", height: 142, background: t.primaryLight }}><Motif utuh /></div>
-        <div style={{ position: "relative", boxSizing: "border-box", minHeight: "calc(100dvh - 114px)", margin: "-28px 0 -96px", padding: "1px 24px 40px", borderRadius: "28px 28px 0 0", background: t.surface, boxShadow: "0 -4px 18px rgba(80,60,20,.08)" }}>
+        <div style={{ position: "relative", height: receipt.items.length > 4 ? 92 : 142, background: t.primaryLight }}><Motif utuh /></div>
+        <div style={{ position: "relative", boxSizing: "border-box", minHeight: `calc(100dvh - ${receipt.items.length > 4 ? 64 : 114}px)`, margin: "-28px 0 -96px", padding: "1px 24px 40px", borderRadius: "28px 28px 0 0", background: t.surface, boxShadow: "0 -4px 18px rgba(80,60,20,.08)" }}>
           {/* Bukti (pemilik 2 Jan: "border bulat di mana-mana, atas tengah bawah semua kuning, capek"): LEMBAR NAIK (pilihan nomor 8), HANYA di halaman ini: kepala kuning bermotif lalu satu lembar besar, tanpa kartu di dalamnya, TANPA panda. Halaman lain senada (motif, kuning lembut, panda) tetapi susunannya sendiri: "vibes mirip, bukan semua naik dari bawah". Centang hijau LEMBUT (yang pekat = "lampu lalu lintas") bergerak sekali. Nama, tanggal, kode satu kelompok; jumlah di bawah nama menu, kanan hanya harga. Salin = ikon di kanan nama (menyalin TEKS); tombol bawah = Pesan lagi */}
-          <div style={{ position: "relative" }}>
+          {/* Dari centang sampai 感恩 selalu muat SATU LAYAR supaya sekali tangkapan layar sudah lengkap (pemilik 2 Jan) */}
+          <PasLayar>
             <div className="flex items-center" style={{ flexDirection: "column", gap: 4, marginTop: -37, marginBottom: 20 }}>
               <CentangGerak />
               <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.25 }}>Pesanan terkirim</div>
@@ -348,15 +349,15 @@ export default function PreOrderParent({
             <div>
               {/* Rata KIRI, Salin di kanan nama. Versi semua di tengah DITOLAK pemilik 2 Jan ("makin aneh") */}
               <div style={{ position: "relative", lineHeight: 1.45, overflowWrap: "anywhere", paddingRight: 52 }}>
-                <button onClick={copyReceipt} aria-label={copied ? "Tersalin" : "Salin"} className="flex items-center justify-center" style={{ position: "absolute", right: -12, top: -6, width: 46, height: 46, border: "none", background: "transparent", color: copied ? t.successText : t.text, cursor: "pointer" }}>{copied ? <Check size={21} /> : <Copy size={21} />}</button>
+                <button data-salin onClick={copyReceipt} aria-label={copied ? "Tersalin" : "Salin"} className="flex items-center justify-center" style={{ position: "absolute", right: -11, top: 1, width: 44, height: 44, border: "none", background: "transparent", color: copied ? t.successText : "#8A7B5E", cursor: "pointer" }}>{copied ? <Check size={22} /> : <Files size={22} strokeWidth={1.7} />}</button>
                 <div style={{ fontSize: 16.5, fontWeight: 700, letterSpacing: "-.01em" }}>{receipt.nama} · {receipt.kelasLabel.replace(" · ", " ")}</div>
                 <div style={{ fontSize: 16 }}>{receipt.serviceDate.replace(/ \d{4}$/, "")} · {receipt.ambil}</div>
-                <div style={{ fontSize: 14.5, color: t.text2 }}><Utensils size={15} style={ikonPO} />{receipt.no}</div>
+                <div data-kode-po style={{ fontSize: 14.5, color: t.text2 }}><Utensils size={15} style={ikonPO} />{receipt.no}</div>
               </div>
               <div style={{ margin: "16px 0 12px", padding: "10px 0", borderTop: `1px solid ${t.borderStrong}`, borderBottom: `1px solid ${t.borderStrong}` }}>
                 {receipt.items.map((it, i) => (
-                  <div key={i} className="flex justify-between" style={{ gap: 12, padding: "6px 0", fontSize: 16, lineHeight: 1.4 }}>
-                    <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{toTitleCase(it.name)}{it.variant ? ` (${it.variant})` : ""}<span style={{ display: "block", fontSize: 14.5, color: t.text2 }}>{it.qty}×{it.note ? ` · ${it.note}` : ""}</span></span>
+                  <div key={i} className="flex justify-between" style={{ gap: 12, padding: "4px 0", fontSize: 16, lineHeight: 1.4 }}>
+                    <span className="flex" style={{ minWidth: 0, overflowWrap: "anywhere" }}><span style={{ flex: "none", minWidth: 30, color: t.text2 }}>{it.qty}×</span><span style={{ minWidth: 0 }}>{toTitleCase(it.name)}{it.variant ? ` (${it.variant})` : ""}{it.note && <span style={{ display: "block", fontSize: 14, lineHeight: 1.3, color: t.text2 }}>{it.note}</span>}</span></span>
                     <span style={{ flex: "none" }}>{rupiah(it.price * it.qty)}</span>
                   </div>
                 ))}
@@ -366,13 +367,10 @@ export default function PreOrderParent({
                 <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.02em" }}>{rupiah(receipt.total)}</span>
               </div>
             </div>
-          </div>
 
-          <div style={{ textAlign: "center", fontSize: 14, color: t.text2, margin: "18px 0", lineHeight: 1.6 }}>
-            {/* Satu kalimat satu bagian, dipotong di tengah supaya kiri kanan seimbang (bukan mengerucut) */}
-            {[["Jangan lupa titipkan kotak bekal Ananda", "di pos satpam sebelum jam masuk sekolah."], ["Untuk menu berkuah, mohon", "sertakan wadah tambahan."], ["Kantin tidak menyediakan", "wadah maupun alat makan."]].map(([a, b]) => <div key={a} style={{ marginBottom: 8, lineHeight: 1.5 }}>{a}<br />{b}</div>)}
-            <div style={{ marginTop: 10, fontWeight: 600, color: t.text }}>🪷 感恩 Gan En 🙏🏻✨</div>
-          </div>
+          {/* Catatan bekal TIDAK di sini lagi: pindah ke Konfirmasi, sebelum dikirim (pemilik 2 Jan) */}
+          <div style={{ padding: "14px 0 18px", textAlign: "center", fontSize: 15, fontWeight: 600 }}>🪷 感恩 Gan En 🙏🏻✨</div>
+          </PasLayar>
           {/* Pesan lagi = untuk nama atau waktu ambil lain, data pemesan tetap terisi (pemilik 2 Jan: menggantikan Selesai) */}
           <button onClick={() => { setCart({}); setTried(false); setReceipt(null); setMenuQ(""); setMenuCat("Semua"); setStep("menu"); }} style={{ width: "100%", height: 56, borderRadius: 18, border: "none", background: t.band, color: t.onPrimary, fontFamily: "inherit", fontWeight: 700, fontSize: 16.5, cursor: "pointer" }}>Pesan lagi</button>
         </div>
@@ -414,7 +412,7 @@ export default function PreOrderParent({
                       <div style={{ width: 116, flex: "none" }}><Stepper val={l.qty} hapus onMinus={() => dec(key)} onPlus={() => add(l.menu, l.variant || undefined)} /></div>
                     </div>
                     {noteFor === key ? (
-                      <input autoFocus value={l.note} placeholder="Catatan, misalnya tidak pedas" aria-label="Catatan" onBlur={() => setNoteFor(null)}
+                      <input autoFocus value={l.note} placeholder="Tulis catatan untuk menu ini" aria-label="Catatan" onBlur={() => setNoteFor(null)}
                         onChange={(e) => { const note = e.target.value; setCart((c) => (c[key] ? { ...c, [key]: { ...c[key], note } } : c)); }}
                         style={{ ...isian, marginTop: 12, height: 44 }} />
                     ) : (
@@ -427,6 +425,9 @@ export default function PreOrderParent({
               })}
             </div>
           )}
+
+          {/* Info bekal: kalimat ASLI pemilik, jangan diringkas; ikut bergulir di bawah Pesanan (2 Jan) */}
+          <div data-info-bekal style={{ background: t.primaryLight, borderRadius: 18, padding: "14px 16px", marginBottom: 24, fontSize: 14.5, lineHeight: 1.5 }}>Jangan lupa titipkan kotak bekal Ananda di pos satpam sebelum jam masuk sekolah. Untuk menu berkuah, mohon sertakan wadah tambahan. Kantin tidak menyediakan wadah maupun alat makan.</div>
 
           <Kepala judul="Data pemesan" aksi={savedAnak.length > 0 && !isiForm ? "Nama lain" : undefined} onAksi={() => { setForm({ ...form, nama: "", tingkat: "", kelas: "" }); setTried(false); setIsiForm(true); }} />
           <div id="data-pemesan" style={{ background: t.surface, borderRadius: 18, padding: 6, marginBottom: 24 }}>
@@ -473,17 +474,17 @@ export default function PreOrderParent({
             {showAmbil && (
               <>
                 <div aria-hidden onClick={() => setShowAmbil(false)} style={{ position: "fixed", inset: 0 }} />
-                <div ref={(el) => el?.scrollIntoView({ block: "nearest" })} style={{ position: "absolute", right: 16, top: 58, width: 138, padding: 4, borderRadius: 18, background: t.surface, boxShadow: "0 8px 26px rgba(80,60,20,.18)", scrollMarginBottom: 92 }}>
+                <div ref={(el) => el?.scrollIntoView({ block: "nearest" })} style={{ position: "absolute", right: 16, top: 58, width: 138, padding: 4, borderRadius: 18, background: t.surface, boxShadow: "0 8px 26px rgba(80,60,20,.18)", scrollMarginBottom: 110 }}>
                   {pickupOptions.map((p) => <button key={p} onClick={() => { setForm({ ...form, ambil: p }); setShowAmbil(false); }} aria-pressed={p === form.ambil} style={{ display: "block", width: "100%", minHeight: 46, padding: "6px 10px", border: "none", borderRadius: 13, background: p === form.ambil ? t.divider : "transparent", color: t.text, fontSize: 16, fontWeight: p === form.ambil ? 700 : 500, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>{p}</button>)}
                 </div>
               </>
             )}
           </div>
-          <div style={{ height: showAmbil ? 46 * pickupOptions.length + 40 : submitError ? 90 : 20 }} />
+          <div style={{ height: showAmbil ? 46 * pickupOptions.length + 20 : submitError ? 84 : 10 }} />
         </div>
 
-        {/* Kirim: satu-satunya kuning terang, totalnya di tombol */}
-        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 6, padding: "26px 20px calc(16px + env(safe-area-inset-bottom, 0px))", background: `linear-gradient(rgba(250,246,238,0), ${t.bg} 30%)`, pointerEvents: "none" }}>
+        {/* Tombol Kirim menempel di bawah, tipis. Info bekal TIDAK di sini: panelnya memakan 30% layar (pemilik 2 Jan) */}
+        <div data-panel-kirim style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 6, padding: "10px 20px calc(14px + env(safe-area-inset-bottom, 0px))", background: t.bg }}>
           <div style={{ maxWidth: 420, margin: "0 auto", pointerEvents: "auto" }}>
             {submitError && (
               <div className="flex items-center gap-2" role="alert" style={{ background: t.errorBg, borderRadius: 14, padding: "12px 14px", color: t.error, fontSize: 14, lineHeight: 1.4, marginBottom: 10 }}>
@@ -491,7 +492,7 @@ export default function PreOrderParent({
               </div>
             )}
             <button onClick={submit} disabled={submitting}
-              style={{ width: "100%", height: 56, borderRadius: 18, border: "none", background: t.band, color: t.onPrimary, fontFamily: "inherit", fontWeight: 700, fontSize: 16.5, cursor: submitting ? "default" : "pointer", opacity: submitting ? 0.6 : 1 }}>
+              style={{ width: "100%", height: 56, borderRadius: 18, border: "none", background: "#FFE88C", color: t.onPrimary, fontFamily: "inherit", fontWeight: 700, fontSize: 16.5, cursor: submitting ? "default" : "pointer", opacity: submitting ? 0.6 : 1 }}>
               {submitting ? "Mengirim…" : `Kirim Pesanan · ${rupiah(total)}`}
             </button>
           </div>
@@ -651,7 +652,7 @@ export default function PreOrderParent({
                       : <button onClick={() => add(variantFor, v)} aria-label={`Tambah ${v.name}`} style={tombolPetak}>Tambah</button>}
                   </div>
                 </div>
-                {n > 0 && <input value={cart[variantFor.id + ":" + v.id].note} onChange={(e) => ubahCatatan(variantFor.id + ":" + v.id, e.target.value)} placeholder="Catatan, misalnya tidak pedas" aria-label={`Catatan ${v.name}`} style={{ ...isian, height: 46, marginBottom: 14 }} />}
+                {n > 0 && <input value={cart[variantFor.id + ":" + v.id].note} onChange={(e) => ubahCatatan(variantFor.id + ":" + v.id, e.target.value)} placeholder="Tulis catatan untuk menu ini" aria-label={`Catatan ${v.name}`} style={{ ...isian, height: 46, marginBottom: 14 }} />}
                 </div>
               );
             })}
@@ -662,7 +663,7 @@ export default function PreOrderParent({
 
       {catatanUntuk && cart[catatanUntuk] && (
         <BottomSheet title={toTitleCase(cart[catatanUntuk].menu.name)} onClose={() => setCatatanUntuk(null)}>
-          <input autoFocus value={cart[catatanUntuk].note} onChange={(e) => ubahCatatan(catatanUntuk, e.target.value)} placeholder="Catatan, misalnya tidak pedas" aria-label="Catatan" style={{ ...isian, height: 54, background: t.surface }} />
+          <input autoFocus value={cart[catatanUntuk].note} onChange={(e) => ubahCatatan(catatanUntuk, e.target.value)} placeholder="Tulis catatan untuk menu ini" aria-label="Catatan" style={{ ...isian, height: 54, background: t.surface }} />
           <button onClick={() => setCatatanUntuk(null)} style={{ width: "100%", height: 54, marginTop: 16, borderRadius: 16, border: "none", background: t.band, color: t.onPrimary, fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Selesai</button>
         </BottomSheet>
       )}
@@ -707,6 +708,22 @@ const ikonPO: React.CSSProperties = { display: "inline", verticalAlign: "-2px", 
 function Motif({ teks, utuh }: { teks?: number; /** tidak memudar cepat: pembuka dan bukti */ utuh?: boolean }) {
   const topeng = `linear-gradient(#000 ${utuh ? 45 : 25}%, transparent ${utuh ? 100 : 96}%)${teks ? `, radial-gradient(ellipse 250px ${teks}px at 120px 54%, transparent 72%, #000)` : ""}`;
   return <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, opacity: 0.3, filter: "saturate(.7)", pointerEvents: "none", background: "url(/brand/motif.webp) center 0 / 168px auto", WebkitMaskImage: topeng, maskImage: topeng, WebkitMaskComposite: "source-in", maskComposite: "intersect" }} />;
+}
+/** Isi yang harus muat satu layar: bila lebih tinggi dari sisa layar, dikecilkan sedikit (paling kecil 72%, di bawah itu tidak terbaca). */
+function PasLayar({ children }: { children: React.ReactNode }) {
+  const isi = useRef<HTMLDivElement>(null), [skala, setSkala] = useState(1);
+  useLayoutEffect(() => {
+    const ukur = () => {
+      const e = isi.current; if (!e) return;
+      e.style.setProperty("zoom", "1");
+      const r = e.getBoundingClientRect(), z = Math.max(0.72, Math.min(1, (window.innerHeight - (r.top + window.scrollY)) / r.height));
+      e.style.setProperty("zoom", String(z)); setSkala(z);
+    };
+    ukur(); void document.fonts?.ready.then(ukur);
+    window.addEventListener("resize", ukur);
+    return () => window.removeEventListener("resize", ukur);
+  }, []);
+  return <div ref={isi} data-pas-layar style={{ position: "relative", zoom: skala }}>{children}</div>;
 }
 /** Centang pesanan terkirim: lingkaran membal masuk, lalu garisnya tergores. Sekali saja; diam bila HP disetel mengurangi gerakan. */
 function CentangGerak() {

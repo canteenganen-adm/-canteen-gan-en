@@ -15,7 +15,7 @@ export const PEMBARUAN: Pembaruan[] = [
     "Kantin: Edit sekarang bisa menemukan pesanan lama, termasuk yang sudah lunas.",
     "Kantin: Rincian, PDF, dan Excel menghitung pre-order menurut hari makannya, jadi jumlahnya sama dengan layar Pre-order.",
     "Halaman orang tua: gambar baru Mama dan Papa panda, ikon makanan cat air, dan warna yang lebih lembut.",
-    "Halaman orang tua: bukti pesanan lebih ringkas. Salin ada di kanan nama, dan Pesan lagi untuk memesan atas nama lain.",
+    "Halaman orang tua: bukti pesanan muat dalam satu tangkapan layar, dan info kotak bekal dibaca sebelum pesanan dikirim.",
   ] },
   { tgl: "2027-01-01", butir: [
     "Pre-order: tanggal lama sekarang menampilkan semua pesanan. Dulu yang sudah lunas lebih dari 30 hari tidak ikut terlihat.",
