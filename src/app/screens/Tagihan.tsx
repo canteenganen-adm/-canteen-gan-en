@@ -1009,7 +1009,7 @@ export default function Tagihan({
           <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 24, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
             <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em", marginBottom: 6 }}>Pindahkan ke Tong Sampah?</div>
             <div style={{ fontSize: 14.5, color: t.text2, lineHeight: 1.6 }}>
-              Pesanan <b style={{ color: t.text }}>{trashConfirmTx.customer.nama}</b> akan disembunyikan dari semua halaman. Bisa dipulihkan di Kantin → Sampah dalam 30 hari.
+              Pesanan <b style={{ color: t.text }}>{trashConfirmTx.customer.nama}</b> akan disembunyikan dari semua halaman. Bisa dipulihkan di Kantin, ikon orang, bagian Sampah, dalam 30 hari.
             </div>
             <div className="flex gap-2" style={{ marginTop: 20 }}>
               <button onClick={() => setTrashConfirmTx(null)}

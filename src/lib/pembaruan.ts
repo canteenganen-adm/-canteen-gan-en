@@ -6,6 +6,10 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2027-01-02", butir: [
+    "Pre-order: Cetak lebih jelas, tanggal satu baris, catatan ditulis tebal, dan A4 jadi dua kolom.",
+    "Penjualan: tombol Tagihan sekarang bernama Utang.",
+    "Kantin: Daftar Pesanan baru, untuk mengirim pesanan hari itu ke WhatsApp. Jika ada pesanan baru, bisa pilih kirim yang baru saja atau semuanya.",
+    "Kantin: Sampah pindah ke ikon orang di kanan atas. Printer dihapus dari sana karena sudah ada Cetak di Pre-order.",
     "Halaman orang tua: gambar baru Mama dan Papa panda, ikon makanan cat air, dan warna yang lebih lembut.",
     "Halaman orang tua: bukti pesanan lebih ringkas. Salin ada di kanan nama, dan Pesan lagi untuk memesan atas nama lain.",
   ] },

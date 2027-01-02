@@ -1,11 +1,10 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import {
   Search, X, Plus, Minus, Check,
-  Wallet, Trash2, Undo2, Calendar, ChevronDown, ChevronRight,
+  Trash2, Undo2, Calendar, ChevronDown, ChevronRight,
 } from "lucide-react";
 import { Lembar } from "../components/LembarKantin";
 import { SIMULASI, keranjangAsli } from "../components/PetunjukSorot";
-import { IkonStruk } from "../components/IkonStruk";
 import RailKategori from "../components/RailKategori";
 import { TINGGI_CARI, PIL_KEMBALI, SUDUT, t, NAV_HEIGHT, BAR_BAWAH, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { rupiah, uid, nowLabel, todayISO, serviceDateLabel, toTitleCase } from "../../lib/format";
@@ -18,7 +17,7 @@ import type { MenuItem, Transaction, Variant, Kelas } from "../../types";
    Menu 3 kolom + panel struk yang SELALU terlihat (tanpa layar
    Ringkasan). Tunai = langsung tercatat Lunas, bisa diurungkan 5 detik
    (Urungkan = tandai Dibatalkan / soft-delete, TIDAK menghapus).
-   Tagihan = pilih nama dari riwayat (satu ketukan) atau "Anak baru".
+   Utang = pilih nama dari riwayat (satu ketukan) atau "Anak baru".
    Auto catat Tanggal+Waktu. Snapshot harga saat transaksi.
    ============================================================ */
 
@@ -273,7 +272,7 @@ export default function Penjualan({
     };
     setSnack(paid
       ? { ok: true, msg: `Lunas · ${rupiah(tx.total)}${utk}`, undo }
-      : { ok: false, msg: `Tagihan${utk} · ${customer?.nama} (${customer?.kelas || customer?.tingkat})`, undo });
+      : { ok: false, msg: `Utang${utk} · ${customer?.nama} (${customer?.kelas || customer?.tingkat})`, undo });
   };
   const submitBaru = () => {
     if (!form.nama.trim() || !form.tingkat || (kelasNeeded && !form.kelas)) { setTried(true); return; }
@@ -434,11 +433,11 @@ export default function Penjualan({
             <div className="flex" style={{ gap: 10 }}>
               <button onClick={() => { setForm({ nama: "", tingkat: "", kelas: "", wa: "" }); setTried(false); setSaranTertutup(false); setBilling("baru"); }} className="flex items-center justify-center"
                 style={{ flex: 1, height: 50, gap: 8, borderRadius: 16, border: "none", background: t.divider, color: t.text, fontWeight: 700, fontSize: 16, cursor: "pointer", fontFamily: "inherit" }}>
-                <IkonStruk size={20} strokeWidth={2} /> Tagihan
+                Utang
               </button>
               <button onClick={() => commit(true)} className="flex items-center justify-center"
                 style={{ flex: 1.35, height: 50, gap: 8, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
-                <Wallet size={20} /> Tunai
+                Tunai
               </button>
             </div>
           </>
@@ -474,7 +473,7 @@ export default function Penjualan({
 
       {/* Anak baru — form lama */}
       {billing === "baru" && (
-        <Sheet onClose={() => setBilling(null)} title="Tagihan">
+        <Sheet onClose={() => setBilling(null)} title="Utang">
           <Field label="Nama Lengkap" req tried={tried} val={form.nama}>
             <input autoFocus value={form.nama} onChange={(e) => namaBerubah(e.target.value)} placeholder="Nama lengkap" style={inputStyle(tried && !form.nama.trim())} />
             {saranNama.length > 0 && (
@@ -532,12 +531,12 @@ export default function Penjualan({
             <input value={form.wa} onChange={(e) => setForm({ ...form, wa: e.target.value.replace(/\D/g, "") })} placeholder="08…" inputMode="numeric" style={inputStyle(false)} />
           </Field>
           <button onClick={submitBaru} className="flex items-center justify-center gap-2" style={{ width: "100%", height: 56, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer", marginTop: 8, fontFamily: "inherit" }}>
-            <Check size={20} /> Simpan ke Tagihan · {rupiah(total)}
+            <Check size={20} /> Simpan ke Utang · {rupiah(total)}
           </button>
         </Sheet>
       )}
 
-      {/* Toast gelap: Urungkan keranjang, atau hasil Tunai/Tagihan */}
+      {/* Toast gelap: Urungkan keranjang, atau hasil Tunai/Utang */}
       {(cartUndo || snack) && !(lihatPesanan && !kosong) && (
         <div style={{ position: "fixed", left: 20, right: 20, bottom: NAV_HEIGHT + panelH + 12, zIndex: 60, display: "flex", justifyContent: "center" }}>
           <div className="flex items-center gap-3" style={{ maxWidth: 420, width: "100%", ...BAR_BAWAH, padding: "8px 8px 8px 20px" }}>

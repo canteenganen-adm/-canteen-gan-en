@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import RailKategori from "../components/RailKategori";
 import RekapMasak from "../components/RekapMasak";
-import LembarCetakPO from "../components/LembarCetakPO";
+import LembarCetakPO, { grupDariTransaksi } from "../components/LembarCetakPO";
 import { PIL_KEMBALI, SUDUT, t, STRUK_MONO, NAMA_DAFTAR, KET_DAFTAR } from "../../lib/theme";
 import { liveCutoffISO } from "../../lib/canteenApi";
 import { jamAmbil, telatDikemas } from "../../lib/tepatWaktu";
@@ -129,6 +129,7 @@ const tglKepala = (iso: string) => { const s = tglRingkas(iso); return Math.abs(
 const tglPanjang = (iso: string) => { const [d, , th] = tglKepala(iso).split(", ")[1].split(" "); return `${d} ${BULAN_PANJANG_PO[Number(iso.slice(5, 7)) - 1]}${th ? " " + th : ""}`; };
 const tglRingkas = (iso: string) => { const d = new Date(iso + "T00:00:00"); return isNaN(d.getTime()) ? iso : `${HARI_P[d.getDay()]}, ${d.getDate()} ${BLN_3[d.getMonth()]} ${d.getFullYear()}`; };
 export default function PreOrderAdmin({
+  offlineSejak,
   serviceDate,
   onServiceDateChange,
   open,
@@ -149,6 +150,7 @@ export default function PreOrderAdmin({
   viewDatePilihan,
   onViewDatePilihan,
 }: {
+  offlineSejak?: string | null;
   serviceDate: string;
   onServiceDateChange: (d: string) => void;
   open: boolean;
@@ -628,9 +630,7 @@ export default function PreOrderAdmin({
       )}
       {sheet === "rekap" && <RekapMasak tanggal={tglKepala(viewDate)} orders={orders} onClose={() => setSheet(null)} />}
       {sheet === "cetak" && (
-        <LembarCetakPO tanggal={serviceDateLabel(viewDate)} kunci={viewDate} onClose={() => setSheet(null)}
-          grup={mergeOrders(orders).map((g) => ({ nama: g.nama, tingkat: g.tingkat, kelas: g.kelas, ambil: g.ambil, allPacked: g.allPacked, items: g.flatItems, jumlahPesanan: g.perOrder.length, kode: g.ids.map((id) => transactions.find((x) => x.id === id)?.orderNo || ""),
-            pesanan: g.ids.map((id, i) => { const tx = transactions.find((x) => x.id === id); return { masuk: tx?.createdAt || "", items: g.perOrder[i] ?? [], kode: tx?.orderNo || "" }; }) }))} />
+        <LembarCetakPO tanggal={serviceDateLabel(viewDate)} kunci={viewDate} dataSejak={offlineSejak} onClose={() => setSheet(null)} grup={grupDariTransaksi(transactions, viewDate, defaultAmbil)} />
       )}
 
     </div>

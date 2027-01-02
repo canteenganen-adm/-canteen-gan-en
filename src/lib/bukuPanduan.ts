@@ -3,7 +3,7 @@ export type BabPanduan = { judul: string; isi: string; foto: string; lebar: numb
 export const BUKU_PANDUAN: BabPanduan[] = [
  {
   "judul": "Mencatat penjualan",
-  "isi": "Ketuk makanannya, lalu Lihat Pesanan. Pilih Tunai kalau langsung dibayar, atau Tagihan kalau belum.",
+  "isi": "Ketuk makanannya, lalu Lihat Pesanan. Pilih Tunai kalau langsung dibayar, atau Utang kalau belum.",
   "foto": "1.webp",
   "lebar": 374,
   "tinggi": 210,
@@ -74,7 +74,7 @@ export const BUKU_PANDUAN: BabPanduan[] = [
  },
  {
   "judul": "Pengaturan lain",
-  "isi": "Edit untuk memperbaiki nama pesanan. Waktu untuk jam ambil. Draf WA untuk isi pesan tagihan. Sampah untuk mengembalikan yang terhapus.",
+  "isi": "Edit untuk memperbaiki nama pesanan. Waktu untuk jam ambil. Draf WA untuk isi pesan tagihan. Daftar Pesanan untuk mengirim pesanan hari itu ke WhatsApp. Pesanan yang terhapus ada di ikon orang, bagian Sampah.",
   "foto": "8.webp",
   "lebar": 374,
   "tinggi": 124,

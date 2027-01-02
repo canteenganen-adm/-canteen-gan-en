@@ -13,7 +13,7 @@ export const TEMPAT: Tempat[] = [
     { nama: "Cari nama", cari: '[aria-label="Cari nama pemesan"]', teks: "Cari pesanan berdasarkan nama anak." },
     { nama: "Bagikan", cari: '[aria-label="Bagikan Link"]', teks: "Kirim link pemesanan lewat WhatsApp, atau lihat halaman orang tua." },
     { nama: "Rekap Masak", cari: '[aria-label="Rekap Masak"]', teks: "Lihat jumlah porsi yang harus disiapkan." },
-    { nama: "Cetak", cari: '[aria-label="Cetak"]', teks: "Cetak atau kirim daftar pesanan dan struk." },
+    { nama: "Cetak", cari: '[aria-label="Cetak"]', teks: "Cetak daftar pesanan di struk atau kertas A4." },
     { nama: "Tingkat", cari: "[data-sorot=rel]", teks: "Filter pesanan berdasarkan tingkat." },
     { nama: "Kotak centang", cari: '[aria-label^="Tandai "][aria-label$=" sudah dikemas"]', teks: "Tandai pesanan yang sudah dikemas." },
   ] },
@@ -26,7 +26,7 @@ export const TEMPAT: Tempat[] = [
     { nama: "Lihat Pesanan", kata: "Lihat Pesanan$", ketuk: true, sim: true, teks: "Cek pesanan sebelum dibayar." },
     { nama: "Tambah / Kurang", cari: '[role=dialog] [aria-label="Tambah"]', ketuk: true, sim: true, teks: "Atur jumlah pesanan." },
     { nama: "Tunai", kata: "^Tunai$", sim: true, teks: "Catat pembayaran langsung sebagai Lunas." },
-    { nama: "Tagihan", kata: "^Tagihan$", sim: true, teks: "Catat pesanan yang belum dibayar sebagai Utang." },
+    { nama: "Utang", kata: "^Utang$", sim: true, teks: "Catat pesanan yang belum dibayar." },
     { nama: "Kosongkan", cari: '[aria-label="Kosongkan semua"]', ketuk: true, sim: true, teks: "Hapus semua isi pesanan." },
   ] },
   { id: "tagihan", judul: "Transaksi", langkah: [
@@ -75,7 +75,7 @@ export const TEMPAT: Tempat[] = [
     { nama: "Keranjang", cari: '[aria-label="Tersedia di Penjualan"]', teks: "Atur makanan yang muncul di Penjualan." },
   ] },
   { id: "kantin", judul: "Kantin", langkah: [
-    { nama: "Ikon orang", cari: "[aria-label=Akun]", teks: "Akses informasi kantin, akun, panduan, dan printer." },
+    { nama: "Ikon orang", cari: "[aria-label=Akun]", teks: "Buka data kantin, pengguna, sampah, dan panduan." },
     { nama: "Tameng", cari: '[aria-label^="Kesehatan"]', teks: "Lihat apakah ada pesanan yang perlu diperiksa." },
     { nama: "Kartu uang (ketuk)", cari: "[data-depan] > *", teks: "Lihat laporan penjualan bulan ini." },
     { nama: "Kartu uang (usap)", cari: "[data-kartu-bulan]", gerak: "kanan", usap: true, teks: "Lihat laporan bulan lainnya." },
@@ -83,6 +83,14 @@ export const TEMPAT: Tempat[] = [
     { nama: "Edit", kata: "^Edit$", teks: "Perbaiki nama atau kelas anak." },
     { nama: "Waktu", kata: "^Waktu$", teks: "Atur jam pengambilan pesanan." },
     { nama: "Draf WA", kata: "^Draf WA$", teks: "Atur pesan tagihan dan nomor rekening." },
-    { nama: "Sampah", cari: '[aria-label^="Sampah"]', teks: "Lihat dan pulihkan pesanan yang dibuang dalam 30 hari." },
+    { nama: "Daftar Pesanan", kata: "^Daftar Pesanan$", teks: "Kirim pesanan hari itu ke WhatsApp untuk cadangan." },
+  ] },
+  { id: "daftar", judul: "Kantin, Daftar Pesanan", ada: "[data-sorot=daftar]", langkah: [
+    { nama: "Terakhir dikirim", cari: "[data-sorot=terakhir-kirim]", teks: "Lihat kapan daftar ini terakhir dikirim." },
+    { nama: "Kirim", cari: "[data-sorot=kirim-wa]", teks: "Buka WhatsApp, lalu pilih penerimanya." },
+  ] },
+  { id: "daftarBaru", judul: "Kantin, Daftar Pesanan, ada pesanan baru", ada: "[data-sorot=tanya-baru]", langkah: [
+    { nama: "Yang baru saja", kata: "^Yang baru saja$", teks: "Kirim hanya pesanan yang belum dikirim." },
+    { nama: "Semua pesanan", kata: "^Semua pesanan$", teks: "Kirim ulang semua pesanan hari itu." },
   ] },
 ];

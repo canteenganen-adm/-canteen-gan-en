@@ -966,6 +966,7 @@ function MainShell({ store }: { store: CanteenStore }) {
       <div ref={contentRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", position: "relative" }}>
         {tab === "preorder" && (
           <PreOrderAdmin
+            offlineSejak={store.offlineSejak}
             serviceDate={store.serviceDate}
             onServiceDateChange={store.setServiceDate}
             open={store.preorderOpen}
@@ -1021,6 +1022,7 @@ function MainShell({ store }: { store: CanteenStore }) {
         {/* Kantin = uang per bulan + pengaturan (satu pintu) */}
         {tab === "kantin" && (
           <Pengaturan
+            offlineSejak={store.offlineSejak}
             aktif={aktif}
             settings={store.settings}
             onChange={store.patchSettings}

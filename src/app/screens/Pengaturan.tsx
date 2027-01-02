@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  Store, Printer, MessageCircle, Info, X, Check, Plus, Trash2, Pencil,
+  Store, MessageCircle, Send, Info, X, Check, Plus, Trash2, Pencil,
   Search, Ellipsis, ChevronRight, ChevronDown, ChevronUp, Clock, GraduationCap, Landmark,
   Link2, Copy, Share2, BookOpen, UserRound, Sparkles, Lightbulb } from "lucide-react";
 import PilihNama from "../components/PilihNama";
@@ -22,14 +22,8 @@ import { uid, rupiah, serviceDateLabel } from "../../lib/format";
 import { BERITA_KUNCI, rakitBerita, uraiBerita } from "../../lib/waTemplate";
 import { TINGKAT_LIST, NO_KELAS_TINGKAT } from "../../lib/constants";
 import KesehatanBaris from "../components/KesehatanBaris";
-import LembarCetakPO, { type GrupCetak } from "../components/LembarCetakPO";
+import LembarCetakPO, { grupDariTransaksi } from "../components/LembarCetakPO";
 
-/** Contoh pesanan untuk Tes Cetak (bukan data asli): cukup untuk memeriksa kertas, huruf, dan batas tepi printer. */
-const CONTOH_CETAK: GrupCetak[] = [
-  { nama: "Contoh Anak A", tingkat: "SD", kelas: "3B", ambil: "Istirahat 1", allPacked: false, jumlahPesanan: 1, kode: ["PO-TES001"], items: [{ name: "nasi goreng", variant: "M", price: 12000, qty: 1 }, { name: "es teh", variant: null, price: 3000, qty: 2, note: "kurang manis" }] },
-  { nama: "Contoh Anak B", tingkat: "TK", kelas: "TK B", ambil: "Pulang Sekolah", allPacked: false, jumlahPesanan: 1, kode: ["PO-TES002"], items: [{ name: "mie ayam", variant: null, price: 10000, qty: 1 }] },
-  { nama: "Contoh Anak C", tingkat: "SMP", kelas: "8A", ambil: "Istirahat 2", allPacked: false, jumlahPesanan: 1, kode: ["PO-TES003"], items: [{ name: "bakso", variant: "L", price: 15000, qty: 1 }, { name: "es jeruk", variant: null, price: 5000, qty: 1 }] },
-];
 import type { CanteenSettings, Kelas, MenuItem, Transaction, TransactionCustomer, PickupSchedule } from "../../types";
 
 /* ============================================================
@@ -53,6 +47,7 @@ const fmtDate = (iso: string) => { const d = new Date(iso); return `${d.getDate(
 const sisaHari = (deletedAt: string) => Math.max(0, Math.ceil(30 - (Date.now() - new Date(deletedAt).getTime()) / 86400000));
 
 export default function Pengaturan({
+  offlineSejak,
   settings,
   onChange,
   kelasList,
@@ -76,6 +71,7 @@ export default function Pengaturan({
   preorderOpen,
   aktif,
 }: {
+  offlineSejak?: string | null;
   aktif: Aktif[];
   settings: CanteenSettings;
   onChange: (patch: Partial<CanteenSettings>) => void;
@@ -101,8 +97,6 @@ export default function Pengaturan({
 }) {
   const [toast, setToast] = useState<string | null>(null);
   const [profilOpen, setProfilOpen] = useState(false);
-  const [printerOpen, setPrinterOpen] = useState(false);
-  const [tesCetak, setTesCetak] = useState(false);
   const [tagihanOpen, setTagihanOpen] = useState(false);
   const [panduanOpen, setPanduanOpen] = useState(false);
   useEffect(() => {
@@ -149,6 +143,7 @@ export default function Pengaturan({
   const [gantiNama, setGantiNama] = useState(false);
   const [akunOpen, setAkunOpen] = useState(false);
   const [, segarNama] = useState(0);
+  const [kirimPO, setKirimPO] = useState(false);
   const [sampahBuka, setSampahBuka] = useState<string | null>(null);
   const [hardDeleteConfirmId, setHardDeleteConfirmId] = useState<string | null>(null);
   // Bagikan Link Pemesanan — dipindah dari PO Admin (dipakai jarang)
@@ -836,7 +831,7 @@ export default function Pengaturan({
             <button onClick={() => { setEditPesananOpen(true); setSearchQ(""); setEditingTx(null); }}><Pencil size={22} strokeWidth={1.7} />Edit</button>
             <button onClick={() => { setWaktuAmbilOpen(true); setEditingPresetIdx(null); setNewPreset(""); }}><Clock size={22} strokeWidth={1.7} />Waktu</button>
             <button onClick={() => setTagihanOpen(true)}><MessageCircle size={22} strokeWidth={1.7} />Draf WA</button>
-            <button onClick={() => { setTrashOpen(true); onLoadTrash(); }} aria-label={trashTransactions.length ? `Sampah, ${trashTransactions.length} isi` : "Sampah"}><Trash2 size={22} strokeWidth={1.7} />Sampah{trashTransactions.length > 0 && <small>{trashTransactions.length}</small>}</button>
+            <button onClick={() => setKirimPO(true)}><Send size={22} strokeWidth={1.7} />Daftar Pesanan</button>
           </div>
         </div>
       </div>
@@ -845,11 +840,11 @@ export default function Pengaturan({
       {lembar === "rincian" && <RincianBulan ym={ym} kini={kini} awal={AWAL_DATA} jadwal={pickupSchedules} ambilBawaan={pickupPresets[0] || "Istirahat 1"} onClose={() => setLembar(null)} />}
       {(lembar === "catatan" || lembar === "baru") && <SemuaCatatan awal={lembar === "baru" ? "pembaruan" : "semua"} onClose={() => setLembar(null)} />}
       {lembar === "akun" && (
-        <Lembar judul="Akun" onClose={() => setLembar(null)}>
+        <Lembar judul="Kelola" onClose={() => setLembar(null)}>
           <div className="kantin-daftar">
-            {barisAkun(Store, "Kantin", settings.namaKantin || "Nama dan nomor WA", () => setProfilOpen(true))}
+            {barisAkun(Store, "Data Kantin", settings.namaKantin || "Nama dan nomor WA", () => setProfilOpen(true))}
             {barisAkun(UserRound, WAJIB_LOGIN ? "Masuk sebagai" : "Pengguna", nama || "belum dipilih", () => { if (WAJIB_LOGIN) setAkunOpen(true); else setGantiNama(true); })}
-            {barisAkun(Printer, "Printer", "", () => setPrinterOpen(true))}
+            {barisAkun(Trash2, "Sampah", trashTransactions.length ? `${trashTransactions.length} pesanan` : "", () => { setTrashOpen(true); onLoadTrash(); })}
             {barisAkun(BookOpen, "Panduan", "", () => { setLembar(null); ulangSorot(); })}
             {barisAkun(Sparkles, "Pembaruan", "", () => setLembar("baru"))}
           </div>
@@ -879,28 +874,8 @@ export default function Pengaturan({
         </div>
       )}
 
-      {/* Sheet Printer */}
-      {printerOpen && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-          <div onClick={() => setPrinterOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(47,42,36,.35)" }} />
-          <div style={{ position: "relative", background: t.bg, borderTopLeftRadius: SUDUT.lembar, borderTopRightRadius: SUDUT.lembar, maxWidth: 460, width: "100%", margin: "0 auto", padding: 20, boxShadow: "0 -10px 40px rgba(47,42,36,.18)" }}>
-            <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>Printer</div>
-              <TombolTutup onClick={() => setPrinterOpen(false)} />
-            </div>
-            <div style={{ fontSize: 15, color: t.text2, marginBottom: 14, lineHeight: 1.45 }}>
-              Cek printer sebelum dipakai. Contoh pesanan dicetak lewat menu Cetak HP, jadi tidak ada data asli yang ikut.
-            </div>
-            <button onClick={() => { setPrinterOpen(false); setTesCetak(true); }}
-              style={{ width: "100%", height: 52, borderRadius: SUDUT.tombol, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 15.5, cursor: "pointer", fontFamily: "inherit" }}>
-              Tes Cetak
-            </button>
-          </div>
-        </div>
-      )}
-
-      {tesCetak && <LembarCetakPO tanggal="TES CETAK" kunci="tes" grup={CONTOH_CETAK} onClose={() => setTesCetak(false)} />}
-
+      {/* Jalan pintas (pemilik 2 Jan): kirim daftar PO hari layanan ke WhatsApp sebagai cadangan. Menggantikan Sampah, yang pindah ke menu akun */}
+      {kirimPO && <LembarCetakPO kirim dataSejak={offlineSejak} tanggal={serviceDateLabel(serviceDate)} kunci={serviceDate} grup={grupDariTransaksi(transactions, serviceDate, pickupPresets[0] || "Istirahat 1")} onClose={() => setKirimPO(false)} />}
       {toast && <Toast msg={toast} />}
     </div>
   );
