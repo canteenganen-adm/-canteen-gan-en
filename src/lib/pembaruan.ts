@@ -6,16 +6,16 @@ export type Pembaruan = { tgl: string; butir: string[] };
 
 export const PEMBARUAN: Pembaruan[] = [
   { tgl: "2027-01-02", butir: [
+    "Semua layar: aplikasi kasir memakai versi terbaru sendiri saat dibuka lagi.",
+    "Masuk dan keluar: Mama dan Papa punya foto profil panda masing-masing.",
     "Pre-order: Cetak lebih jelas, tanggal satu baris, catatan ditulis tebal, dan A4 jadi dua kolom.",
     "Penjualan: tombol Tagihan sekarang bernama Utang.",
     "Kantin: Daftar Pesanan baru, untuk mengirim pesanan hari itu ke WhatsApp. Jika ada pesanan baru, bisa pilih kirim yang baru saja atau semuanya.",
     "Kantin: Sampah pindah ke ikon orang di kanan atas. Printer dihapus dari sana karena sudah ada Cetak di Pre-order.",
-    "Halaman orang tua: gambar baru Mama dan Papa panda, ikon makanan cat air, dan warna yang lebih lembut.",
-    "Halaman orang tua: bukti pesanan lebih ringkas. Salin ada di kanan nama, dan Pesan lagi untuk memesan atas nama lain.",
     "Kantin: Edit sekarang bisa menemukan pesanan lama, termasuk yang sudah lunas.",
     "Kantin: Rincian, PDF, dan Excel menghitung pre-order menurut hari makannya, jadi jumlahnya sama dengan layar Pre-order.",
-    "Semua layar: aplikasi kasir memakai versi terbaru sendiri saat dibuka lagi.",
-    "Masuk dan keluar: Mama dan Papa punya foto profil panda masing-masing.",
+    "Halaman orang tua: gambar baru Mama dan Papa panda, ikon makanan cat air, dan warna yang lebih lembut.",
+    "Halaman orang tua: bukti pesanan lebih ringkas. Salin ada di kanan nama, dan Pesan lagi untuk memesan atas nama lain.",
   ] },
   { tgl: "2027-01-01", butir: [
     "Pre-order: tanggal lama sekarang menampilkan semua pesanan. Dulu yang sudah lunas lebih dari 30 hari tidak ikut terlihat.",
