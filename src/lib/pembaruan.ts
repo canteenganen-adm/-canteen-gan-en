@@ -10,6 +10,7 @@ export const PEMBARUAN: Pembaruan[] = [
     "Masuk dan keluar: Mama dan Papa punya foto profil panda masing-masing.",
     "Pre-order: Cetak lebih jelas, tanggal satu baris, catatan ditulis tebal, dan A4 jadi dua kolom.",
     "Penjualan: tombol Tagihan sekarang bernama Utang.",
+    "Transaksi: panduan di layar sekarang ikut menjelaskan isi Tagih.",
     "Kantin: Daftar Pesanan baru, untuk mengirim pesanan hari itu ke WhatsApp. Jika ada pesanan baru, bisa pilih kirim yang baru saja atau semuanya.",
     "Kantin: Sampah pindah ke ikon orang di kanan atas. Printer dihapus dari sana karena sudah ada Cetak di Pre-order.",
     "Kantin: Edit sekarang bisa menemukan pesanan lama, termasuk yang sudah lunas.",

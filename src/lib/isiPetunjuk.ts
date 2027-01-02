@@ -1,9 +1,9 @@
 /* ISI PETUNJUK (pemilik 28-29 Des: "menjelaskan semua detail fungsi, ini buat apa, apa yang terjadi setelah diketuk").
    Tiap langkah = satu barang di layar: `nama` (tampil tebal di depan kalimat), `cari` (selektor) dan/atau `kata` (tulisan tombolnya), `teks` = buat apa + akibatnya.
    ATURAN: tombol baru / akibat yang berubah → perbarui langkahnya di sini pada commit yang sama. Kata-katanya TULISAN PEMILIK (29 Des): satu kalimat pendek baku, jangan dipanjangkan; harus sesuai kode. */
-export type Langkah = { nama: string; cari?: string; kata?: string; teks: string; gerak?: "kiri" | "kanan"; /** boleh DIUSAP sungguhan (hanya barang yang tidak mengubah data) */ usap?: boolean; /** bagian simulasi: lanjut = barangnya benar-benar diketuk, keranjang asli disimpan dan tidak ada yang tercatat */ ketuk?: boolean; sim?: boolean };
+export type Langkah = { nama: string; cari?: string; kata?: string; teks: string; gerak?: "kiri" | "kanan"; /** boleh DIUSAP sungguhan (hanya barang yang tidak mengubah data) */ usap?: boolean; /** bagian simulasi: lanjut = barangnya benar-benar diketuk, keranjang asli disimpan dan tidak ada yang tercatat */ ketuk?: boolean; sim?: boolean; /** lanjut = layar ini dibuka sungguhan, dijelaskan, ditutup lagi, lalu petunjuk meneruskan di sini (id Tempat yang punya `tutup`) */ buka?: string };
 /** `ada` = tanda bahwa tempat itu sedang terbuka (popup/lembar). Tanpa `ada` = tab biasa. */
-export type Tempat = { id: string; judul: string; ada?: string; langkah: Langkah[] };
+export type Tempat = { id: string; judul: string; ada?: string; /** tombol tutupnya, untuk layar yang dibuka petunjuk sendiri (`buka`) */ tutup?: string; langkah: Langkah[] };
 
 export const TEMPAT: Tempat[] = [
   { id: "preorder", judul: "Pre-order", langkah: [
@@ -30,7 +30,7 @@ export const TEMPAT: Tempat[] = [
     { nama: "Kosongkan", cari: '[aria-label="Kosongkan semua"]', ketuk: true, sim: true, teks: "Hapus semua isi pesanan." },
   ] },
   { id: "tagihan", judul: "Transaksi", langkah: [
-    { nama: "Tagih", cari: '[aria-label="Tagih semua yang masih utang"]', teks: "Kirim tagihan lewat WhatsApp." },
+    { nama: "Tagih", cari: '[aria-label="Tagih semua yang masih utang"]', buka: "tagih", teks: "Kirim tagihan lewat WhatsApp." },
     { nama: "Filter", cari: '[aria-label="Filter dan urutan"]', teks: "Tampilkan transaksi sesuai kebutuhan." },
     { nama: "Utang", kata: "^Utang$", teks: "Lihat pesanan yang belum dibayar." },
     { nama: "Lunas", kata: "^Lunas$", teks: "Lihat pesanan yang sudah dibayar." },
@@ -39,7 +39,7 @@ export const TEMPAT: Tempat[] = [
     { nama: "Geser kiri", cari: "[data-sorot=utang]", gerak: "kiri", teks: "Tagih atau tandai pembayaran sebagai Lunas." },
     { nama: "Geser kanan", cari: "[data-sorot=utang]", gerak: "kanan", teks: "Batalkan semua pesanan anak tersebut." },
   ] },
-  { id: "tagih", judul: "Transaksi, layar Tagih", ada: '[aria-label="Isi pesan"]', langkah: [
+  { id: "tagih", judul: "Transaksi, layar Tagih", ada: '[aria-label="Isi pesan"]', tutup: '[role=dialog][aria-label="Tagih"] [aria-label="Tutup"]', langkah: [
     { nama: "Isi pesan", cari: '[aria-label="Isi pesan"]', teks: "Edit pesan tagihan." },
     { nama: "Tambah", cari: '[aria-label="Tambah ke tagihan"]', teks: "Gabungkan tagihan kakak dan adik, atau tagihan lama." },
     { nama: "Salin", cari: '[aria-label="Salin pesan"]', teks: "Salin pesan tanpa mengubah status tagihan." },
@@ -83,9 +83,9 @@ export const TEMPAT: Tempat[] = [
     { nama: "Edit", kata: "^Edit$", teks: "Perbaiki nama atau kelas anak." },
     { nama: "Waktu", kata: "^Waktu$", teks: "Atur jam pengambilan pesanan." },
     { nama: "Draf WA", kata: "^Draf WA$", teks: "Atur pesan tagihan dan nomor rekening." },
-    { nama: "Daftar Pesanan", kata: "^Daftar Pesanan$", teks: "Kirim pesanan hari itu ke WhatsApp untuk cadangan." },
+    { nama: "Daftar Pesanan", kata: "^Daftar Pesanan$", buka: "daftar", teks: "Kirim pesanan hari itu ke WhatsApp untuk cadangan." },
   ] },
-  { id: "daftar", judul: "Kantin, Daftar Pesanan", ada: "[data-sorot=daftar]", langkah: [
+  { id: "daftar", judul: "Kantin, Daftar Pesanan", ada: "[data-sorot=daftar]", tutup: '[data-sorot=daftar] [aria-label="Tutup"]', langkah: [
     { nama: "Terakhir dikirim", cari: "[data-sorot=terakhir-kirim]", teks: "Lihat kapan daftar ini terakhir dikirim." },
     { nama: "Kirim", cari: "[data-sorot=kirim-wa]", teks: "Buka WhatsApp, lalu pilih penerimanya." },
   ] },
