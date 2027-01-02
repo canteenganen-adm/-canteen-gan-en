@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Plus, Minus, ChevronRight, ChevronDown, ArrowLeft, Check, Clock, Trash2,
-  Copy, Calendar, StickyNote, ShoppingBag, AlertCircle, X, Search, HelpCircle,
+  Copy, Utensils, Calendar, StickyNote, ShoppingBag, AlertCircle, X, Search, HelpCircle,
 } from "lucide-react";
 import { t, BAR_BAWAH } from "../../lib/theme";
 import { rupiah, orderNo, serviceDateLabel, toTitleCase, wibClock, wibTodayISO } from "../../lib/format";
@@ -26,6 +26,8 @@ import type { MenuItem, Variant, Kelas, Transaction } from "../../types";
 const KAT_EMOJI = KATEGORI_ORTU_EMOJI;
 const KAT_ORDER = KATEGORI_ORTU_ORDER;
 /** Nama kategori di bawah emoji: satu baris saja */
+/** Gambar kategori buatan sendiri (pemilik 2 Jan): garis pena tipis + cat air buku cerita KLASIK, tanpa kotak; gaya stiker gemuk bergaris tebal ditolak ("jangan childish like AI"); kategori tanpa gambar memakai emoji */
+const KAT_GAMBAR: Record<string, string> = { "Makanan Utama": "utama", "Lauk": "lauk", "Gorengan": "gorengan", "Camilan Sehat": "camilan", "Dessert": "dessert", "Snack": "snack", "Buah": "buah" };
 const KAT_PENDEK: Record<string, string> = { "Makanan Utama": "Utama", "Camilan Sehat": "Camilan" };
 const katOf = (m: MenuItem) => m.kategoriOrtu || "Lainnya";
 
@@ -98,6 +100,8 @@ export default function PreOrderParent({
   const [cart, setCart] = useState<Record<string, CartLine>>({});
   const [variantFor, setVariantFor] = useState<MenuItem | null>(null);
   const [noteFor, setNoteFor] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [showAmbil, setShowAmbil] = useState(false);
   const [showKelasSheet, setShowKelasSheet] = useState(false);
   const [form, setForm] = useState({ nama: "", tingkat: "", kelas: "", wa: "", ambil: defaultPickup });
   const [tried, setTried] = useState(false);
@@ -135,7 +139,6 @@ export default function PreOrderParent({
   const [sessionClosed, setSessionClosed] = useState(false);
   const [menuQ, setMenuQ] = useState("");
   const [menuCat, setMenuCat] = useState("Semua");
-  const [copied, setCopied] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
 
   const kelasNeeded = form.tingkat !== "" && form.tingkat !== NO_KELAS_TINGKAT;
@@ -204,10 +207,11 @@ export default function PreOrderParent({
   const invalid = () =>
     !form.nama.trim() || !form.tingkat || waDigits.length < MIN_WA_DIGITS || (kelasNeeded && !form.kelas) || count === 0;
 
+
   const copyReceipt = () => {
     if (!receipt) return;
     const items = receipt.items
-      .map((i) => `- ${i.name}${i.variant ? " (" + i.variant + ")" : ""} ×${i.qty} = ${rupiah(i.price * i.qty)}`)
+      .map((i) => `- ${i.name}${i.variant ? " (" + i.variant + ")" : ""} ×${i.qty} = ${rupiah(i.price * i.qty)}${i.note ? `\n  (${i.note})` : ""}`)
       .join("\n");
     const txt = `BUKTI PESANAN ${receipt.no}\nNama: ${receipt.nama}\nTingkat/Kelas: ${receipt.kelasLabel}\nTanggal Layanan: ${receipt.serviceDate}\nWaktu Ambil: ${receipt.ambil}\n\n${items}\n\nTotal: ${rupiah(receipt.total)}\n${receipt.submittedAt}`;
     navigator.clipboard?.writeText(txt).then(() => {
@@ -282,11 +286,6 @@ export default function PreOrderParent({
     }
   };
 
-  const resetAll = () => {
-    setCart({}); setForm({ ...(savedAnak[0] ?? { nama: "", tingkat: "", kelas: "", wa: "" }), ambil: defaultPickup }); setIsiForm(false);
-    setTried(false); setSubmitError(null); setMenuQ(""); setMenuCat("Semua"); setStep("landing");
-  };
-
   /* Hitung mundur ke jam tutup (WIB), tiap 30 detik (pemilik 1 Jan: "malam ini apa besok pagi?") */
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(id); }, []);
@@ -311,15 +310,14 @@ export default function PreOrderParent({
     const jamTutup = reopenUntil && !isNaN(reMs) && reMs > Date.now() ? wibClock(reopenUntil) : (autoCloseTime || "").slice(0, 5);
     return (
       <Screen showHelp={showHelp} onCloseHelp={() => setShowHelp(false)}>
-        <div style={{ minHeight: "100dvh", position: "relative", display: "flex", flexDirection: "column", alignItems: "center", paddingTop: "min(150px, 18vh)", paddingBottom: 130, boxSizing: "border-box", textAlign: "center" }}>
-          <div style={{ width: 250, height: 250, borderRadius: 999, background: t.primaryLight, overflow: "hidden", display: "flex", alignItems: "flex-end", justifyContent: "center", filter: closed ? "grayscale(.6)" : undefined, opacity: closed ? 0.6 : 1 }}>
-            <img src="/brand/panda.webp" alt="" width={232} height={232} loading="eager" decoding="async" style={{ height: 232, width: "auto", marginBottom: -6 }} />
-          </div>
-          <div style={{ marginTop: 26, fontSize: 26, fontWeight: 800, letterSpacing: "-.5px", color: t.text }}>{kantin || "Canteen Gan En"}</div>
+        <div style={{ minHeight: "100dvh", position: "relative", display: "flex", flexDirection: "column", alignItems: "center", paddingTop: "min(130px, 15vh)", paddingBottom: 130, boxSizing: "border-box", textAlign: "center" }}>
+          <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: "min(130px, 15vh)", paddingBottom: 262, background: `linear-gradient(${t.primaryLight} 35%, ${t.bg})`, filter: closed ? "grayscale(.6)" : undefined }}><Motif utuh /></div>
+          <img src="/brand/panda.webp" alt="" width={238} height={262} loading="eager" decoding="async" style={{ position: "relative", height: 262, width: "auto", filter: closed ? "grayscale(.6) contrast(.7) brightness(1.15)" : undefined }} />
+          <div style={{ marginTop: 18, fontSize: 26, fontWeight: 800, letterSpacing: "-.5px", color: t.text }}>{kantin || "Canteen Gan En"}</div>
           <div style={{ marginTop: 4, fontSize: 15, fontWeight: 400, color: t.text2 }}>Masakan sehangat pelukan Ibu</div>
           <div style={{ marginTop: 26, width: 40, height: 2, background: closed ? t.borderStrong : t.primary }} />
           <div style={{ marginTop: 22, fontSize: 16, color: t.text }}>
-            {closed ? <>Mohon maaf, Pre-order <b style={{ fontWeight: 700 }}>sudah ditutup</b>{"\u{1F64F}\u{1F3FB}"}</> : <>Pre-order <b style={{ fontWeight: 700 }}>{tglTeks}</b></>}
+            {closed ? <>Mohon maaf, Pre-order <b style={{ fontWeight: 700 }}>sudah ditutup</b>{"\u{1F64F}\u{1F3FB}"}</> : <><Utensils size={16} style={ikonPO} />Pre-order <b style={{ fontWeight: 700 }}>{tglTeks}</b></>}
           </div>
           <div style={{ marginTop: 4, fontSize: 14.5, color: t.text2 }}>
             {closed ? "Sampai jumpa lagi di sesi layanan berikutnya\u{1F44B}\u{1F3FB}" : `sedang dibuka sampai jam ${jamTutup || "08:00"}\u{1F60A}`}
@@ -327,7 +325,7 @@ export default function PreOrderParent({
         </div>
         {!closed && (
           <button onClick={() => setStep("menu")}
-            style={{ position: "fixed", left: 20, right: 20, bottom: "calc(43px + env(safe-area-inset-bottom))", maxWidth: 420, margin: "0 auto", height: 58, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
+            style={{ position: "fixed", left: 20, right: 20, bottom: "calc(43px + env(safe-area-inset-bottom))", maxWidth: 420, margin: "0 auto", height: 58, borderRadius: 18, border: "none", background: t.band, color: t.onPrimary, fontWeight: 800, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>
             Mulai Pesan
           </button>
         )}
@@ -339,57 +337,44 @@ export default function PreOrderParent({
   if (step === "done" && receipt) {
     return (
       <Screen>
-        <div style={{ padding: "32px 20px" }}>
-          <div style={{ textAlign: "center", marginBottom: 22 }}>
-            <div style={{ width: 72, height: 72, borderRadius: "50%", background: t.successBg, color: t.success, display: "grid", placeItems: "center", margin: "0 auto 14px" }}><Check size={40} /></div>
-            <div style={{ fontSize: 22, fontWeight: 800 }}>Pesanan Berhasil Dikirim</div>
-          </div>
-          <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 16, padding: 18 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: t.amberText, marginBottom: 12 }}>Bukti Pesanan</div>
-            <Row k="No. Pesanan" v={receipt.no} />
-            <Row k="Nama" v={receipt.nama} />
-            <Row k="Tingkat / Kelas" v={receipt.kelasLabel} />
-            <Row k="Tanggal Layanan" v={receipt.serviceDate} />
-            <Row k="Waktu Ambil" v={receipt.ambil} />
-            <div style={{ borderTop: `1px solid ${t.divider}`, margin: "12px 0", paddingTop: 12 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: t.text2, marginBottom: 8 }}>Rincian Pesanan</div>
-              {receipt.items.map((it, i) => (
-                <div key={i} style={{ marginBottom: 8 }}>
-                  <div className="flex items-center justify-between">
-                    <span style={{ fontSize: 14.5 }}>{toTitleCase(it.name)}{it.variant ? ` (${it.variant})` : ""} ×{it.qty}</span>
-                    <span style={{ fontSize: 14.5, fontWeight: 700 }}>{rupiah(it.price * it.qty)}</span>
+        <div style={{ position: "relative", height: 142, background: t.primaryLight }}><Motif utuh /></div>
+        <div style={{ position: "relative", boxSizing: "border-box", minHeight: "calc(100dvh - 114px)", margin: "-28px 0 -96px", padding: "1px 24px 40px", borderRadius: "28px 28px 0 0", background: t.surface, boxShadow: "0 -4px 18px rgba(80,60,20,.08)" }}>
+          {/* Bukti (pemilik 2 Jan: "border bulat di mana-mana, atas tengah bawah semua kuning, capek"): LEMBAR NAIK (pilihan nomor 8), HANYA di halaman ini: kepala kuning bermotif lalu satu lembar besar, tanpa kartu di dalamnya, TANPA panda. Halaman lain senada (motif, kuning lembut, panda) tetapi susunannya sendiri: "vibes mirip, bukan semua naik dari bawah". Centang hijau LEMBUT (yang pekat = "lampu lalu lintas") bergerak sekali. Nama, tanggal, kode satu kelompok; jumlah di bawah nama menu, kanan hanya harga. Salin = ikon di kanan nama (menyalin TEKS); tombol bawah = Pesan lagi */}
+          <div style={{ position: "relative" }}>
+            <div className="flex items-center" style={{ flexDirection: "column", gap: 4, marginTop: -37, marginBottom: 20 }}>
+              <CentangGerak />
+              <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.25 }}>Pesanan terkirim</div>
+            </div>
+            <div>
+              {/* Rata KIRI, Salin di kanan nama. Versi semua di tengah DITOLAK pemilik 2 Jan ("makin aneh") */}
+              <div style={{ position: "relative", lineHeight: 1.45, overflowWrap: "anywhere", paddingRight: 52 }}>
+                <button onClick={copyReceipt} aria-label={copied ? "Tersalin" : "Salin"} className="flex items-center justify-center" style={{ position: "absolute", right: -12, top: -6, width: 46, height: 46, border: "none", background: "transparent", color: copied ? t.successText : t.text, cursor: "pointer" }}>{copied ? <Check size={21} /> : <Copy size={21} />}</button>
+                <div style={{ fontSize: 16.5, fontWeight: 700, letterSpacing: "-.01em" }}>{receipt.nama} · {receipt.kelasLabel.replace(" · ", " ")}</div>
+                <div style={{ fontSize: 16 }}>{receipt.serviceDate.replace(/ \d{4}$/, "")} · {receipt.ambil}</div>
+                <div style={{ fontSize: 14.5, color: t.text2 }}><Utensils size={15} style={ikonPO} />{receipt.no}</div>
+              </div>
+              <div style={{ margin: "16px 0 12px", padding: "10px 0", borderTop: `1px solid ${t.borderStrong}`, borderBottom: `1px solid ${t.borderStrong}` }}>
+                {receipt.items.map((it, i) => (
+                  <div key={i} className="flex justify-between" style={{ gap: 12, padding: "6px 0", fontSize: 16, lineHeight: 1.4 }}>
+                    <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{toTitleCase(it.name)}{it.variant ? ` (${it.variant})` : ""}<span style={{ display: "block", fontSize: 14.5, color: t.text2 }}>{it.qty}×{it.note ? ` · ${it.note}` : ""}</span></span>
+                    <span style={{ flex: "none" }}>{rupiah(it.price * it.qty)}</span>
                   </div>
-                  {it.note && <div style={{ fontSize: 12, color: t.text2, fontStyle: "italic" }}>&ldquo;{it.note}&rdquo;</div>}
-                </div>
-              ))}
+                ))}
+              </div>
+              <div className="flex items-center justify-between" style={{ minHeight: 36 }}>
+                <span style={{ fontSize: 16 }}>Total</span>
+                <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.02em" }}>{rupiah(receipt.total)}</span>
+              </div>
             </div>
-            <div className="flex items-center justify-between" style={{ borderTop: `1px solid ${t.divider}`, paddingTop: 12 }}>
-              <span style={{ fontWeight: 700 }}>Total</span>
-              <span style={{ fontSize: 20, fontWeight: 800 }}>{rupiah(receipt.total)}</span>
-            </div>
-            <div style={{ fontSize: 11.5, color: t.textDis, marginTop: 10 }}>{receipt.submittedAt}</div>
           </div>
 
-          {/* Satu tombol Salin — menyalin TEKS ke clipboard, bukan foto */}
-          <button onClick={copyReceipt} className="flex items-center justify-center gap-2"
-            style={{ width: "100%", height: 48, marginTop: 14, borderRadius: 12, border: `1.5px solid ${t.border}`, background: t.surface, color: copied ? t.successText : t.text, fontWeight: 700, fontSize: 14.5, cursor: "pointer" }}>
-            {copied ? <Check size={17} /> : <Copy size={17} />} {copied ? "Tersalin!" : "Salin Bukti Pesanan"}
-          </button>
-
-          {/* Pesan lagi untuk anak lain / waktu ambil lain — data pemesan TETAP terisi */}
-          <button onClick={() => { setCart({}); setTried(false); setReceipt(null); setStep("menu"); }}
-            className="flex items-center justify-center gap-2"
-            style={{ width: "100%", height: 52, marginTop: 10, borderRadius: 14, border: `1.5px solid ${t.primaryLine}`, background: t.primaryLight, color: t.amberText, fontWeight: 800, fontSize: 15, cursor: "pointer" }}>
-            <Plus size={18} /> Buat Pesanan Lagi
-          </button>
-
-          <div style={{ textAlign: "center", fontSize: 14, color: t.text2, margin: "18px 8px", lineHeight: 1.6 }}>
-            Jangan lupa titipkan kotak bekal Ananda di pos satpam sebelum jam masuk sekolah. Untuk menu berkuah, mohon sertakan wadah tambahan. Kantin tidak menyediakan wadah maupun alat makan.
+          <div style={{ textAlign: "center", fontSize: 14, color: t.text2, margin: "18px 0", lineHeight: 1.6 }}>
+            {/* Satu kalimat satu bagian, dipotong di tengah supaya kiri kanan seimbang (bukan mengerucut) */}
+            {[["Jangan lupa titipkan kotak bekal Ananda", "di pos satpam sebelum jam masuk sekolah."], ["Untuk menu berkuah, mohon", "sertakan wadah tambahan."], ["Kantin tidak menyediakan", "wadah maupun alat makan."]].map(([a, b]) => <div key={a} style={{ marginBottom: 8, lineHeight: 1.5 }}>{a}<br />{b}</div>)}
             <div style={{ marginTop: 10, fontWeight: 600, color: t.text }}>🪷 感恩 Gan En 🙏🏻✨</div>
           </div>
-          <button onClick={resetAll} style={{ width: "100%", height: 54, borderRadius: 14, border: "none", background: t.primary, color: t.onPrimary, fontWeight: 800, fontSize: 16, cursor: "pointer" }}>
-            Selesai
-          </button>
+          {/* Pesan lagi = untuk nama atau waktu ambil lain, data pemesan tetap terisi (pemilik 2 Jan: menggantikan Selesai) */}
+          <button onClick={() => { setCart({}); setTried(false); setReceipt(null); setMenuQ(""); setMenuCat("Semua"); setStep("menu"); }} style={{ width: "100%", height: 56, borderRadius: 18, border: "none", background: t.band, color: t.onPrimary, fontFamily: "inherit", fontWeight: 700, fontSize: 16.5, cursor: "pointer" }}>Pesan lagi</button>
         </div>
       </Screen>
     );
@@ -399,66 +384,68 @@ export default function PreOrderParent({
   if (step === "checkout") {
     return (
       <Screen showHelp={showHelp} onCloseHelp={() => setShowHelp(false)} unavailNotice={unavailNotice}>
-        <Top title="Konfirmasi Pesanan" onBack={() => setStep("menu")} />
+        <div style={{ position: "relative", padding: "14px 20px 14px 8px", background: `linear-gradient(${t.primaryLight}, ${t.bg})` }}>
+          <Motif teks={46} />
+          <div className="flex items-center" style={{ position: "relative", minHeight: 66 }}>
+            <button onClick={() => setStep("menu")} aria-label="Kembali" style={{ width: 44, height: 44, flex: "none", border: "none", background: "transparent", color: t.text, display: "grid", placeItems: "center", cursor: "pointer" }}><ArrowLeft size={21} /></button>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-.025em", lineHeight: 1.25 }}>Konfirmasi Pesanan</div>
+              <div style={{ marginTop: 2, fontSize: 14.5, color: t.text2 }}>{serviceDate.replace(/ \d{4}$/, "")}</div>
+            </div>
+          </div>
+        </div>
         <div style={{ padding: "4px 20px 20px" }}>
+          {count > 0 && <Kepala judul="Pesanan" aksi="Tambah menu" onAksi={() => setStep("menu")} />}
           {count === 0 ? (
             <div style={{ background: t.surface, borderRadius: 18, padding: 20, textAlign: "center", color: t.text2, marginBottom: 18 }}>
               Belum ada item. <button onClick={() => setStep("menu")} style={{ border: "none", background: "transparent", color: t.amberText, fontWeight: 700, cursor: "pointer" }}>Tambah menu</button>
             </div>
           ) : (
-            <div style={{ background: t.surface, borderRadius: 18, padding: "2px 14px 2px 16px", marginBottom: 22 }}>
-              {lines.map((l) => {
+            <div style={{ background: t.surface, borderRadius: 18, padding: "0 16px", marginBottom: 24 }}>
+              {lines.map((l, i) => {
                 const key = keyOf(l);
                 return (
-                  <div key={key} style={{ padding: "12px 0", borderBottom: `1px solid ${t.divider}` }}>
+                  <div key={key} style={{ padding: "16px 0", borderTop: i ? `1px solid ${t.divider}` : undefined }}>
                     <div className="flex items-center" style={{ gap: 12 }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 15.5, fontWeight: 600, lineHeight: 1.3, overflowWrap: "anywhere" }}>{toTitleCase(l.menu.name)}{l.variant ? ` (${l.variant.name})` : ""}</div>
-                        <div style={{ fontSize: 13.5, color: t.text2, marginTop: 2 }}>{rupiah((l.variant ? l.variant.price : l.menu.price ?? 0) * l.qty)}</div>
+                        <div style={{ fontSize: 16, fontWeight: 500, lineHeight: 1.3, overflowWrap: "anywhere" }}>{toTitleCase(l.menu.name)}{l.variant ? ` (${l.variant.name})` : ""}</div>
+                        <div style={{ fontSize: 14.5, color: t.text2, marginTop: 2 }}>{rupiah((l.variant ? l.variant.price : l.menu.price ?? 0) * l.qty)}</div>
                       </div>
                       <div style={{ width: 116, flex: "none" }}><Stepper val={l.qty} hapus onMinus={() => dec(key)} onPlus={() => add(l.menu, l.variant || undefined)} /></div>
                     </div>
                     {noteFor === key ? (
                       <input autoFocus value={l.note} placeholder="Catatan, misalnya tidak pedas" aria-label="Catatan" onBlur={() => setNoteFor(null)}
                         onChange={(e) => { const note = e.target.value; setCart((c) => (c[key] ? { ...c, [key]: { ...c[key], note } } : c)); }}
-                        style={{ ...inp(false), marginTop: 10, height: 44, background: t.divider }} />
+                        style={{ ...isian, marginTop: 12, height: 44 }} />
                     ) : (
-                      <button onClick={() => setNoteFor(key)} className="flex items-center" style={{ minHeight: 36, marginBottom: -8, gap: 5, padding: 0, border: "none", background: "transparent", color: t.text2, fontSize: 13.5, fontWeight: 500, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
-                        <StickyNote size={14} style={{ flex: "none" }} /> {l.note || "Tambah catatan"}
+                      <button onClick={() => setNoteFor(key)} className="flex items-center" style={{ width: "100%", minHeight: 44, margin: "2px 0 -12px", gap: 7, padding: 0, border: "none", background: "transparent", color: t.text2, fontSize: 14.5, fontWeight: 400, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
+                        <StickyNote size={15} style={{ flex: "none" }} /> <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{l.note || "Tambah catatan"}</span>
                       </button>
                     )}
                   </div>
                 );
               })}
-              <button onClick={() => setStep("menu")} className="flex items-center gap-1" style={{ padding: "12px 0", background: "transparent", border: "none", color: t.amberText, fontWeight: 700, fontSize: 13.5, cursor: "pointer" }}>
-                <Plus size={16} /> Tambah menu lain
-              </button>
             </div>
           )}
 
-          <SectionLabel>Data pemesan</SectionLabel>
-          <div id="data-pemesan" style={{ background: t.surface, borderRadius: 18, padding: 6, marginBottom: 22 }}>
+          <Kepala judul="Data pemesan" aksi={savedAnak.length > 0 && !isiForm ? "Nama lain" : undefined} onAksi={() => { setForm({ ...form, nama: "", tingkat: "", kelas: "" }); setTried(false); setIsiForm(true); }} />
+          <div id="data-pemesan" style={{ background: t.surface, borderRadius: 18, padding: 6, marginBottom: 24 }}>
             {/* Nama yang pernah dipakai di HP ini: satu baris per orang, isian hanya dibuka bila perlu (pemilik 1 Jan) */}
             {savedAnak.map((a) => {
               const on = !isiForm && form.nama === a.nama && form.kelas === a.kelas;
               return (
-                <div key={`${a.nama}|${a.kelas}`} className="flex items-center" style={{ borderRadius: 13, background: on ? t.primaryLight : "transparent" }}>
-                  <button onClick={() => { pilihAnak(a); setIsiForm(false); }} aria-pressed={on} className="flex items-center" style={{ flex: 1, minWidth: 0, minHeight: 60, gap: 12, padding: "8px 12px", border: "none", background: "transparent", color: t.text, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
-                    <span style={{ width: 22, height: 22, flex: "none", boxSizing: "border-box", borderRadius: 999, border: on ? "none" : `2px solid ${t.borderStrong}`, background: on ? t.text : "transparent", color: t.surface, display: "grid", placeItems: "center" }}>{on && <Check size={14} strokeWidth={3} />}</span>
+                <div key={`${a.nama}|${a.kelas}`} className="flex items-center" style={{ borderRadius: 13, background: on && savedAnak.length > 1 ? t.divider : "transparent" }}>
+                  <button onClick={() => { pilihAnak(a); setIsiForm(false); }} aria-pressed={on} className="flex items-center" style={{ flex: 1, minWidth: 0, minHeight: 60, gap: 12, padding: "8px 10px", border: "none", background: "transparent", color: t.text, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
+                    {/* TANPA centang di nama (pemilik 2 Jan): yang dipilih = baris berlatar krem dan tebal */}
                     <span style={{ minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: 16, fontWeight: 600, lineHeight: 1.3, overflowWrap: "anywhere" }}>{a.nama}</span>
-                      <span style={{ display: "block", fontSize: 13.5, color: t.text2 }}>{[a.tingkat, a.kelas].filter(Boolean).join(" ")} · {a.wa}</span>
+                      <span style={{ display: "block", fontSize: 16, fontWeight: on ? 700 : 500, lineHeight: 1.3, overflowWrap: "anywhere" }}>{a.nama}</span>
+                      <span style={{ display: "block", marginTop: 1, fontSize: 14.5, fontWeight: 400, color: t.text2 }}>{[a.tingkat, a.kelas].filter(Boolean).join(" ")} · {a.wa}</span>
                     </span>
                   </button>
-                  {on && <button onClick={() => setIsiForm(true)} style={{ flex: "none", height: 44, padding: "0 14px", border: "none", background: "transparent", color: t.text, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Ubah</button>}
+                  {on && <button onClick={() => setIsiForm(true)} style={{ flex: "none", height: 44, padding: "0 10px", border: "none", background: "transparent", color: t.text2, fontSize: 14.5, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>Ubah</button>}
                 </div>
               );
             })}
-            {savedAnak.length > 0 && !isiForm && (
-              <button onClick={() => { setForm({ ...form, nama: "", tingkat: "", kelas: "" }); setTried(false); setIsiForm(true); }} className="flex items-center" style={{ width: "100%", minHeight: 50, gap: 12, padding: "0 12px", border: "none", background: "transparent", color: t.text, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-                <Plus size={22} strokeWidth={2} /> Nama lain
-              </button>
-            )}
             {(isiForm || !savedAnak.length) && (
               <div style={{ padding: "8px 10px 10px", borderTop: savedAnak.length ? `1px solid ${t.divider}` : undefined, marginTop: savedAnak.length ? 6 : 0 }}>
                 <Isian label="Nama" salah={tried && !form.nama.trim() ? "Wajib diisi" : ""}>
@@ -477,11 +464,22 @@ export default function PreOrderParent({
             )}
           </div>
 
-          <SectionLabel>Waktu ambil</SectionLabel>
-          <div className="flex" style={{ flexWrap: "wrap", gap: 8 }}>
-            {pickupOptions.map((p) => <button key={p} onClick={() => setForm({ ...form, ambil: p })} style={chip(p === form.ambil)}>{p}</button>)}
+          {/* Waktu ambil: kotak kecil di kanan labelnya, daftarnya turun DI TEMPAT, bukan lembar kedua (pemilik 2 Jan: "roll, no 2nd page") */}
+          <div className="flex items-center justify-between" style={{ position: "relative", zIndex: showAmbil ? 8 : undefined, minHeight: 64, gap: 12, padding: "0 16px", borderRadius: 18, background: t.surface }}>
+            <span style={{ fontSize: 14.5, fontWeight: 600, color: t.text2 }}>Waktu ambil</span>
+            <button onClick={() => setShowAmbil(!showAmbil)} aria-label="Pilih waktu ambil" aria-expanded={showAmbil} className="flex items-center justify-between" style={{ width: 138, minHeight: 44, gap: 8, padding: "6px 10px 6px 14px", border: "none", borderRadius: 12, background: t.bg, color: t.text, fontSize: 16, fontWeight: 600, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
+              {form.ambil}<ChevronDown size={19} color={t.text2} style={{ flex: "none", transform: showAmbil ? "rotate(180deg)" : undefined, transition: "transform .18s" }} />
+            </button>
+            {showAmbil && (
+              <>
+                <div aria-hidden onClick={() => setShowAmbil(false)} style={{ position: "fixed", inset: 0 }} />
+                <div ref={(el) => el?.scrollIntoView({ block: "nearest" })} style={{ position: "absolute", right: 16, top: 58, width: 138, padding: 4, borderRadius: 18, background: t.surface, boxShadow: "0 8px 26px rgba(80,60,20,.18)", scrollMarginBottom: 92 }}>
+                  {pickupOptions.map((p) => <button key={p} onClick={() => { setForm({ ...form, ambil: p }); setShowAmbil(false); }} aria-pressed={p === form.ambil} style={{ display: "block", width: "100%", minHeight: 46, padding: "6px 10px", border: "none", borderRadius: 13, background: p === form.ambil ? t.divider : "transparent", color: t.text, fontSize: 16, fontWeight: p === form.ambil ? 700 : 500, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>{p}</button>)}
+                </div>
+              </>
+            )}
           </div>
-          <div style={{ height: submitError ? 90 : 20 }} />
+          <div style={{ height: showAmbil ? 46 * pickupOptions.length + 40 : submitError ? 90 : 20 }} />
         </div>
 
         {/* Kirim: satu-satunya kuning terang, totalnya di tombol */}
@@ -493,7 +491,7 @@ export default function PreOrderParent({
               </div>
             )}
             <button onClick={submit} disabled={submitting}
-              style={{ width: "100%", height: 56, borderRadius: 18, border: "none", background: t.primary, color: t.onPrimary, fontFamily: "inherit", fontWeight: 700, fontSize: 16.5, cursor: submitting ? "default" : "pointer", opacity: submitting ? 0.6 : 1 }}>
+              style={{ width: "100%", height: 56, borderRadius: 18, border: "none", background: t.band, color: t.onPrimary, fontFamily: "inherit", fontWeight: 700, fontSize: 16.5, cursor: submitting ? "default" : "pointer", opacity: submitting ? 0.6 : 1 }}>
               {submitting ? "Mengirim…" : `Kirim Pesanan · ${rupiah(total)}`}
             </button>
           </div>
@@ -534,14 +532,19 @@ export default function PreOrderParent({
     <Screen showHelp={showHelp} onCloseHelp={() => setShowHelp(false)} unavailNotice={unavailNotice}>
       <style>{`.catscroll::-webkit-scrollbar{display:none}`}</style>
 
-      {/* Kepala: kuning lembut memudar ke krem, koki panda memudar di bawah, TANPA panah kembali. Kecil, BESAR, kecil: nama kantin, tanggal layanan, lalu SATU baris waktu tutup + hitung mundur. Tanpa kotak, tanpa huruf tebal di baris ketiga (pemilik 1 Jan: "badgenya jelek", "too noisy", "tgl haruse gede") */}
-      <div className="flex items-center justify-between" style={{ padding: "18px 20px 8px", gap: 8, background: `linear-gradient(${t.primaryLight}, ${t.bg})` }}>
-        <div style={{ minWidth: 0 }}>
+      {/* Kepala: kuning lembut memudar ke krem, kepala Mama dan Papa panda di kanan, TANPA panah kembali. Kecil, BESAR, kecil: nama kantin, tanggal layanan, lalu SATU baris waktu tutup + hitung mundur. Tanpa kotak, tanpa huruf tebal di baris ketiga (pemilik 1 Jan: "badgenya jelek", "too noisy", "tgl haruse gede") */}
+      <div className="flex items-center justify-between" style={{ position: "relative", padding: "22px 20px 14px", gap: 8, background: `linear-gradient(${t.primaryLight}, ${t.bg})` }}>
+        <Motif teks={60} />
+        <div style={{ position: "relative", minWidth: 0 }}>
           <div style={{ fontSize: 14.5, fontWeight: 600, color: t.text2 }}>{kantin}</div>
           <div style={{ margin: "2px 0 5px", fontSize: 21, fontWeight: 800, letterSpacing: "-.025em", lineHeight: 1.25 }}>{serviceDate.replace(/ \d{4}$/, "")}</div>
           {sisaTeks && <div style={{ fontSize: 14.5, color: t.text2, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{sisaMenit < 0 ? sisaTeks : <>{kapanTutup} · <HitungMundur sampai={tutupMs} /></>}</div>}
         </div>
-        <img src="/brand/panda.webp" alt="" style={{ height: 132, width: "auto", flex: "none", marginRight: -4, WebkitMaskImage: "linear-gradient(#000 66%, transparent 98%)", maskImage: "linear-gradient(#000 66%, transparent 98%)" }} />
+        {/* Mama dan Papa berdua, KEPALANYA SAJA (pemilik 2 Jan: "pp mm" = papa mama, BUKAN foto profil). Mata kanan Papa selalu terpejam lembut */}
+        <div aria-hidden className="flex" style={{ position: "relative", flex: "none" }}>
+          <img src="/brand/mama.webp" alt="" style={{ height: 56, width: "auto", marginRight: -5 }} />
+          <img src="/brand/papa.webp" alt="" style={{ height: 56, width: "auto" }} />
+        </div>
       </div>
 
       {/* Cari: menempel di atas saat menu digulir */}
@@ -576,9 +579,9 @@ export default function PreOrderParent({
           return (
             <button key={c} onClick={() => setMenuCat(on ? "Semua" : c)} aria-label={c} aria-pressed={on}
               className="flex flex-col items-center"
-              style={{ flex: "none", width: 60, gap: 6, background: "transparent", border: "none", cursor: "pointer", padding: 0, fontFamily: "inherit" }}>
-              <span style={{ width: 56, height: 56, borderRadius: 18, background: on ? t.primaryLight : t.surface, display: "grid", placeItems: "center", fontSize: 26 }}>
-                {KAT_EMOJI[c]}
+              style={{ flex: "none", width: 60, gap: 3, background: "transparent", border: "none", cursor: "pointer", padding: 0, fontFamily: "inherit" }}>
+              <span style={{ width: 48, height: 48, borderRadius: 14, background: on ? t.primaryLight : "transparent", display: "grid", placeItems: "center", fontSize: 26 }}>
+                {KAT_GAMBAR[c] ? <img src={`/brand/kategori/${KAT_GAMBAR[c]}.webp`} alt="" width={44} height={44} style={{ width: 44, height: 44 }} /> : KAT_EMOJI[c]}
               </span>
               <span style={{ fontSize: 12, fontWeight: on ? 700 : 500, color: on ? t.text : t.text2, textAlign: "center", lineHeight: 1.2, whiteSpace: "nowrap" }}>{KAT_PENDEK[c] ?? c}</span>
             </button>
@@ -653,14 +656,14 @@ export default function PreOrderParent({
               );
             })}
           </div>
-          <button onClick={() => setVariantFor(null)} style={{ width: "100%", height: 54, marginTop: 16, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Selesai</button>
+          <button onClick={() => setVariantFor(null)} style={{ width: "100%", height: 54, marginTop: 16, borderRadius: 16, border: "none", background: t.band, color: t.onPrimary, fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Selesai</button>
         </BottomSheet>
       )}
 
       {catatanUntuk && cart[catatanUntuk] && (
         <BottomSheet title={toTitleCase(cart[catatanUntuk].menu.name)} onClose={() => setCatatanUntuk(null)}>
           <input autoFocus value={cart[catatanUntuk].note} onChange={(e) => ubahCatatan(catatanUntuk, e.target.value)} placeholder="Catatan, misalnya tidak pedas" aria-label="Catatan" style={{ ...isian, height: 54, background: t.surface }} />
-          <button onClick={() => setCatatanUntuk(null)} style={{ width: "100%", height: 54, marginTop: 16, borderRadius: 16, border: "none", background: t.primary, color: t.onPrimary, fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Selesai</button>
+          <button onClick={() => setCatatanUntuk(null)} style={{ width: "100%", height: 54, marginTop: 16, borderRadius: 16, border: "none", background: t.band, color: t.onPrimary, fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Selesai</button>
         </BottomSheet>
       )}
 
@@ -668,7 +671,7 @@ export default function PreOrderParent({
         <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 6, padding: "0 20px calc(14px + env(safe-area-inset-bottom, 0px))", pointerEvents: "none" }}>
           <div style={{ maxWidth: 420, margin: "0 auto" }}>
             <button onClick={() => setStep("checkout")} className="flex items-center justify-between"
-              style={{ width: "100%", ...BAR_BAWAH, height: 58, border: "none", padding: "0 14px 0 20px", pointerEvents: "auto", fontSize: 16, fontWeight: 700, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ width: "100%", ...BAR_BAWAH, background: t.band, height: 56, border: "none", padding: "0 14px 0 20px", pointerEvents: "auto", fontSize: 16, fontWeight: 700, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "inherit" }}>
               <span>{count} item · {rupiah(total)}</span>
               <span className="flex items-center" style={{ gap: 2 }}>Lanjut <ChevronRight size={20} /></span>
             </button>
@@ -679,6 +682,17 @@ export default function PreOrderParent({
   );
 }
 
+/** Konfirmasi: satu-satunya kuning = Kirim; isi 16, keterangan 14.5 abu, pilihan = centang gelap (pemilik 1 Jan: "kaya teriak liat aku liat aku").
+ *  Judul bagian; tombol tambahannya di kanan judul, bukan ekor di bawah kartu (pemilik 1 Jan: "besar kecil kaya ngekor") */
+function Kepala({ judul, aksi, onAksi }: { judul: string; aksi?: string; onAksi?: () => void }) {
+  return (
+    <div className="flex items-center justify-between" style={{ minHeight: 44, padding: "0 16px" }}>
+      <div style={{ fontSize: 14.5, fontWeight: 600, color: t.text2 }}>{judul}</div>
+      {aksi && <button onClick={onAksi} className="flex items-center" style={{ height: 44, gap: 5, padding: 0, border: "none", background: "transparent", color: t.text, fontSize: 14.5, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}><Plus size={16} />{aksi}</button>}
+    </div>
+  );
+}
+/** Konfirmasi: judul bagian, isi kartu, catatan, nama, dan Waktu ambil mulai di SATU garis kiri (16 dari tepi kartu) dan berakhir di satu garis kanan (pemilik 2 Jan: "ratio") */
 /** Hitung mundur yang berdetik, punya pewaktu sendiri supaya daftar menu tidak ikut digambar ulang tiap detik. Lebih dari sehari = "2 hari 5 jam". */
 function HitungMundur({ sampai }: { sampai: number }) {
   const [kini, setKini] = useState(Date.now());
@@ -687,6 +701,22 @@ function HitungMundur({ sampai }: { sampai: number }) {
   return <span role="timer" style={{ color: d < 3600 ? t.error : undefined }}>{jam >= 24 ? `${Math.floor(jam / 24)} hari ${jam % 24} jam` : [jam, Math.floor(d / 60) % 60, d % 60].map((n) => String(n).padStart(2, "0")).join(":")}</span>;
 }
 
+/** Garpu-pisau kecil di samping PO (pemilik 2 Jan) */
+const ikonPO: React.CSSProperties = { display: "inline", verticalAlign: "-2px", marginRight: 6 };
+/** Motif kain sayur di kepala kuning (pemilik 2 Jan): 12 gambar kecil dari pemilik, pucat, memudar ke bawah. `teks` = separuh tinggi daerah tulisan di kiri yang dikosongkan; tanpa `teks` = tidak ada yang dikosongkan. */
+function Motif({ teks, utuh }: { teks?: number; /** tidak memudar cepat: pembuka dan bukti */ utuh?: boolean }) {
+  const topeng = `linear-gradient(#000 ${utuh ? 45 : 25}%, transparent ${utuh ? 100 : 96}%)${teks ? `, radial-gradient(ellipse 250px ${teks}px at 120px 54%, transparent 72%, #000)` : ""}`;
+  return <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, opacity: 0.3, filter: "saturate(.7)", pointerEvents: "none", background: "url(/brand/motif.webp) center 0 / 168px auto", WebkitMaskImage: topeng, maskImage: topeng, WebkitMaskComposite: "source-in", maskComposite: "intersect" }} />;
+}
+/** Centang pesanan terkirim: lingkaran membal masuk, lalu garisnya tergores. Sekali saja; diam bila HP disetel mengurangi gerakan. */
+function CentangGerak() {
+  return (
+    <span aria-hidden className="centang-gerak" style={{ width: 72, height: 72, flex: "none", boxSizing: "border-box", borderRadius: 999, border: `6px solid ${t.surface}`, background: t.bandAlt, color: t.successText, display: "grid", placeItems: "center" }}>
+      <style>{`@keyframes cgMasuk{0%{transform:scale(0)}60%{transform:scale(1.18)}100%{transform:scale(1)}}@keyframes cgGores{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.centang-gerak{animation:cgMasuk .5s .15s cubic-bezier(.3,.7,.4,1) both}.centang-gerak path{stroke-dasharray:1;animation:cgGores .4s .55s ease-out both}@media (prefers-reduced-motion:reduce){.centang-gerak,.centang-gerak path{animation:none}}`}</style>
+      <svg width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path pathLength={1} d="M4 12l5 5L20 6" /></svg>
+    </span>
+  );
+}
 /* ---- shared sub-components ---- */
 function Screen({ children, onHelp, showHelp, onCloseHelp, unavailNotice }: {
   children: React.ReactNode;
@@ -707,7 +737,7 @@ function Screen({ children, onHelp, showHelp, onCloseHelp, unavailNotice }: {
            toast bawah bisa ketutup keyboard pas orang tua sedang mengetik.
            top:74 memberi jarak dari tombol bantuan (?) di pojok kanan atas. */
         <div style={{ position: "fixed", left: 16, right: 16, top: 74, zIndex: 60, display: "flex", justifyContent: "center" }}>
-          <div className="flex items-start gap-2" style={{ maxWidth: 420, width: "100%", background: t.primary, color: t.onPrimary, borderRadius: 14, padding: "13px 16px", fontSize: 13.5, fontWeight: 600, lineHeight: 1.5, boxShadow: "0 14px 34px rgba(47,42,36,.3)" }}>
+          <div className="flex items-start gap-2" style={{ maxWidth: 420, width: "100%", background: t.band, color: t.onPrimary, borderRadius: 14, padding: "13px 16px", fontSize: 13.5, fontWeight: 600, lineHeight: 1.5, boxShadow: "0 14px 34px rgba(47,42,36,.3)" }}>
             <AlertCircle size={17} style={{ flex: "none", marginTop: 1 }} />
             <span>{unavailNotice.join(", ")} sudah tidak tersedia dan dihapus dari keranjang.</span>
           </div>
@@ -715,9 +745,9 @@ function Screen({ children, onHelp, showHelp, onCloseHelp, unavailNotice }: {
       )}
       {onHelp && (
         <button onClick={onHelp} aria-label="Panduan pemesanan"
-          style={{ position: "fixed", right: 16, top: 16, zIndex: 10, width: 48, height: 48, borderRadius: "50%", border: "none", background: t.primary, color: t.onPrimary, cursor: "pointer", display: "grid", placeItems: "center", boxShadow: "0 2px 8px rgba(47,42,36,.16)", flexShrink: 0 }}
+          style={{ position: "fixed", right: 16, top: 16, zIndex: 10, width: 48, height: 48, borderRadius: "50%", border: "none", background: t.band, color: t.onPrimary, cursor: "pointer", display: "grid", placeItems: "center", boxShadow: "0 2px 8px rgba(47,42,36,.16)", flexShrink: 0 }}
           onMouseEnter={(e) => (e.currentTarget.style.background = t.primaryHover)}
-          onMouseLeave={(e) => (e.currentTarget.style.background = t.primary)}>
+          onMouseLeave={(e) => (e.currentTarget.style.background = t.band)}>
           <HelpCircle size={24} strokeWidth={2.2} />
         </button>
       )}
@@ -751,7 +781,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
             ["Kirim pesanan", "Setelah semua data benar, tekan Kirim Pesanan. Jika muncul halaman hijau \"Pesanan Berhasil Dikirim\", pesanan telah kami terima. Tekan Salin Bukti Pesanan untuk menyimpan arsip."],
           ].map(([judul, isi], i) => (
             <div key={i} className="flex gap-3" style={{ background: t.surfaceSoft, border: `1px solid ${t.border}`, borderRadius: 14, padding: 14, marginBottom: 10 }}>
-              <div style={{ width: 34, height: 34, borderRadius: "50%", background: t.primary, color: t.onPrimary, display: "grid", placeItems: "center", fontWeight: 800, fontSize: 16, flex: "none" }}>{i + 1}</div>
+              <div style={{ width: 34, height: 34, borderRadius: "50%", background: t.band, color: t.onPrimary, display: "grid", placeItems: "center", fontWeight: 800, fontSize: 16, flex: "none" }}>{i + 1}</div>
               <div>
                 <div style={{ fontSize: 15.5, fontWeight: 800, marginBottom: 4 }}>{judul}</div>
                 <div style={{ fontSize: 14.5, color: t.text2, lineHeight: 1.55 }}>{isi}</div>
@@ -820,16 +850,16 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 function Row({ k, v }: { k: string; v: string }) {
   return (
-    <div className="flex items-center justify-between" style={{ padding: "5px 0", fontSize: 14 }}>
-      <span style={{ color: t.text2 }}>{k}</span><span style={{ fontWeight: 700, textAlign: "right" }}>{v}</span>
+    <div className="flex items-center justify-between" style={{ gap: 12, padding: "5px 0", fontSize: 14.5 }}>
+      <span style={{ flex: "none", color: t.text2 }}>{k}</span><span style={{ fontWeight: 700, textAlign: "right" }}>{v}</span>
     </div>
   );
 }
 function Stepper({ val, onMinus, onPlus, hapus }: { val: number; onMinus: () => void; onPlus: () => void; /** jumlah 1: tong sampah, bukan minus */ hapus?: boolean }) {
   return (
-    <div className="flex items-center justify-between" style={{ height: 42, borderRadius: 12, background: t.primaryLight }}>
+    <div className="flex items-center justify-between" style={{ height: 42, borderRadius: 12, background: hapus ? t.bg : t.primaryLight }}>
       <button onClick={onMinus} aria-label={hapus && val <= 1 ? "Hapus" : "Kurangi"} style={stepBtn}>{hapus && val <= 1 ? <Trash2 size={17} /> : <Minus size={18} />}</button>
-      <span style={{ minWidth: 22, textAlign: "center", fontWeight: 700, fontSize: 16 }}>{val}</span>
+      <span style={{ minWidth: 22, textAlign: "center", fontWeight: hapus ? 600 : 700, fontSize: 16 }}>{val}</span>
       <button onClick={onPlus} aria-label="Tambah" style={stepBtn}><Plus size={18} /></button>
     </div>
   );
